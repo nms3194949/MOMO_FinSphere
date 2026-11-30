@@ -223,7 +223,7 @@ td > span.eff-good{color:var(--gold);font-weight:700}td > span.eff-bad{color:var
           <option value="100">100 列</option>
           <option value="all">全部</option>
         </select>
-        <label style="font-size:13px;display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="chkZero" checked/>排除價差=0</label>
+        <label style="font-size:13px;display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="chkZero" checked/>排除無報價（價差=0）</label>
         <label style="font-size:13px;display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="chkIV" checked/>排除無隱波</label>
         <label style="font-size:13px;display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="chkLowIV" checked/>排除隱波&lt;5%</label>
         <label style="font-size:13px;display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="chkNeedPrice"/>僅顯示有股價🟢</label>
@@ -275,7 +275,7 @@ td > span.eff-good{color:var(--gold);font-weight:700}td > span.eff-bad{color:var
           <label class="mob-fi-label">CP值 ≥ <input type="number" id="fS2Mob" placeholder="不限"/></label>
         </div>
         <div style="display:flex;gap:12px;flex-wrap:wrap">
-          <label style="font-size:12px;display:flex;align-items:center;gap:4px;color:var(--muted)"><input type="checkbox" id="chkZeroMob" checked/>排除價差=0</label>
+          <label style="font-size:12px;display:flex;align-items:center;gap:4px;color:var(--muted)"><input type="checkbox" id="chkZeroMob" checked/>排除無報價（價差=0）</label>
           <label style="font-size:12px;display:flex;align-items:center;gap:4px;color:var(--muted)"><input type="checkbox" id="chkIVMob" checked/>排除無隱波</label>
           <label style="font-size:12px;display:flex;align-items:center;gap:4px;color:var(--muted)"><input type="checkbox" id="chkLowIVMob" checked/>排除隱波&lt;5%</label>
           <label style="font-size:12px;display:flex;align-items:center;gap:4px;color:var(--muted)"><input type="checkbox" id="chkNeedPriceMob"/>僅顯示有股價🟢</label>
@@ -530,6 +530,7 @@ function calcBreakeven(){
   const fee=0.1425*2*feeDisc()+0.1;                     // 買賣手續費 + 權證證交稅 0.1%
   for(const r of PROC){
     r.breakeven=null;
+    if(r.no_quote){ r.rr_ratio=null; r.dual_bad=false; continue; }
     if(!r.bsp||r.spread==null||!r.leverage)continue;
     const {type,S,K,T,v}=r.bsp;
     const p0=bs(type,S,K,T,0.02,v); if(!(p0>0))continue;
@@ -570,11 +571,15 @@ async function fetchLive(force=false){
     const res=await fetch(GAS_URL+'?op=quote&codes='+encodeURIComponent(need.join(',')));
     const j=await res.json();
     const qs=j.quotes||{};
-    for(const c of Object.keys(qs)) LIVE_Q[c]={p:qs[c].price,t:qs[c].time,at:now};
+    for(const c of Object.keys(qs)) LIVE_Q[c]={p:qs[c].price,prev:qs[c].prev,t:qs[c].time,at:now};
     if(Object.keys(qs).length){
       PROC=PROC.map((r,i)=>qs[r.ucode]?procRow(RAW[i]):r);
       calcBreakeven(); renderAll();
-      setLiveNote('⚡ 即時股價 '+Object.keys(qs).map(c=>(STOCK_MAP[c]||c)+' '+qs[c].price+'（'+qs[c].time+'）').join('、'));
+      setLiveNote('⚡ 即時股價 '+Object.keys(qs).map(c=>{
+        const q=qs[c], chg=q.prev?q.price/q.prev-1:0;
+        const lim=chg>=0.095?' 🔺漲停（發行商可暫停造市，價差常為 0）':chg<=-0.095?' 🔻跌停（發行商可暫停造市，價差常為 0）':'';
+        return (STOCK_MAP[c]||c)+' '+q.price+(q.prev?`（${chg>=0?'+':''}${(chg*100).toFixed(2)}%）`:'')+' '+q.time+lim;
+      }).join('、'));
     } else setLiveNote('');
   }catch(e){ setLiveNote(''); console.warn('即時股價失敗',e); }
   finally{ liveBusy=false; }
@@ -596,7 +601,10 @@ function preprocess(){
 function procRow(r){
   {
     const name=r["權證名稱"]||r["FLD_WAR_NM"]||"";
-    const spread=num(r["買賣價差比"]||r["FLD_WAR_UP_DN_RATE"]);
+    // 價差比 0 代表抓資料當下沒有完整買賣報價（常見於標的漲跌停、發行商暫停造市），不是零成本
+    const spreadRaw=num(r["買賣價差比"]||r["FLD_WAR_UP_DN_RATE"]);
+    const no_quote=!spreadRaw;
+    const spread=no_quote?null:spreadRaw;
     const lev=num(r["實質槓桿"]||r["FLD_LEVERAGE"]);
     const exr=num(r["行使比例"]||r["FLD_N_UND_CONVER"]);
     const s1=(spread!=null&&lev&&lev!==0)?spread/Math.abs(lev):null;
@@ -666,6 +674,7 @@ function procRow(r){
                   && move5pct!=null && move5pct>25),
       has_price:realPrice!=null, // 是否有真實股價
       price_bad,                  // StockPrice 股價與價內外不符（已改用反推價）
+      no_quote,                   // 無造市報價（價差比為 0）
       is_etf:isETF(name),         // 是否為ETF標的
       cp_score:null,               // CP分數（後面計算）
       ucode:underlyingCode,        // 標的代號（即時股價用）
@@ -736,7 +745,7 @@ function warCode(c){const t=String(c??'').trim();return /^\d{1,5}$/.test(t)?t.pa
 function whyFiltered(x,P){
   const why=[];
   if(x.cp!==P.type) why.push(['類型不符',x.cp==='P'?'是認售（目前看認購）':'是認購（目前看認售）']);
-  if(P.dropZ&&(!x.spread||x.spread===0)) why.push(['價差=0','價差=0']);
+  if(P.dropZ&&(!x.spread||x.spread===0)) why.push(['無造市報價（價差=0）','無造市報價（價差=0）']);
   if(P.needIV&&(!x.iv||x.iv===0)) why.push(['無隱波','無隱波']);
   if(P.dropLowIV&&x.iv!=null&&x.iv<5) why.push(['隱波<5%','隱波<5%']);
   if(P.needPrice&&!x.has_price) why.push(['無股價','無股價']);
@@ -899,7 +908,7 @@ function render(){
         <td class="${beCls}">${fmt(r.breakeven,2)}</td>
         <td><span class="${move5Cls}">${move5Str}</span><span class="sub">晚5天 <b class="${wCls}">${wStr}</b></span></td>
         <td class="${Math.abs(r.leverage??0)>5?'gold':(r.leverage!=null&&Math.abs(r.leverage)<2.5?'red':'')}">${fmt(Math.abs(r.leverage),2)}</td>
-        <td class="${r.spread!=null&&r.spread>15?'eff-bad':''}">${fmt(r.spread,2)}</td>
+        <td class="${r.spread!=null&&r.spread>15?'eff-bad':''}">${r.no_quote?'<span style="color:var(--amber)" title="抓資料當下沒有完整買賣報價（標的漲跌停或發行商暫停造市），價差、回本需漲、CP值無法計算">無報價</span>':fmt(r.spread,2)}</td>
         <td class="${ivCls}">${fmt(r.iv,1)}</td>
         <td class="${r.cp_score==null?'':r.cp_score>=60?'gold':r.cp_score<40?'red':''}" style="font-weight:700">${fmt(r.cp_score,0)}</td>
         <td class="${rrCls}">${rrStr}</td>
@@ -1087,7 +1096,7 @@ function renderMobile(){
         </div>
         <div class="wcard-item">
           <div class="wl">價差</div>
-          <div class="wv ${spreadCls}">${r.spread!=null?fmt(r.spread,2)+'%':'—'}</div>
+          <div class="wv ${spreadCls}">${r.no_quote?'<span style="color:var(--amber)">無報價</span>':r.spread!=null?fmt(r.spread,2)+'%':'—'}</div>
         </div>
         <div class="wcard-item">
           <div class="wl">隱波</div>
