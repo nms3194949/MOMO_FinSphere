@@ -338,7 +338,7 @@ td .pin-note{margin:0 0 4px;display:inline-block}
         <span style="font-size:11px;color:var(--muted)">🥇🥈🥉 同標的 CP 值排名（搜尋特定標的時顯示）：波段＝Delta(35) + 價差比(25) + 漲5%報酬(20) + 隱波(15) + 天數(5)，Delta 用真正的 Delta、不乘行使比例</span>
         <span style="font-size:11px;color:var(--muted)">風報比＝持有 N 日後標的漲 5% 的報酬 ÷ 跌 5% 的虧損（含價差與時間價值流失，天數同「持有」欄），&ge;1.2 金色（賺多賠少）、&lt;1 紅色（賠多賺少）</span>
         <span style="font-size:11px;color:#F5C4B3">🎟 彩券型：價外 &gt;20% 且 Delta &lt; 0.1，報酬率虛高（基期小），標的須大漲才有價值</span>
-        <span style="font-size:11px;color:var(--gold-soft)">⚡ 短打模式：CP 排名改為重視 價差比(35) + 平價程度(20) + Delta(25) + 風報比(12) + 隱波(8)，不看天數</span>
+        <span style="font-size:11px;color:var(--gold-soft)">⚡ 短打模式：CP 排名改為 價差比(25) + 平價程度(15) + Delta(20) + 槓桿(15) + 風報比(15) + 隱波(10)，不看天數</span>
       </div>
     </div>
   </div>
@@ -488,11 +488,12 @@ function calcCP(r, shortMode){
   const spScore = w => Math.max(0,(6-r.spread))/6 * w;
 
   if(shortMode){
-    return spScore(35)                                                        // 價差：短打最大成本
-         + (r.mn_dist!=null ? Math.max(0,(0.3-r.mn_dist))/0.3 * 20 : 8)       // 越接近平價越好
-         + dScore(25)                                                         // Delta 要跟得上標的
-         + (r.rr_ratio!=null ? Math.min(Math.max(r.rr_ratio,0),2)/2 * 12 : 0) // 風報比（持有 N 日）
-         + Math.max(0,(100-r.iv))/100 * 8;                                    // 隱波越低越不容易被壓
+    return spScore(25)                                                        // 價差：短打主要成本
+         + (r.mn_dist!=null ? Math.max(0,(0.3-r.mn_dist))/0.3 * 15 : 6)       // 越接近平價越好
+         + dScore(20)                                                         // Delta 要跟得上標的
+         + (r.leverage!=null ? Math.min(Math.abs(r.leverage)/15,1) * 15 : 0)  // 槓桿：15 倍以上滿分
+         + (r.rr_ratio!=null ? Math.min(Math.max(r.rr_ratio,0),2)/2 * 15 : 0) // 風報比（持有 N 日）
+         + Math.max(0,(100-r.iv))/100 * 10;                                   // 隱波越低越不容易被壓
   }
   // 一般模式（波段）
   const move5Score = Math.min(Math.max(r.move5pct,0),50)/50 * 20;
