@@ -151,6 +151,11 @@ hr{border:none;border-top:.5px solid var(--line);margin:.8rem 0}
   .mob-filter-btn{display:none !important}
   .wcard-list{display:none !important}
 }
+tr.dual-bad td{opacity:.42}
+tr.dual-bad td:nth-child(2){opacity:1}
+tr.dual-bad td:nth-child(2) > :not(.dual-tag){opacity:.42}
+.wcard.dual-bad{opacity:.5;border-color:#7f1d1d !important}
+.dual-tag{display:inline-block;background:#3D0B0B;color:#fca5a5;border:1px solid #7f1d1d;padding:0 6px;border-radius:4px;font-size:10px;font-weight:700;margin-right:5px;line-height:1.6;vertical-align:1px}
 </style>
   <!-- MOMO財商智庫：網站圖示、GA4、統一頁尾與免責聲明 -->
   <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -201,6 +206,7 @@ hr{border:none;border-top:.5px solid var(--line);margin:.8rem 0}
         <label style="font-size:13px;display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="chkNeedPrice"/>僅顯示有股價🟢</label>
         <label style="font-size:13px;display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="chkNoETF"/>排除ETF權證</label>
         <label style="font-size:13px;display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="chkNoLottery"/>排除彩券型🎟</label>
+        <label style="font-size:13px;display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap;color:#fca5a5" title="風報比 < 1 且 回本漲幅 > 2%"><input type="checkbox" id="chkNoDual"/>隱藏雙差⛔</label>
         <label style="font-size:13px;display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap;color:var(--gold-soft);font-weight:700"><input type="checkbox" id="chkShortMode"/>⚡ 短打模式（1~3日）</label>
       </div>
 
@@ -249,6 +255,7 @@ hr{border:none;border-top:.5px solid var(--line);margin:.8rem 0}
           <label style="font-size:12px;display:flex;align-items:center;gap:4px;color:var(--muted)"><input type="checkbox" id="chkNeedPriceMob"/>僅顯示有股價🟢</label>
           <label style="font-size:12px;display:flex;align-items:center;gap:4px;color:var(--muted)"><input type="checkbox" id="chkNoETFMob"/>排除ETF權證</label>
           <label style="font-size:12px;display:flex;align-items:center;gap:4px;color:var(--muted)"><input type="checkbox" id="chkNoLotteryMob"/>排除彩券型🎟</label>
+          <label style="font-size:12px;display:flex;align-items:center;gap:4px;color:#fca5a5"><input type="checkbox" id="chkNoDualMob"/>隱藏雙差⛔</label>
           <label style="font-size:12px;display:flex;align-items:center;gap:4px;color:var(--gold-soft);font-weight:700"><input type="checkbox" id="chkShortModeMob"/>⚡ 短打模式</label>
         </div>
         <button class="btn btn-outline btn-sm" id="btnResetMob">重置</button>
@@ -290,7 +297,7 @@ hr{border:none;border-top:.5px solid var(--line);margin:.8rem 0}
             <th data-key="eff_delta">有效Delta<span class="sort-icon"></span></th>
             <th data-key="move5pct" id="thMove5">漲5%報酬<span class="sort-icon"></span></th>
             <th data-key="move5pct_w" id="thMove5w" title="假設 5 個交易日後才漲 5%，已扣除這段時間的時間價值流失">5日後漲5%<span class="sort-icon"></span></th>
-            <th data-key="rr_ratio">風報比<span class="sort-icon"></span></th>
+            <th data-key="rr_ratio" id="thRR" title="持有 N 日後，標的漲 5% 賺的 ÷ 跌 5% 賠的（含價差與時間價值流失）">風報比<span class="sort-icon"></span></th>
             <th>價內外</th>
           </tr></thead>
           <tbody id="tbody"></tbody>
@@ -305,11 +312,12 @@ hr{border:none;border-top:.5px solid var(--line);margin:.8rem 0}
         <span style="color:var(--purple)">■ 隱波 &gt; 80%（過高）</span>
         <span style="color:var(--muted)">漲5%報酬：標的立刻漲 5%（認售為跌 5%）時，以 BS 重算並扣除買賣價差的報酬；🟢 用真實股價，🔴 無股價時以履約價近似</span>
         <span style="color:var(--muted)">5日後漲5%：同上，但假設 5 個交易日後才漲到，已扣除期間的時間價值流失</span>
+        <span style="color:#fca5a5">⛔ 雙差：風報比 &lt; 1 且 回本漲幅 &gt; 2%（同一持有天數），價差與時間成本都偏高，整列淡化，可勾「隱藏雙差」直接拿掉</span>
         <span style="color:var(--muted)">回本漲幅＝（價差比＋來回手續費與證交稅＋持有期間時間價值流失）÷ 實質槓桿，標的要漲幾 % 才回本；≤1% 金色、&gt;3% 紅色</span>
         <span style="color:var(--muted)">差槓比＝價差比 ÷ 實質槓桿（標的要漲幾 % 才能賺回價差）；CP值(S2)＝差槓比 ÷ 行使比例，越低越划算</span>
         <span style="font-size:11px;color:var(--muted)">🟢 有真實股價　🔴 無股價（用履約價估算，Delta 可能失真）</span>
         <span style="font-size:11px;color:var(--muted)">🥇🥈🥉 同標的 CP 值排名（搜尋特定標的時顯示）</span>
-        <span style="font-size:11px;color:var(--muted)">風報比＝標的漲5%報酬 ÷ 跌5%虧損，&ge;1.2 金色（賺多賠少）、&lt;1 紅色（賠多賺少）</span>
+        <span style="font-size:11px;color:var(--muted)">風報比＝持有 N 日後標的漲 5% 的報酬 ÷ 跌 5% 的虧損（含價差與時間價值流失，天數同「持有」欄），&ge;1.2 金色（賺多賠少）、&lt;1 紅色（賠多賺少）</span>
         <span style="font-size:11px;color:#F5C4B3">🎟 彩券型：價外 &gt;20% 且 Delta &lt; 0.05，報酬率虛高（基期小），標的須大漲才有價值</span>
         <span style="font-size:11px;color:var(--gold-soft)">⚡ 短打模式：CP 排名改為重視 價差比(30) + 平價程度(25) + Delta(25) + 風報比(12) + 隱波(8)，不看天數</span>
       </div>
@@ -493,6 +501,7 @@ function buildName2Code(){
 }
 /* ===== 回本漲幅：持有 N 個交易日，標的要漲幾 % 才回本 =====
    （價差比 ＋ 來回手續費與證交稅% ＋ 持有期間時間價值流失%）÷ 實質槓桿 */
+const DUAL_RR=1, DUAL_BE=2;
 function holdDays(){const v=parseInt((window.innerWidth<=768?$('#fHoldMob'):$('#fHold'))?.value);return isNaN(v)||v<0?3:v;}
 function feeDisc(){const v=parseFloat($('#fFee')?.value);return isNaN(v)||v<=0?0.6:v;}
 function calcBreakeven(){
@@ -506,6 +515,12 @@ function calcBreakeven(){
     const p1=cal>0?bs(type,S,K,Math.max(T-cal/365,1/365),0.02,v):p0;
     const decay=Math.max(0,(p0-p1)/p0*100);
     r.breakeven=(r.spread+fee+decay)/Math.abs(r.leverage);
+    // 風報比：持有 N 日後標的漲 5% 賺的 ÷ 跌 5% 賠的（含價差與時間價值流失）
+    const up=type==='call'?0.05:-0.05;
+    const g=calcMove5pct(type,S,K,T,v,1,r.spread/100,up,cal), l=calcMove5pct(type,S,K,T,v,1,r.spread/100,-up,cal);
+    r.rr_ratio=(g!=null&&l!=null&&l<0)?g/Math.abs(l):null;
+    // 雙差：風報比 < 1 且 回本漲幅 > 2% → 價差與時間成本都偏高，建議跳過
+    r.dual_bad=r.rr_ratio!=null&&r.rr_ratio<DUAL_RR&&r.breakeven>DUAL_BE;
   }
 }
 function preprocess(){
@@ -567,7 +582,7 @@ function preprocess(){
       moneyness:r["價內外程度"]||r["FLD_IN_OUT"],
       eff_delta,move5pct,move5pct_w,drop5pct,rr_ratio,mn_dist,
       bsp:(iv&&exr&&days_left&&strike&&num(strike)>0)?{type:cp==='P'?'put':'call',S:realPrice||num(strike),K:num(strike),T:days_left/365,v:iv/100}:null,
-      breakeven:null,
+      breakeven:null,dual_bad:false,
       // 彩券型：深度價外 + Delta 極低 + 報酬看似很高（基期小造成）
       is_lottery:(realPrice!=null && mn_dist!=null && mn_dist>0.20
                   && eff_delta!=null && eff_delta<0.05
@@ -664,6 +679,7 @@ function filterSort(){
     if(needPrice&&!x.has_price)return false;
     if(noETF&&x.is_etf)return false;
     if(noLottery&&x.is_lottery)return false;
+    if(((window.innerWidth<=768?$('#chkNoDualMob'):$('#chkNoDual'))?.checked)&&x.dual_bad)return false;
     if(!isNaN(minD)&&x.days_left!=null&&x.days_left<minD)return false;
     if(!isNaN(maxS2)&&x.s2!=null&&x.s2>maxS2)return false;
     if(!isNaN(maxS1)&&x.s1!=null&&x.s1>maxS1)return false;
@@ -721,9 +737,10 @@ function render(){
       const rrStr=r.rr_ratio!=null?r.rr_ratio.toFixed(2):'—';
       const rrCls=r.rr_ratio==null?'':(r.rr_ratio>=1.2?'eff-good':r.rr_ratio>=1?'':'eff-bad');
 
+      if(r.dual_bad){tr.classList.add('dual-bad');tr.title='⛔ 雙差：風報比 '+fmt(r.rr_ratio,2)+' < 1，且回本漲幅 '+fmt(r.breakeven,2)+'% > 2%（持有'+holdDays()+'日）。價差與時間成本都偏高，建議跳過';}
       tr.innerHTML=`
         <td class="sticky-col"><a href="https://www.wantgoo.com/stock/warrant/${r.code}" target="_blank" style="color:var(--gold-soft)">${r.code}</a></td>
-        <td>${r.medal?'<span style="margin-right:4px;font-size:14px">'+r.medal+'</span>':''}${r.name}${r.is_lottery?' <span title="深度價外＋Delta極低，報酬率虛高" style="background:#4A1B0C;color:#F5C4B3;padding:1px 5px;border-radius:4px;font-size:10px;font-weight:700;margin-left:3px">🎟 彩券</span>':''}</td>
+        <td>${r.dual_bad?'<span class="dual-tag">⛔ 雙差</span>':''}${r.medal?'<span style="margin-right:4px;font-size:14px">'+r.medal+'</span>':''}${r.name}${r.is_lottery?' <span title="深度價外＋Delta極低，報酬率虛高" style="background:#4A1B0C;color:#F5C4B3;padding:1px 5px;border-radius:4px;font-size:10px;font-weight:700;margin-left:3px">🎟 彩券</span>':''}</td>
         <td><span class="tag ${r.cp}">${r.cp}</span></td>
         <td class="${r.spread!=null&&r.spread>15?'eff-bad':''}">${fmt(r.spread,2)}</td>
         <td class="${Math.abs(r.leverage??0)>5?'gold':''}">${fmt(Math.abs(r.leverage),2)}</td>
@@ -765,7 +782,8 @@ document.querySelectorAll('th[data-key]').forEach(th=>{
     render();
   });
 });
-['selType','chkZero','selLimit','chkIV','chkLowIV','chkNeedPrice','chkNoETF','chkShortMode','chkNoLottery'].forEach(id=>$('#'+id).addEventListener('change',render));
+['selType','chkZero','selLimit','chkIV','chkLowIV','chkNeedPrice','chkNoETF','chkShortMode','chkNoLottery','chkNoDual'].forEach(id=>$('#'+id).addEventListener('change',render));
+$('#chkNoDualMob').addEventListener('change',renderAll);
 // 排序選單同步 sortKey
 $('#selSortKey').addEventListener('change',()=>{
   const k=$('#selSortKey').value;
@@ -815,6 +833,7 @@ function filterSortMob(){
     if(needPrice&&!x.has_price)return false;
     if(noETF&&x.is_etf)return false;
     if(noLottery&&x.is_lottery)return false;
+    if(((window.innerWidth<=768?$('#chkNoDualMob'):$('#chkNoDual'))?.checked)&&x.dual_bad)return false;
     if(!isNaN(minD)&&x.days_left!=null&&x.days_left<minD)return false;
     if(!isNaN(maxS2)&&x.s2!=null&&x.s2>maxS2)return false;
     if(!isNaN(minEffDelta)&&(x.eff_delta==null||x.eff_delta<minEffDelta))return false;
@@ -868,11 +887,11 @@ function renderMobile(){
     const s2Cls=r.s2!=null?(r.s2>15?'eff-bad':''):'';
 
     const div=document.createElement('div');
-    div.className='wcard';
+    div.className='wcard'+(r.dual_bad?' dual-bad':'');
     div.innerHTML=`
       <div class="wcard-header">
         <span class="wcard-code">${r.code}</span>
-        <span class="wcard-name">${r.medal?r.medal+' ':''}${r.name}${r.is_lottery?' <span style="background:#4A1B0C;color:#F5C4B3;padding:1px 4px;border-radius:3px;font-size:9px;font-weight:700">🎟</span>':''}</span>
+        <span class="wcard-name">${r.dual_bad?'<span class="dual-tag">⛔ 雙差</span>':''}${r.medal?r.medal+' ':''}${r.name}${r.is_lottery?' <span style="background:#4A1B0C;color:#F5C4B3;padding:1px 4px;border-radius:3px;font-size:9px;font-weight:700">🎟</span>':''}</span>
         <span style="font-size:11px">${r.has_price?'🟢':'🔴'}</span>
         <span class="tag ${r.cp}">${r.cp}</span>
       </div>
@@ -938,6 +957,7 @@ function renderMobile(){
 /* ===== render 統一入口 ===== */
 function syncMoveLabels(){
   const be=$('#thBE'); if(be)be.firstChild.nodeValue=`回本漲幅(%)・${holdDays()}日`;
+  const rr=$('#thRR'); if(rr)rr.firstChild.nodeValue=`風報比・${holdDays()}日`;
   const put=(window.innerWidth<=768?$('#selTypeMob'):$('#selType')).value==='P';
   const a=put?'跌5%報酬':'漲5%報酬', b=put?'5日後跌5%':'5日後漲5%';
   const t1=$('#thMove5'), t2=$('#thMove5w');
