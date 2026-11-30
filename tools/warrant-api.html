@@ -164,6 +164,9 @@ tr.dual-bad td:nth-child(2) > :not(.dual-tag){opacity:.42}
 .wcard-foot{margin-top:8px;padding-top:6px;border-top:1px solid var(--line);font-size:11px;color:var(--muted);display:flex;gap:6px;align-items:center}
 .wcard-foot b{color:#cdd8ee;font-weight:700}
 .wcard-foot b.eff-good{color:var(--gold)}
+.pin-note{font-size:11px;color:#fcd34d;background:rgba(252,211,77,.08);border:1px dashed rgba(252,211,77,.4);border-radius:6px;padding:3px 8px;margin:0 0 8px;font-weight:600}
+td .pin-note{margin:0 0 4px;display:inline-block}
+.wcard.pinned{border-color:rgba(252,211,77,.6) !important}
 </style>
   <!-- MOMO財商智庫：網站圖示、GA4、統一頁尾與免責聲明 -->
   <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -188,7 +191,7 @@ tr.dual-bad td:nth-child(2) > :not(.dual-tag){opacity:.42}
       <div class="row desktop-controls" style="margin-bottom:0">
         <button class="btn" id="btnFetch"><span class="spinner" id="sp1"></span><span id="btnText">載入權證資料</span></button>
         <button class="btn btn-outline" id="btnForce">強制更新</button>
-        <input class="field" id="nameFilter" type="text" placeholder="搜尋標的（代號或名稱）"/>
+        <input class="field" id="nameFilter" type="text" placeholder="搜尋標的，或輸入完整權證代號查單檔"/>
         <select class="field" id="selType" style="max-width:130px"><option value="C" selected>認購 (C)</option><option value="P">認售 (P)</option></select>
         <select class="field" id="selSortKey" style="max-width:160px">
           <option value="s1" selected>排序：差槓比</option>
@@ -325,7 +328,7 @@ tr.dual-bad td:nth-child(2) > :not(.dual-tag){opacity:.42}
         <span><span class="eff-bad">■</span> 未達門檻 / 價差比 &gt; 15% / 隱波 &lt; 5%（異常）</span>
         <span style="color:var(--purple)">■ 隱波 &gt; 80%（過高）</span>
         <span style="color:var(--muted)">槓桿 &gt;5 金色、&lt;2.5 紅色</span>
-        <span style="color:var(--muted)">漲5%報酬：標的立刻漲 5%（認售為跌 5%）時，以 BS 重算並扣除買賣價差的報酬；🟢 用真實股價，🔴 無股價時以履約價近似</span>
+        <span style="color:var(--muted)">漲5%報酬：標的立刻漲 5%（認售為跌 5%）時，以 BS 重算並扣除買賣價差的報酬；🟢 用真實股價，🔴 無股價時以價內外反推</span>
         <span style="color:var(--muted)">5日後漲5%：同上，但假設 5 個交易日後才漲到，已扣除期間的時間價值流失</span>
         <span style="color:#fca5a5">⛔ 雙差：風報比 &lt; 1 且 回本需漲 &gt; 2%（同一持有天數），價差與時間成本都偏高，整列淡化，可勾「隱藏雙差」直接拿掉</span>
         <span style="color:var(--muted)">回本需漲＝標的要漲幾 % 才打平（價差＋手續費與證交稅＋持有期間時間價值流失，÷ 槓桿）；≤1% 金色、&gt;3% 紅色。已包含差槓比</span>
@@ -640,7 +643,7 @@ function procRow(r){
     }
 
     return{
-      code:r["權證代碼"]||r["FLD_WAR_ID"],name,cp,
+      code:warCode(r["權證代碼"]||r["FLD_WAR_ID"]),name,cp,
       spread,leverage:lev,exercise:exr,
       s1,s2:(s1!=null&&exr)?s1/exr:null,
       days_left,strike,
@@ -721,6 +724,38 @@ window.addEventListener('DOMContentLoaded',()=>{
   if(cacheValid())loadData(false);
 });
 
+// 權證代號補回前導零（XLSX 會把 085598 讀成數字 85598）
+function warCode(c){const t=String(c??'').trim();return /^\d{1,5}$/.test(t)?t.padStart(6,'0'):t;}
+/* ===== 精確搜尋（輸入完整代號或名稱）：就算被篩選條件擋掉也顯示，並說明原因 ===== */
+function pinExact(rawQ, rows, P){
+  for(const r of PROC) r.pin_reasons=null;
+  const q=rawQ.trim(); if(!q) return [];
+  const inRows=new Set(rows);
+  const qz=q.replace(/^0+/,'');
+  const hits=PROC.filter(r=>(norm(r.code).replace(/^0+/,'')===qz||norm(r.name)===q)&&!inRows.has(r));
+  hits.forEach(x=>{
+    x.cp_score=calcCP(x,P.shortMode);
+    const why=[];
+    if(x.cp!==P.type) why.push(x.cp==='P'?'是認售（目前看認購）':'是認購（目前看認售）');
+    if(P.dropZ&&(!x.spread||x.spread===0)) why.push('價差=0');
+    if(P.needIV&&(!x.iv||x.iv===0)) why.push('無隱波');
+    if(P.dropLowIV&&x.iv!=null&&x.iv<5) why.push('隱波<5%');
+    if(P.needPrice&&!x.has_price) why.push('無股價');
+    if(P.noETF&&x.is_etf) why.push('ETF權證');
+    if(P.noLottery&&x.is_lottery) why.push('彩券型');
+    if(P.onlyLottery&&!x.is_lottery) why.push('不是彩券型');
+    if(P.noDual&&x.dual_bad) why.push('雙差');
+    if(!isNaN(P.minD)&&x.days_left!=null&&x.days_left<P.minD) why.push(`天數 ${x.days_left} < ${P.minD}`);
+    if(!isNaN(P.minCP)&&(x.cp_score==null||x.cp_score<P.minCP)) why.push(`CP值 ${fmt(x.cp_score,0)} < ${P.minCP}`);
+    if(!isNaN(P.maxS1)&&x.s1!=null&&x.s1>P.maxS1) why.push(`差槓比 ${fmt(x.s1,2)} > ${P.maxS1}`);
+    if(!isNaN(P.maxIV)&&x.iv!=null&&x.iv>P.maxIV) why.push(`隱波 ${fmt(x.iv,1)} > ${P.maxIV}`);
+    if(!isNaN(P.minLev)&&Math.abs(x.leverage??0)<P.minLev) why.push(`槓桿 ${fmt(Math.abs(x.leverage),2)} < ${P.minLev}`);
+    if(!isNaN(P.minDelta)&&(x.delta==null||x.delta<P.minDelta)) why.push(`Delta ${fmt(x.delta,2)} < ${P.minDelta}`);
+    if(!isNaN(P.minMove5)&&(x.move5pct==null||x.move5pct<P.minMove5)) why.push(`漲5%報酬 ${fmt(x.move5pct,1)}% < ${P.minMove5}%`);
+    x.pin_reasons=why.length?why:['（篩選以外的原因）'];
+  });
+  return hits;
+}
 function filterSort(){
   const type=$('#selType').value;
   const dropZ=$('#chkZero').checked,needIV=$('#chkIV').checked,dropLowIV=$('#chkLowIV').checked,needPrice=$('#chkNeedPrice').checked,noETF=$('#chkNoETF').checked;
@@ -778,6 +813,9 @@ function filterSort(){
   } else {
     rows.forEach(r=>{ r.medal=''; });
   }
+  const pins=pinExact(rawQ,rows,{type,dropZ,needIV,dropLowIV,needPrice,noETF,noLottery,shortMode,
+    onlyLottery:$('#chkOnlyLottery').checked,noDual:$('#chkNoDual').checked,minD,minCP:maxS2,maxS1,maxIV,minLev,minDelta:minEffDelta,minMove5});
+  rows.unshift(...pins);
   return{rows,allQ:afterQ.length,allType:all.length,hasQ:q.length>0};
 }
 
@@ -810,10 +848,10 @@ function render(){
       const rrStr=r.rr_ratio!=null?r.rr_ratio.toFixed(2):'—';
       const rrCls=r.rr_ratio==null?'':(r.rr_ratio>=1.2?'eff-good':r.rr_ratio>=1?'':'eff-bad');
 
-      if(r.dual_bad){tr.classList.add('dual-bad');tr.title='⛔ 雙差：風報比 '+fmt(r.rr_ratio,2)+' < 1，且回本需漲 '+fmt(r.breakeven,2)+'% > 2%（持有'+holdDays()+'日）。價差與時間成本都偏高，建議跳過';}
+      if(r.dual_bad&&!r.pin_reasons){tr.classList.add('dual-bad');tr.title='⛔ 雙差：風報比 '+fmt(r.rr_ratio,2)+' < 1，且回本需漲 '+fmt(r.breakeven,2)+'% > 2%（持有'+holdDays()+'日）。價差與時間成本都偏高，建議跳過';}
       tr.innerHTML=`
         <td class="sticky-col"><a href="https://www.wantgoo.com/stock/warrant/${r.code}" target="_blank" style="color:var(--gold-soft)">${r.code}</a></td>
-        <td>${r.dual_bad?'<span class="dual-tag">⛔ 雙差</span>':''}${r.medal?'<span style="margin-right:4px;font-size:14px">'+r.medal+'</span>':''}${r.name}${r.is_lottery?' <span title="深度價外＋Delta極低，報酬率虛高" style="background:#4A1B0C;color:#F5C4B3;padding:1px 5px;border-radius:4px;font-size:10px;font-weight:700;margin-left:3px">🎟 彩券</span>':''}</td>
+        <td>${r.pin_reasons?'<div class="pin-note">🔍 平常會被篩掉：'+r.pin_reasons.join('、')+'</div>':''}${r.dual_bad?'<span class="dual-tag">⛔ 雙差</span>':''}${r.medal?'<span style="margin-right:4px;font-size:14px">'+r.medal+'</span>':''}${r.name}${r.is_lottery?' <span title="深度價外＋Delta極低，報酬率虛高" style="background:#4A1B0C;color:#F5C4B3;padding:1px 5px;border-radius:4px;font-size:10px;font-weight:700;margin-left:3px">🎟 彩券</span>':''}</td>
         <td><span class="tag ${r.cp}">${r.cp}</span></td>
         <td class="${r.spread!=null&&r.spread>15?'eff-bad':''}">${fmt(r.spread,2)}</td>
         <td class="${Math.abs(r.leverage??0)>5?'gold':(r.leverage!=null&&Math.abs(r.leverage)<2.5?'red':'')}">${fmt(Math.abs(r.leverage),2)}</td>
@@ -907,7 +945,7 @@ function filterSortMob(){
     });
   });
   afterQ.forEach(x=>{ x.cp_score=calcCP(x,shortMode); });
-  return afterQ.filter(x=>{
+  const out=afterQ.filter(x=>{
     if(dropZ&&(!x.spread||x.spread===0))return false;
     if(needIV&&(!x.iv||x.iv===0))return false;
     if(dropLowIV&&x.iv!=null&&x.iv<5)return false;
@@ -926,6 +964,10 @@ function filterSortMob(){
     const va=a[sk]??fallback,vb=b[sk]??fallback;
     return(va-vb)*mobSortDir;
   });
+  const pins=pinExact(rawQ,out,{type,dropZ,needIV,dropLowIV,needPrice,noETF,noLottery,shortMode,
+    onlyLottery:(isMob?$('#chkOnlyLotteryMob'):$('#chkOnlyLottery')).checked,noDual:(isMob?$('#chkNoDualMob'):$('#chkNoDual')).checked,
+    minD,minCP:maxS2,maxS1:NaN,maxIV:NaN,minLev:NaN,minDelta:minEffDelta,minMove5});
+  return pins.concat(out);
 }
 
 /* ===== renderMobile ===== */
@@ -969,7 +1011,7 @@ function renderMobile(){
     const s2Cls=r.s2!=null?(r.s2>15?'eff-bad':''):'';
 
     const div=document.createElement('div');
-    div.className='wcard'+(r.dual_bad?' dual-bad':'');
+    div.className='wcard'+(r.dual_bad&&!r.pin_reasons?' dual-bad':'')+(r.pin_reasons?' pinned':'');
     div.innerHTML=`
       <div class="wcard-header">
         <span class="wcard-code">${r.code}</span>
@@ -977,6 +1019,7 @@ function renderMobile(){
         <span style="font-size:11px" title="${r.price_bad?'StockPrice 的股價與價內外不符，已改用價內外反推的股價':''}">${r.live_at?'⚡':r.price_bad?'⚠️':r.has_price?'🟢':'🔴'}</span>
         <span class="tag ${r.cp}">${r.cp}</span>
       </div>
+      ${r.pin_reasons?'<div class="pin-note">🔍 平常會被篩掉：'+r.pin_reasons.join('、')+'</div>':''}
       <div class="wcard-grid">
         <div class="wcard-item">
           <div class="wl">剩餘天數</div>
