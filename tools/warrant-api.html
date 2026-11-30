@@ -745,6 +745,12 @@ window.addEventListener('DOMContentLoaded',()=>{
   if(cacheValid())loadData(false);
 });
 
+// 點權證 → 開標的個股頁（玩股網）；加權指數 → 大盤頁；找不到標的就不開
+function stockUrl(r){
+  if(!r.ucode) return null;
+  if(r.ucode==='POW00') return 'https://www.wantgoo.com/index/0000';
+  return 'https://www.wantgoo.com/stock/'+encodeURIComponent(r.ucode);
+}
 // 權證代號補回前導零（XLSX 會把 085598 讀成數字 85598）
 function warCode(c){const t=String(c??'').trim();return /^\d{1,5}$/.test(t)?t.padStart(6,'0'):t;}
 function whyFiltered(x,P){
@@ -908,7 +914,7 @@ function render(){
 
       if(r.dual_bad&&!r.pin_reasons){tr.classList.add('dual-bad');tr.title='⛔ 雙差：風報比 '+fmt(r.rr_ratio,2)+' < 1，且回本需漲 '+fmt(r.breakeven,2)+'% > 2%（持有'+holdDays()+'日）。價差與時間成本都偏高，建議跳過';}
       tr.innerHTML=`
-        <td class="sticky-col"><a href="https://www.wantgoo.com/stock/warrant/${r.code}" target="_blank" style="color:var(--gold-soft)">${r.code}</a> <span class="tag ${r.cp}" style="transform:scale(.8);display:inline-block">${r.cp}</span></td>
+        <td class="sticky-col">${stockUrl(r)?`<a href="${stockUrl(r)}" target="_blank" style="color:var(--gold-soft)" title="開啟標的個股頁（玩股網）">${r.code}</a>`:`<span style="color:var(--gold-soft)">${r.code}</span>`} <span class="tag ${r.cp}" style="transform:scale(.8);display:inline-block">${r.cp}</span></td>
         <td>${r.pin_reasons?'<div class="pin-note">🔍 平常會被篩掉：'+r.pin_reasons.join('、')+'</div>':''}${r.dual_bad?'<span class="dual-tag">⛔ 雙差</span>':''}${r.medal?'<span style="margin-right:4px;font-size:14px">'+r.medal+'</span>':''}${r.name}${r.is_lottery?' <span title="深度價外＋Delta極低，報酬率虛高" style="background:#4A1B0C;color:#F5C4B3;padding:1px 5px;border-radius:4px;font-size:10px;font-weight:700;margin-left:3px">🎟 彩券</span>':''}</td>
         <td><span ${daysWarn}>${r.days_left??'—'}</span><span class="sub">${r.moneyness||'—'}</span></td>
         <td class="${beCls}">${fmt(r.breakeven,2)}</td>
@@ -1111,7 +1117,7 @@ function renderMobile(){
       </div>
       <div class="wcard-foot">CP值 <b class="${r.cp_score==null?'':r.cp_score>=60?'eff-good':r.cp_score<40?'eff-bad':''}">${fmt(r.cp_score,0)}</b><span>·</span>風報比 <b class="${r.rr_ratio==null?'':(r.rr_ratio>=1.2?'eff-good':r.rr_ratio>=1?'':'eff-bad')}">${r.rr_ratio!=null?r.rr_ratio.toFixed(2):'—'}</b><span style="font-size:10px">（漲賺÷跌賠）</span><span>·</span>Delta <b class="${r.delta==null?'':r.delta>=0.3?'eff-good':r.delta<0.15?'eff-bad':''}">${fmt(r.delta,2)}</b></div>
     `;
-    div.addEventListener('click',()=>window.open('https://www.wantgoo.com/stock/warrant/'+r.code,'_blank'));
+    div.addEventListener('click',()=>{ const u=stockUrl(r); if(u) window.open(u,'_blank'); });
     list.appendChild(div);
   });
 
