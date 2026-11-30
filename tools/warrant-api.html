@@ -236,6 +236,7 @@ td > span.eff-good{color:var(--gold);font-weight:700}td > span.eff-bad{color:var
         <label style="font-size:13px;display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="chkNoLottery"/>排除彩券型🎟</label>
         <label style="font-size:13px;display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap;color:#F5C4B3"><input type="checkbox" id="chkOnlyLottery"/>只顯示彩券型🎟</label>
         <label style="font-size:13px;display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap;color:#fca5a5" title="風報比 < 1 且 回本漲幅 > 2%"><input type="checkbox" id="chkNoDual" checked/>隱藏雙差⛔</label>
+        <label style="font-size:13px;display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap;color:#fca5a5" title="隱波比 3 日前降 2 個百分點以上，或比前一日降 1.5 以上"><input type="checkbox" id="chkNoIVCut"/>隱藏降隱波⬇</label>
         <label style="font-size:13px;display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap;color:var(--gold-soft);font-weight:700"><input type="checkbox" id="chkShortMode"/>⚡ 短打模式（1~3日）</label>
       </div>
 
@@ -288,6 +289,7 @@ td > span.eff-good{color:var(--gold);font-weight:700}td > span.eff-bad{color:var
           <label style="font-size:12px;display:flex;align-items:center;gap:4px;color:var(--muted)"><input type="checkbox" id="chkNoLotteryMob"/>排除彩券型🎟</label>
           <label style="font-size:12px;display:flex;align-items:center;gap:4px;color:#F5C4B3"><input type="checkbox" id="chkOnlyLotteryMob"/>只顯示彩券型🎟</label>
           <label style="font-size:12px;display:flex;align-items:center;gap:4px;color:#fca5a5"><input type="checkbox" id="chkNoDualMob" checked/>隱藏雙差⛔</label>
+          <label style="font-size:12px;display:flex;align-items:center;gap:4px;color:#fca5a5"><input type="checkbox" id="chkNoIVCutMob"/>隱藏降隱波⬇</label>
           <label style="font-size:12px;display:flex;align-items:center;gap:4px;color:var(--gold-soft);font-weight:700"><input type="checkbox" id="chkShortModeMob"/>⚡ 短打模式</label>
         </div>
         <button class="btn btn-outline btn-sm" id="btnResetMob">重置</button>
@@ -341,6 +343,7 @@ td > span.eff-good{color:var(--gold);font-weight:700}td > span.eff-bad{color:var
         <span style="color:var(--muted)">槓桿 &gt;5 金色、&lt;2.5 紅色</span>
         <span style="color:var(--muted)">漲5%報酬：標的立刻漲 5%（認售為跌 5%）時，以 BS 重算並扣除買賣價差的報酬；🟢 用真實股價，🔴 無股價時以價內外反推</span>
         <span style="color:var(--muted)">5日後漲5%：同上，但假設 5 個交易日後才漲到，已扣除期間的時間價值流失</span>
+        <span style="color:var(--muted)">隱波下方小字：「同標 2/12」＝同標的同類型 12 檔中隱波第 2 低（金色＝便宜的前 1/3、紅色＝貴的後 1/3）；<b style="color:var(--red)">⬇-2.4</b>＝比 3 日前（或前一日）降隱波，發行商可能在調降</span>
         <span style="color:#fca5a5">⛔ 雙差：風報比 &lt; 1 且 回本需漲 &gt; 2%（同一持有天數），價差與時間成本都偏高，整列淡化，可勾「隱藏雙差」直接拿掉</span>
         <span style="color:var(--muted)">回本需漲＝標的要漲幾 % 才打平（價差＋手續費與證交稅＋持有期間時間價值流失，÷ 槓桿）；≤1% 金色、&gt;3% 紅色。已包含差槓比</span>
         <span style="color:var(--muted)">差槓比＝價差比 ÷ 實質槓桿（標的要漲幾 % 才能賺回價差）</span>
@@ -468,6 +471,7 @@ async function readCache(){
   try{const t=await idbGet('data');if(t)return JSON.parse(t);}catch(e){}
   return null;
 }
+let IVH=null;
 let RAW=[],PROC=[],STOCK_MAP={},STOCK_REV={},STOCK_PRICES={};
 let sortKey='s1',sortDir=1;
 let mobSortDir=-1; // 手機版預設降序（大到小）
@@ -579,7 +583,7 @@ async function fetchLive(force=false){
     for(const c of Object.keys(qs)) LIVE_Q[c]={p:qs[c].price,prev:qs[c].prev,t:qs[c].time,at:now};
     if(Object.keys(qs).length){
       PROC=PROC.map((r,i)=>qs[r.ucode]?procRow(RAW[i]):r);
-      calcBreakeven(); renderAll();
+      calcIVRank(); calcBreakeven(); renderAll();
       setLiveNote('⚡ 即時股價 '+Object.keys(qs).map(c=>{
         const q=qs[c], chg=q.prev?q.price/q.prev-1:0;
         const lim=chg>=0.095?' 🔺漲停（發行商可暫停造市，價差常為 0）':chg<=-0.095?' 🔻跌停（發行商可暫停造市，價差常為 0）':'';
@@ -614,6 +618,11 @@ function procRow(r){
     const exr=num(r["行使比例"]||r["FLD_N_UND_CONVER"]);
     const s1=(spread!=null&&lev&&lev!==0)?spread/Math.abs(lev):null;
     const iv=num(r["成交價隱波(%)"]||r["FLD_IV_CLOSE_PRICE"]);
+    // 降隱波：和前一交易日、3 個交易日前的收盤隱波比較
+    const ivh=IVH&&IVH.iv?IVH.iv[warCode(r["權證代碼"]||r["FLD_WAR_ID"])]:null;
+    const iv_chg1=(iv&&ivh&&ivh[0]!=null)?iv-ivh[0]:null;
+    const iv_chg3=(iv&&ivh&&ivh[1]!=null)?iv-ivh[1]:null;
+    const iv_cut=(iv_chg3!=null&&iv_chg3<=-2)||(iv_chg1!=null&&iv_chg1<=-1.5);
     const days_left=num(r["距到期天數"]||r["FLD_PERIOD"]);
     const strike=r["履約價"]||r["FLD_N_STRIKE_PRC"];
     const cp=(/[售]/.test(name))?"P":"C";
@@ -680,6 +689,8 @@ function procRow(r){
       has_price:realPrice!=null, // 是否有真實股價
       price_bad,                  // StockPrice 股價與價內外不符（已改用反推價）
       no_quote,                   // 無造市報價（價差比為 0）
+      iv_chg1,iv_chg3,iv_cut,     // 隱波變化（百分點）與降隱波警示
+      iv_rank:null,iv_n:null,     // 同標的同類型中隱波由低到高的名次
       is_etf:isETF(name),         // 是否為ETF標的
       cp_score:null,               // CP分數（後面計算）
       ucode:underlyingCode,        // 標的代號（即時股價用）
@@ -711,10 +722,12 @@ async function loadData(force=false){
     if(json.error)throw new Error(json.error);
     STOCK_MAP=json.map||{};
     STOCK_PRICES=json.prices||{};
+    IVH=json.ivhist||null;   // { d1, d3, iv: { 權證代號: [前一交易日隱波, 3日前隱波] } }
     Object.entries(STOCK_MAP).forEach(([c,n])=>{STOCK_REV[norm(n)]=c;});
     const wb=XLSX.read(json.csv,{type:"string",codepage:65001});
     RAW=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:""});
     preprocess();
+    calcIVRank();
     calcBreakeven();
     const tsShow=parseInt(lsGet(CACHE_TS)||now);
     const ft=new Date(tsShow).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});
@@ -745,6 +758,36 @@ window.addEventListener('DOMContentLoaded',()=>{
   if(cacheValid())loadData(false);
 });
 
+/* ===== 同標的隱波排名：同一標的、同為認購（或認售）的權證，隱波由低到高排 ===== */
+function calcIVRank(){
+  const g=new Map();
+  for(const r of PROC){
+    r.iv_rank=null; r.iv_n=null;
+    if(!r.iv||r.iv<=0) continue;
+    const k=(r.ucode||r.name.slice(0,2))+'|'+r.cp;
+    if(!g.has(k)) g.set(k,[]);
+    g.get(k).push(r);
+  }
+  for(const arr of g.values()){
+    arr.sort((a,b)=>a.iv-b.iv);
+    arr.forEach((r,i)=>{ r.iv_rank=i+1; r.iv_n=arr.length; });
+  }
+}
+function ivSub(r){
+  const parts=[];
+  if(r.iv_n>1){
+    const t=r.iv_rank/r.iv_n;
+    const c=t<=1/3?'var(--gold)':t>2/3?'#fca5a5':'var(--muted)';
+    parts.push(`<span style="color:${c}" title="同標的同類型 ${r.iv_n} 檔權證中，隱波第 ${r.iv_rank} 低">同標 ${r.iv_rank}/${r.iv_n}</span>`);
+  }
+  if(r.iv_cut){
+    const d=r.iv_chg3!=null&&r.iv_chg3<=-2?r.iv_chg3:r.iv_chg1;
+    parts.push(`<span style="color:var(--red);font-weight:700" title="隱波比${r.iv_chg3!=null&&r.iv_chg3<=-2?'3 個交易日前':'前一交易日'}下降 ${Math.abs(d).toFixed(1)} 個百分點，發行商可能在調降隱波">⬇${d.toFixed(1)}</span>`);
+  } else if(r.iv_chg3!=null&&Math.abs(r.iv_chg3)>=0.5){
+    parts.push(`<span style="color:var(--muted)" title="與 3 個交易日前相比">${r.iv_chg3>0?'⬆+':'⬇'}${r.iv_chg3.toFixed(1)}</span>`);
+  }
+  return parts.join(' ');
+}
 // 點權證 → 開標的個股頁（玩股網）；加權指數 → 大盤頁；找不到標的就不開
 function stockUrl(r){
   if(!r.ucode) return null;
@@ -764,6 +807,7 @@ function whyFiltered(x,P){
   if(P.noLottery&&x.is_lottery) why.push(['彩券型','彩券型']);
   if(P.onlyLottery&&!x.is_lottery) why.push(['不是彩券型','不是彩券型']);
   if(P.noDual&&x.dual_bad) why.push(['雙差','雙差']);
+  if(((window.innerWidth<=768?$('#chkNoIVCutMob'):$('#chkNoIVCut'))?.checked)&&x.iv_cut) why.push(['降隱波','降隱波']);
   if(!isNaN(P.minD)&&x.days_left!=null&&x.days_left<P.minD) why.push([`天數 < ${P.minD}`,`天數 ${x.days_left} < ${P.minD}`]);
   if(!isNaN(P.minCP)&&(x.cp_score==null||x.cp_score<P.minCP)) why.push([`CP值 < ${P.minCP}`,`CP值 ${fmt(x.cp_score,0)} < ${P.minCP}`]);
   if(!isNaN(P.maxS1)&&x.s1!=null&&x.s1>P.maxS1) why.push([`差槓比 > ${P.maxS1}`,`差槓比 ${fmt(x.s1,2)} > ${P.maxS1}`]);
@@ -850,6 +894,7 @@ function filterSort(){
     if(noLottery&&x.is_lottery)return false;
     if(((window.innerWidth<=768?$('#chkOnlyLotteryMob'):$('#chkOnlyLottery'))?.checked)&&!x.is_lottery)return false;
     if(((window.innerWidth<=768?$('#chkNoDualMob'):$('#chkNoDual'))?.checked)&&x.dual_bad)return false;
+    if(((window.innerWidth<=768?$('#chkNoIVCutMob'):$('#chkNoIVCut'))?.checked)&&x.iv_cut)return false;
     if(!isNaN(minD)&&x.days_left!=null&&x.days_left<minD)return false;
     if(!isNaN(maxS2)&&(x.cp_score==null||x.cp_score<maxS2))return false;
     if(!isNaN(maxS1)&&x.s1!=null&&x.s1>maxS1)return false;
@@ -921,7 +966,7 @@ function render(){
         <td><span class="${move5Cls}">${move5Str}</span><span class="sub">晚5天 <b class="${wCls}">${wStr}</b></span></td>
         <td class="${Math.abs(r.leverage??0)>5?'gold':(r.leverage!=null&&Math.abs(r.leverage)<2.5?'red':'')}">${fmt(Math.abs(r.leverage),2)}</td>
         <td class="${r.spread!=null&&r.spread>15?'eff-bad':''}">${r.no_quote?'<span style="color:var(--amber)" title="抓資料當下買價或賣價缺一邊，價差、回本需漲、CP值無法計算。常見原因：造市商沒掛單、發行額度用完不再賣出、價格已到 0.01 下限、標的漲跌停或暫停交易">無報價</span>':fmt(r.spread,2)}</td>
-        <td class="${ivCls}">${fmt(r.iv,1)}</td>
+        <td class="${ivCls}">${fmt(r.iv,1)}<span class="sub">${ivSub(r)}</span></td>
         <td class="${r.cp_score==null?'':r.cp_score>=60?'gold':r.cp_score<40?'red':''}" style="font-weight:700">${fmt(r.cp_score,0)}</td>
         <td class="${rrCls}">${rrStr}</td>
         <td class="${r.delta==null?'':r.delta>=0.3?'eff-good':r.delta<0.15?'eff-bad':''}">${fmt(r.delta,2)} <span style="font-size:9px" title="${r.live_at?'即時股價 '+r.live_at:r.price_bad?'StockPrice 的股價與價內外不符，已改用價內外反推的股價':''}">${r.live_at?'⚡':r.price_bad?'⚠️':r.has_price?'🟢':'🔴'}</span></td>
@@ -955,6 +1000,8 @@ document.querySelectorAll('th[data-key]').forEach(th=>{
 });
 ['selType','chkZero','selLimit','chkIV','chkLowIV','chkNeedPrice','chkNoETF','chkShortMode','chkNoLottery','chkNoDual'].forEach(id=>$('#'+id).addEventListener('change',render));
 $('#chkNoDualMob').addEventListener('change',renderAll);
+$('#chkNoIVCut').addEventListener('change',render);
+$('#chkNoIVCutMob').addEventListener('change',renderAll);
 // 「排除彩券型」與「只顯示彩券型」互斥
 [['chkNoLottery','chkOnlyLottery'],['chkNoLotteryMob','chkOnlyLotteryMob']].forEach(([a,b])=>{
   $('#'+a).addEventListener('change',()=>{ if($('#'+a).checked) $('#'+b).checked=false; });
@@ -1014,6 +1061,7 @@ function filterSortMob(){
     if(noLottery&&x.is_lottery)return false;
     if(((window.innerWidth<=768?$('#chkOnlyLotteryMob'):$('#chkOnlyLottery'))?.checked)&&!x.is_lottery)return false;
     if(((window.innerWidth<=768?$('#chkNoDualMob'):$('#chkNoDual'))?.checked)&&x.dual_bad)return false;
+    if(((window.innerWidth<=768?$('#chkNoIVCutMob'):$('#chkNoIVCut'))?.checked)&&x.iv_cut)return false;
     if(!isNaN(minD)&&x.days_left!=null&&x.days_left<minD)return false;
     if(!isNaN(maxS2)&&(x.cp_score==null||x.cp_score<maxS2))return false;
     if(!isNaN(minEffDelta)&&(x.delta==null||x.delta<minEffDelta))return false;
@@ -1113,6 +1161,7 @@ function renderMobile(){
         <div class="wcard-item">
           <div class="wl">隱波</div>
           <div class="wv ${ivCls}">${fmt(r.iv,1)}</div>
+          <div class="ws">${ivSub(r)}</div>
         </div>
       </div>
       <div class="wcard-foot">CP值 <b class="${r.cp_score==null?'':r.cp_score>=60?'eff-good':r.cp_score<40?'eff-bad':''}">${fmt(r.cp_score,0)}</b><span>·</span>風報比 <b class="${r.rr_ratio==null?'':(r.rr_ratio>=1.2?'eff-good':r.rr_ratio>=1?'':'eff-bad')}">${r.rr_ratio!=null?r.rr_ratio.toFixed(2):'—'}</b><span style="font-size:10px">（漲賺÷跌賠）</span><span>·</span>Delta <b class="${r.delta==null?'':r.delta>=0.3?'eff-good':r.delta<0.15?'eff-bad':''}">${fmt(r.delta,2)}</b></div>
