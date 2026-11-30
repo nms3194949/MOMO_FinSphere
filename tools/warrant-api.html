@@ -216,6 +216,7 @@ tr.dual-bad td:nth-child(2) > :not(.dual-tag){opacity:.42}
         <label style="font-size:13px;display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="chkNeedPrice"/>僅顯示有股價🟢</label>
         <label style="font-size:13px;display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="chkNoETF"/>排除ETF權證</label>
         <label style="font-size:13px;display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="chkNoLottery"/>排除彩券型🎟</label>
+        <label style="font-size:13px;display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap;color:#F5C4B3"><input type="checkbox" id="chkOnlyLottery"/>只顯示彩券型🎟</label>
         <label style="font-size:13px;display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap;color:#fca5a5" title="風報比 < 1 且 回本漲幅 > 2%"><input type="checkbox" id="chkNoDual" checked/>隱藏雙差⛔</label>
         <label style="font-size:13px;display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap;color:var(--gold-soft);font-weight:700"><input type="checkbox" id="chkShortMode"/>⚡ 短打模式（1~3日）</label>
       </div>
@@ -267,6 +268,7 @@ tr.dual-bad td:nth-child(2) > :not(.dual-tag){opacity:.42}
           <label style="font-size:12px;display:flex;align-items:center;gap:4px;color:var(--muted)"><input type="checkbox" id="chkNeedPriceMob"/>僅顯示有股價🟢</label>
           <label style="font-size:12px;display:flex;align-items:center;gap:4px;color:var(--muted)"><input type="checkbox" id="chkNoETFMob"/>排除ETF權證</label>
           <label style="font-size:12px;display:flex;align-items:center;gap:4px;color:var(--muted)"><input type="checkbox" id="chkNoLotteryMob"/>排除彩券型🎟</label>
+          <label style="font-size:12px;display:flex;align-items:center;gap:4px;color:#F5C4B3"><input type="checkbox" id="chkOnlyLotteryMob"/>只顯示彩券型🎟</label>
           <label style="font-size:12px;display:flex;align-items:center;gap:4px;color:#fca5a5"><input type="checkbox" id="chkNoDualMob" checked/>隱藏雙差⛔</label>
           <label style="font-size:12px;display:flex;align-items:center;gap:4px;color:var(--gold-soft);font-weight:700"><input type="checkbox" id="chkShortModeMob"/>⚡ 短打模式</label>
         </div>
@@ -749,6 +751,7 @@ function filterSort(){
     if(needPrice&&!x.has_price)return false;
     if(noETF&&x.is_etf)return false;
     if(noLottery&&x.is_lottery)return false;
+    if(((window.innerWidth<=768?$('#chkOnlyLotteryMob'):$('#chkOnlyLottery'))?.checked)&&!x.is_lottery)return false;
     if(((window.innerWidth<=768?$('#chkNoDualMob'):$('#chkNoDual'))?.checked)&&x.dual_bad)return false;
     if(!isNaN(minD)&&x.days_left!=null&&x.days_left<minD)return false;
     if(!isNaN(maxS2)&&(x.cp_score==null||x.cp_score<maxS2))return false;
@@ -854,6 +857,11 @@ document.querySelectorAll('th[data-key]').forEach(th=>{
 });
 ['selType','chkZero','selLimit','chkIV','chkLowIV','chkNeedPrice','chkNoETF','chkShortMode','chkNoLottery','chkNoDual'].forEach(id=>$('#'+id).addEventListener('change',render));
 $('#chkNoDualMob').addEventListener('change',renderAll);
+// 「排除彩券型」與「只顯示彩券型」互斥
+[['chkNoLottery','chkOnlyLottery'],['chkNoLotteryMob','chkOnlyLotteryMob']].forEach(([a,b])=>{
+  $('#'+a).addEventListener('change',()=>{ if($('#'+a).checked) $('#'+b).checked=false; });
+  $('#'+b).addEventListener('change',()=>{ if($('#'+b).checked) $('#'+a).checked=false; renderAll(); });
+});
 // 排序選單同步 sortKey
 $('#selSortKey').addEventListener('change',()=>{
   const k=$('#selSortKey').value;
@@ -906,6 +914,7 @@ function filterSortMob(){
     if(needPrice&&!x.has_price)return false;
     if(noETF&&x.is_etf)return false;
     if(noLottery&&x.is_lottery)return false;
+    if(((window.innerWidth<=768?$('#chkOnlyLotteryMob'):$('#chkOnlyLottery'))?.checked)&&!x.is_lottery)return false;
     if(((window.innerWidth<=768?$('#chkNoDualMob'):$('#chkNoDual'))?.checked)&&x.dual_bad)return false;
     if(!isNaN(minD)&&x.days_left!=null&&x.days_left<minD)return false;
     if(!isNaN(maxS2)&&(x.cp_score==null||x.cp_score<maxS2))return false;
