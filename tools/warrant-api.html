@@ -637,6 +637,9 @@ function procRow(r){
     // 反查邏輯：權證名稱前2~5字比對 STOCK_MAP 名稱找代號
     const sp=specialCode(name);
     let underlyingCode=sp===undefined?null:sp;
+    // 資料源直接提供的標的代碼（GAS 新版的 FLD_UND_ID），比用名稱比對準
+    const undId=String(r["標的代碼"]??'').replace(/"/g,'').trim().toUpperCase();
+    if(sp===undefined&&/^[0-9A-Z]{4,6}$/.test(undId)) underlyingCode=undId;
     for(let len=5;len>=2&&sp===undefined&&!underlyingCode;len--){
       if(name.length<len)continue;
       const hit=NAME2CODE.get(name.substring(0,len));
