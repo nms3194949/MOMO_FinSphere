@@ -344,6 +344,7 @@ td > span.eff-good{color:var(--gold);font-weight:700}td > span.eff-bad{color:var
         <span style="color:var(--muted)">漲5%報酬：標的立刻漲 5%（認售為跌 5%）時，以 BS 重算並扣除買賣價差的報酬；🟢 用真實股價，🔴 無股價時以價內外反推</span>
         <span style="color:var(--muted)">5日後漲5%：同上，但假設 5 個交易日後才漲到，已扣除期間的時間價值流失</span>
         <span style="color:var(--muted)">隱波下方小字：「同標 2/12」＝同標的同類型 12 檔中隱波第 2 低（金色＝便宜的前 1/3、紅色＝貴的後 1/3）；<b style="color:var(--red)">⬇-2.4</b>＝比 3 日前（或前一日）降隱波，發行商可能在調降</span>
+        <span style="color:var(--muted)">價差下方「流通 46%」＝流通在外比例，≥80% 標紅（發行商手上貨少，可能不掛賣價）；名稱旁 🔺標的漲停／🔻標的跌停＝發行商可暫停造市</span>
         <span style="color:#fca5a5">⛔ 雙差：風報比 &lt; 1 且 回本需漲 &gt; 2%（同一持有天數），價差與時間成本都偏高，整列淡化，可勾「隱藏雙差」直接拿掉</span>
         <span style="color:var(--muted)">回本需漲＝標的要漲幾 % 才打平（價差＋手續費與證交稅＋持有期間時間價值流失，÷ 槓桿）；≤1% 金色、&gt;3% 紅色。已包含差槓比</span>
         <span style="color:var(--muted)">差槓比＝價差比 ÷ 實質槓桿（標的要漲幾 % 才能賺回價差）</span>
@@ -623,7 +624,8 @@ function procRow(r){
     const lev=num(r["實質槓桿"]||r["FLD_LEVERAGE"]);
     const exr=num(r["行使比例"]||r["FLD_N_UND_CONVER"]);
     const s1=(spread!=null&&lev&&lev!==0)?spread/Math.abs(lev):null;
-    const iv=num(r["成交價隱波(%)"]||r["FLD_IV_CLOSE_PRICE"]);
+    const ivSell=num(r["賣價隱波"]);
+    const iv=num(r["成交價隱波(%)"]||r["FLD_IV_CLOSE_PRICE"])||(ivSell>0?ivSell:null);
     // 降隱波：和前一交易日、3 個交易日前的收盤隱波比較
     const ivh=IVH&&IVH.iv?IVH.iv[warCode(r["權證代碼"]||r["FLD_WAR_ID"])]:null;
     const iv_chg1=(iv&&ivh&&ivh[0]!=null)?iv-ivh[0]:null;
@@ -646,12 +648,16 @@ function procRow(r){
       if(hit){underlyingCode=hit;break;}
     }
     const liveQ=underlyingCode?LIVE_Q[underlyingCode]:null;
-    let realPrice=liveQ?liveQ.p:(underlyingCode&&STOCK_PRICES[underlyingCode]?STOCK_PRICES[underlyingCode]:null);
+    const objPrice=num(r["標的成交價"]);
+    const objRate=num(r["標的漲跌幅"]);
+    const und_limit=objRate!=null?(objRate>=9.5?'up':objRate<=-9.5?'down':null):null;
+    const out_rate=num(r["流通在外比例"]);
+    let realPrice=liveQ?liveQ.p:(objPrice>0?objPrice:(underlyingCode&&STOCK_PRICES[underlyingCode]?STOCK_PRICES[underlyingCode]:null));
     // 用資料源的「價內外程度」反推標的價，檢查 StockPrice 的股價是否過時或錯誤
     const mnyRaw=String(r["價內外程度"]||r["FLD_IN_OUT"]||"");
     const impliedS=impliedSpot(mnyRaw,num(r["履約價"]||r["FLD_N_STRIKE_PRC"]),(/[售]/.test(name))?"P":"C");
     let price_bad=false;
-    if(!liveQ&&realPrice&&impliedS&&Math.abs(realPrice/impliedS-1)>0.08){ price_bad=true; realPrice=null; }
+    if(!liveQ&&!(objPrice>0)&&realPrice&&impliedS&&Math.abs(realPrice/impliedS-1)>0.08){ price_bad=true; realPrice=null; }
 
     let delta_raw=null, eff_delta=null, move5pct=null, move5pct_w=null, drop5pct=null, rr_ratio=null, mn_dist=null;
     if(iv&&exr&&days_left&&strike){
@@ -699,6 +705,7 @@ function procRow(r){
       price_bad,                  // StockPrice 股價與價內外不符（已改用反推價）
       no_quote,                   // 無造市報價（價差比為 0）
       quote_miss, spread_calc,    // 缺哪一邊報價／價差是由買賣價自行計算
+      out_rate, und_limit, obj_rate:objRate,  // 流通在外比例、標的漲跌停、標的漲跌幅
       bid, ask,
       iv_chg1,iv_chg3,iv_cut,     // 隱波變化（百分點）與降隱波警示
       iv_rank:null,iv_n:null,     // 同標的同類型中隱波由低到高的名次
@@ -769,6 +776,18 @@ window.addEventListener('DOMContentLoaded',()=>{
   if(cacheValid())loadData(false);
 });
 
+function outSub(r,card){
+  if(r.out_rate==null) return '';
+  const hi=r.out_rate>=80;
+  const t=`<span style="color:${hi?'var(--red)':'var(--muted)'};${hi?'font-weight:700':''}" title="流通在外比例：已賣到市場上的比例。超過 80% 時發行商手上貨少，可能不掛賣價、隱波也較容易被調整">流通 ${fmt(r.out_rate,0)}%${hi?' ⚠':''}</span>`;
+  return card?t:`<span class="sub">${t}</span>`;
+}
+function limitTag(r){
+  if(!r.und_limit) return '';
+  return r.und_limit==='up'
+    ? ` <span title="標的今日漲停（${fmt(r.obj_rate,2)}%），發行商可暫停造市" style="background:#3D0B0B;color:#fca5a5;padding:0 5px;border-radius:4px;font-size:10px;font-weight:700">🔺標的漲停</span>`
+    : ` <span title="標的今日跌停（${fmt(r.obj_rate,2)}%），發行商可暫停造市" style="background:#0b3d1a;color:#86efac;padding:0 5px;border-radius:4px;font-size:10px;font-weight:700">🔻標的跌停</span>`;
+}
 /* ===== 同標的隱波排名：同一標的、同為認購（或認售）的權證，隱波由低到高排 ===== */
 function calcIVRank(){
   const g=new Map();
@@ -971,12 +990,12 @@ function render(){
       if(r.dual_bad&&!r.pin_reasons){tr.classList.add('dual-bad');tr.title='⛔ 雙差：風報比 '+fmt(r.rr_ratio,2)+' < 1，且回本需漲 '+fmt(r.breakeven,2)+'% > 2%（持有'+holdDays()+'日）。價差與時間成本都偏高，建議跳過';}
       tr.innerHTML=`
         <td class="sticky-col">${stockUrl(r)?`<a href="${stockUrl(r)}" target="_blank" style="color:var(--gold-soft)" title="開啟標的個股頁（玩股網）">${r.code}</a>`:`<span style="color:var(--gold-soft)">${r.code}</span>`} <span class="tag ${r.cp}" style="transform:scale(.8);display:inline-block">${r.cp}</span></td>
-        <td>${r.pin_reasons?'<div class="pin-note">🔍 平常會被篩掉：'+r.pin_reasons.join('、')+'</div>':''}${r.dual_bad?'<span class="dual-tag">⛔ 雙差</span>':''}${r.medal?'<span style="margin-right:4px;font-size:14px">'+r.medal+'</span>':''}${r.name}${r.is_lottery?' <span title="深度價外＋Delta極低，報酬率虛高" style="background:#4A1B0C;color:#F5C4B3;padding:1px 5px;border-radius:4px;font-size:10px;font-weight:700;margin-left:3px">🎟 彩券</span>':''}</td>
+        <td>${r.pin_reasons?'<div class="pin-note">🔍 平常會被篩掉：'+r.pin_reasons.join('、')+'</div>':''}${r.dual_bad?'<span class="dual-tag">⛔ 雙差</span>':''}${r.medal?'<span style="margin-right:4px;font-size:14px">'+r.medal+'</span>':''}${r.name}${limitTag(r)}${r.is_lottery?' <span title="深度價外＋Delta極低，報酬率虛高" style="background:#4A1B0C;color:#F5C4B3;padding:1px 5px;border-radius:4px;font-size:10px;font-weight:700;margin-left:3px">🎟 彩券</span>':''}</td>
         <td><span ${daysWarn}>${r.days_left??'—'}</span><span class="sub">${r.moneyness||'—'}</span></td>
         <td class="${beCls}">${fmt(r.breakeven,2)}</td>
         <td><span class="${move5Cls}">${move5Str}</span><span class="sub">晚5天 <b class="${wCls}">${wStr}</b></span></td>
         <td class="${Math.abs(r.leverage??0)>5?'gold':(r.leverage!=null&&Math.abs(r.leverage)<2.5?'red':'')}">${fmt(Math.abs(r.leverage),2)}</td>
-        <td class="${r.spread!=null&&r.spread>15?'eff-bad':''}">${r.no_quote?'<span style="color:var(--amber)" title="'+(r.quote_miss?r.quote_miss+'。':'')+'抓資料當下買價或賣價缺一邊，價差、回本需漲、CP值無法計算。常見原因：造市商沒掛單、發行額度用完不再賣出、價格已到 0.01 下限、標的漲跌停或暫停交易">'+(r.quote_miss||'無報價')+'</span>':fmt(r.spread,2)+(r.spread_calc?'<span class="sub" title="資料源價差為 0，由買價 '+r.bid+'／賣價 '+r.ask+' 自行計算">自算</span>':'')}</td>
+        <td class="${r.spread!=null&&r.spread>15?'eff-bad':''}">${r.no_quote?'<span style="color:var(--amber)" title="'+(r.quote_miss?r.quote_miss+'。':'')+'抓資料當下買價或賣價缺一邊，價差、回本需漲、CP值無法計算。常見原因：造市商沒掛單、發行額度用完不再賣出、價格已到 0.01 下限、標的漲跌停或暫停交易">'+(r.quote_miss||'無報價')+'</span>':fmt(r.spread,2)+(r.spread_calc?'<span class="sub" title="資料源價差為 0，由買價 '+r.bid+'／賣價 '+r.ask+' 自行計算">自算</span>':'')}${outSub(r)}</td>
         <td class="${ivCls}">${fmt(r.iv,1)}<span class="sub">${ivSub(r)}</span></td>
         <td class="${r.cp_score==null?'':r.cp_score>=60?'gold':r.cp_score<40?'red':''}" style="font-weight:700">${fmt(r.cp_score,0)}</td>
         <td class="${rrCls}">${rrStr}</td>
@@ -1140,7 +1159,7 @@ function renderMobile(){
     div.innerHTML=`
       <div class="wcard-header">
         <span class="wcard-code">${r.code}</span>
-        <span class="wcard-name">${r.dual_bad?'<span class="dual-tag">⛔ 雙差</span>':''}${r.medal?r.medal+' ':''}${r.name}${r.is_lottery?' <span style="background:#4A1B0C;color:#F5C4B3;padding:1px 4px;border-radius:3px;font-size:9px;font-weight:700">🎟</span>':''}</span>
+        <span class="wcard-name">${r.dual_bad?'<span class="dual-tag">⛔ 雙差</span>':''}${r.medal?r.medal+' ':''}${r.name}${limitTag(r)}${r.is_lottery?' <span style="background:#4A1B0C;color:#F5C4B3;padding:1px 4px;border-radius:3px;font-size:9px;font-weight:700">🎟</span>':''}</span>
         <span style="font-size:11px" title="${r.price_bad?'StockPrice 的股價與價內外不符，已改用價內外反推的股價':''}">${r.live_at?'⚡':r.price_bad?'⚠️':r.has_price?'🟢':'🔴'}</span>
         <span class="tag ${r.cp}">${r.cp}</span>
       </div>
@@ -1168,6 +1187,7 @@ function renderMobile(){
         <div class="wcard-item">
           <div class="wl">價差</div>
           <div class="wv ${spreadCls}">${r.no_quote?'<span style="color:var(--amber)">'+(r.quote_miss||'無報價')+'</span>':r.spread!=null?fmt(r.spread,2)+'%'+(r.spread_calc?' <span style="font-size:10px;color:var(--muted);font-weight:400">自算</span>':''):'—'}</div>
+          <div class="ws">${outSub(r,true)}</div>
         </div>
         <div class="wcard-item">
           <div class="wl">隱波</div>
