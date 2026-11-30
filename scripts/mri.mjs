@@ -236,4 +236,48 @@ const lre = /(<!-- SNAP:MRILLMS:START -->)[\s\S]*?(<!-- SNAP:MRILLMS:END -->)/;
 llms = lre.test(llms) ? llms.replace(lre, `$1\n${line}\n$2`) : llms.includes('<!-- SNAP:DHLLMS:END -->') ? llms.replace('<!-- SNAP:DHLLMS:END -->', `<!-- SNAP:DHLLMS:END -->\n<!-- SNAP:MRILLMS:START -->\n${line}\n<!-- SNAP:MRILLMS:END -->`) : llms.trimEnd() + `\n\n<!-- SNAP:MRILLMS:START -->\n${line}\n<!-- SNAP:MRILLMS:END -->\n`;
 await writeFile(F('llms.txt'), llms);
 
+// ---------- 引用與嵌入用的檔案：最新值、CSV、每日圖卡 ----------
+await writeFile(F('data/mri-latest.json'), JSON.stringify({
+  indicator: 'MRI', name: 'MOMO 市場共振指數', as_of: d.as_of, value: d.value,
+  band: band(d.value).name, participating_assets: d.participating_assets,
+  source: URL_, license: 'CC BY 4.0（標註來源並附連結）'
+}));
+await writeFile(F('data/mri.csv'), '﻿date,mri,participating_assets\n' + d.history.map((h) => h.join(',')).join('\n') + '\n');
+
+function cardSvg(d) {
+  const b = band(d.value), W = 1080, H = 1080;
+  const labels = { us_eq: '美股', tw_eq: '台股', eu_eq: '歐股', hy: '高收益債', ust: '美國公債', gold: '黃金' };
+  const chips = ORDER.map((k, i) => {
+    const r = d.returns5 ? d.returns5[k] : null, comp = d.components ? d.components[k] : 0;
+    const hot = comp > 0.5, x = 120 + (i % 3) * 290, y = 760 + Math.floor(i / 3) * 110;
+    return `<rect x="${x}" y="${y}" width="260" height="88" rx="18" fill="${hot ? '#fbe2e2' : '#fffdf8'}" stroke="${hot ? '#d64545' : '#e4dccb'}" stroke-width="2"/>
+      <text x="${x + 130}" y="${y + 38}" font-size="30" font-weight="700" fill="${hot ? '#a12d2d' : '#44506a'}" text-anchor="middle">${labels[k]}</text>
+      <text x="${x + 130}" y="${y + 72}" font-size="24" fill="${hot ? '#a12d2d' : '#7a8296'}" text-anchor="middle">近 5 日 ${pct(r)}</text>`;
+  }).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Noto Sans CJK TC, Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">
+  <rect width="${W}" height="${H}" fill="#f6f1e7"/>
+  <text x="120" y="150" font-size="34" font-weight="700" fill="#a88a3d" letter-spacing="6">MOMO 市場共振指數</text>
+  <text x="120" y="215" font-size="52" font-weight="900" fill="#0c152a">股、債、金是不是一起跌？</text>
+  <circle cx="300" cy="470" r="170" fill="${b.color}" fill-opacity=".12" stroke="${b.color}" stroke-width="14"/>
+  <text x="300" y="395" font-size="40" font-weight="700" fill="${b.color}" text-anchor="middle" letter-spacing="4">MRI</text>
+  <text x="300" y="540" font-size="128" font-weight="900" fill="#0c152a" text-anchor="middle">${d.value.toFixed(0)}</text>
+  <text x="530" y="420" font-size="64" font-weight="900" fill="${b.color}">${b.name}</text>
+  <text x="530" y="490" font-size="34" fill="#44506a">6 大資產中 ${d.participating_assets} 項明顯下跌</text>
+  <text x="530" y="545" font-size="28" fill="#7a8296">0～100，越高代表越多資產同步下跌</text>
+  <text x="530" y="600" font-size="28" fill="#7a8296">資料日期 ${d.as_of}</text>
+  ${chips}
+  <line x1="120" y1="990" x2="960" y2="990" stroke="#e4dccb" stroke-width="2"/>
+  <text x="120" y="1028" font-size="24" fill="#7a8296">資料來源：MOMO 市場共振指數｜momowinwin.com</text>
+  <text x="120" y="1060" font-size="22" fill="#9aa0ab">僅供市場觀察與教育參考，非投資建議；投資一定有風險</text>
+</svg>`;
+}
+const svg = cardSvg(d);
+await writeFile(F('data/mri-card.svg'), svg);
+try {
+  const { Resvg } = await import('@resvg/resvg-js');
+  const png = new Resvg(svg, { font: { loadSystemFonts: true, defaultFontFamily: 'Noto Sans CJK TC' }, fitTo: { mode: 'width', value: 1080 } }).render().asPng();
+  await writeFile(F('data/mri-card.png'), png);
+  console.log('MRI 圖卡 PNG 已更新');
+} catch (e) { console.warn('MRI 圖卡 PNG 未產生（缺 @resvg/resvg-js 或字型）：' + e.message); }
+
 console.log(`MRI 快照：${d.as_of}｜${d.value}（${b.name}）｜${d.history.length} 筆${live ? '' : '（沿用舊資料）'}`);

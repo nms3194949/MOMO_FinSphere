@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MOMO 市場共振指數（MRI）小卡</title>
+<meta name="robots" content="noindex, follow" />
+<link rel="canonical" href="https://momowinwin.com/MOMO_FinSphere/indicators/mri.html" />
+<style>
+  /* 可嵌入小卡：別的網站用 iframe 引用，每天讀最新資料 */
+  html, body { margin: 0; background: transparent; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif; }
+  a.card { display: flex; gap: 14px; align-items: center; box-sizing: border-box; width: 100%; max-width: 360px; min-height: 130px;
+    padding: 14px 16px; background: #fffdf8; border: 1px solid #e4dccb; border-radius: 14px; text-decoration: none; color: #0c152a; }
+  a.card:hover { border-color: #a88a3d; }
+  .ring { width: 78px; height: 78px; border-radius: 50%; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border: 4px solid var(--c, #a88a3d); background: color-mix(in srgb, var(--c, #a88a3d) 12%, #fff); }
+  .ring b { font-size: 24px; line-height: 1; }
+  .ring small { font-size: 10px; color: #7a8296; letter-spacing: 1px; margin-top: 2px; }
+  .txt { min-width: 0; }
+  .t1 { font-size: 15px; font-weight: 800; }
+  .t1 i { font-style: normal; color: var(--c, #a88a3d); }
+  .t2 { font-size: 12.5px; color: #44506a; margin-top: 2px; line-height: 1.5; }
+  .t3 { font-size: 11px; color: #7a8296; margin-top: 6px; }
+  .t3 u { color: #8a6d24; }
+  body.dark a.card { background: #0c152a; border-color: #2a3550; color: #fff; }
+  body.dark .t2 { color: #b9c2d3; } body.dark .ring { background: transparent; }
+</style>
+</head>
+<body>
+<a class="card" id="card" href="https://momowinwin.com/MOMO_FinSphere/indicators/mri.html?utm_source=embed&amp;utm_medium=card" target="_blank" rel="noopener">
+  <div class="ring"><b id="v">—</b><small>MRI</small></div>
+  <div class="txt">
+    <div class="t1">市場共振：<i id="b">讀取中</i></div>
+    <div class="t2" id="n">美股、台股、歐股、高收益債、公債、黃金是否一起下跌</div>
+    <div class="t3"><span id="d"></span>　資料來源 <u>MOMO 市場共振指數</u></div>
+  </div>
+</a>
+<script>
+(function () {
+  if (/[?&]theme=dark/.test(location.search)) document.body.classList.add('dark');
+  var BANDS = [[40,'共振偏低','#2f9e5a'],[60,'一般波動','#c99a1e'],[80,'共振升高','#e8873a'],[95,'高度共振','#d64545'],[101,'歷史極端','#8f1d1d']];
+  function show(v, n, date) {
+    var b = BANDS.find(function (x) { return v < x[0]; }) || BANDS[BANDS.length - 1];
+    document.getElementById('card').style.setProperty('--c', b[2]);
+    document.getElementById('v').textContent = v.toFixed(0);
+    document.getElementById('b').textContent = b[1];
+    document.getElementById('n').textContent = '6 大資產中 ' + n + ' 項明顯下跌';
+    document.getElementById('d').textContent = date;
+  }
+  fetch('../data/mri-latest.json', { cache: 'no-cache' })
+    .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+    .catch(function () { return fetch('../data/mri.json').then(function (r) { return r.json(); }); })
+    .then(function (j) { show(Number(j.value), j.participating_assets, j.as_of); })
+    .catch(function () { document.getElementById('b').textContent = '暫時無法讀取'; });
+})();
+</script>
+</body>
+</html>

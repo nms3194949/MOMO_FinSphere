@@ -48,7 +48,12 @@
         "isAccessibleForFree": true,
         "variableMeasured": "MRI（0～100，歷史百分位）",
         "dateModified": "2026-11-24",
-        "distribution": { "@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://momowinwin.com/MOMO_FinSphere/data/mri.json" }
+        "license": "https://creativecommons.org/licenses/by/4.0/",
+        "creditText": "MOMO 市場共振指數（MRI）／明哲MOMO",
+        "distribution": [
+          { "@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://momowinwin.com/MOMO_FinSphere/data/mri.json" },
+          { "@type": "DataDownload", "encodingFormat": "text/csv", "contentUrl": "https://momowinwin.com/MOMO_FinSphere/data/mri.csv" }
+        ]
       },
       {
         "@type": "BreadcrumbList",
@@ -156,6 +161,23 @@
     .formula { display: inline-block; padding: 4px 14px; border-radius: 999px; background: var(--gold-bg); color: var(--ink); font-weight: 700; font-size: 15px; margin: 2px 0 12px; }
     .timeline li { margin: 8px 0; }
 
+    .cite { margin: 36px 0 28px; padding: 18px 18px 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+    .cite h2 { margin-top: 0; }
+    .cite h3 { font-size: 16px; margin: 18px 0 8px; }
+    .cite-lead, .cite-note { font-size: 14px; color: var(--ink-2); margin: 0 0 8px; }
+    .cite-tabs { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+    .cite-tabs button { font: inherit; font-size: 13px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink-2); cursor: pointer; }
+    .cite-tabs button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .cite-box { display: flex; gap: 10px; align-items: flex-start; background: var(--bg); border-radius: 10px; padding: 10px 12px; }
+    .cite-box p, .cite-box code { flex: 1; margin: 0; font-size: 14px; line-height: 1.7; word-break: break-all; }
+    .cite-box.code { background: var(--ink); }
+    .cite-box.code code { color: #e8d9a8; font-size: 12px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+    .cite-copy { font: inherit; font-size: 13px; white-space: nowrap; padding: 4px 12px; border-radius: 8px; border: 1px solid var(--gold); background: #fff; color: var(--ink); cursor: pointer; }
+    .cite-box.code .cite-copy { background: transparent; color: #fff; border-color: #6b7488; }
+    .embed-demo { margin: 10px 0 0; }
+    .cite-dl { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .cite-dl a { font-size: 14px; text-decoration: none; padding: 6px 12px; border-radius: 999px; background: var(--gold-bg); color: var(--ink); }
+    .cite-dl a:hover { color: var(--gold); }
     .faq details { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin-bottom: 10px; }
     .faq summary { cursor: pointer; font-weight: 700; }
     .faq details p { margin: 8px 0 0; }
@@ -246,7 +268,7 @@
     <p class="updated">每天自動更新｜由明哲MOMO設計與維護｜MRI 是描述市場狀態的指標，不是崩盤機率，也不是買賣訊號</p>
 
     <nav class="toc" aria-label="本頁目錄"><b>本頁目錄</b>
-      <a href="#hist-t">歷史走勢</a><a href="#read">怎麼看</a><a href="#bt-t">歷史統計</a><a href="#events">重大事件</a><a href="#vix">和 VIX 的不同</a><a href="#method">計算方法</a><a href="#faq-title">常見問題</a>
+      <a href="#hist-t">歷史走勢</a><a href="#read">怎麼看</a><a href="#bt-t">歷史統計</a><a href="#events">重大事件</a><a href="#vix">和 VIX 的不同</a><a href="#method">計算方法</a><a href="#faq-title">常見問題</a><a href="#cite">引用與嵌入</a>
     </nav>
 
     <!-- 以下 SNAP 區塊由每日快照（scripts/mri.mjs）自動更新，請勿手動修改 -->
@@ -323,6 +345,31 @@
     <p><b>代理標的</b>：美股、台股、歐股、高收益債、美國公債、黃金各一檔代表性基金的還原淨值（含配息還原）。</p>
     <p><b>限制</b>：代理標的是基金而非指數，含費用與經理人差異；除台股外以美元計價，數值包含匯率影響，反映的是「台灣投資人持有境外基金時看到的共振」；各市場收盤時間不同，同一事件可能分散在相鄰兩天。方法版本 v0.1.0，若有調整會標示新版本號。</p>
 
+    <section class="cite" id="cite" aria-labelledby="cite-t">
+      <h2 id="cite-t">引用與嵌入</h2>
+      <p class="cite-lead">歡迎在文章、報告、簡報或社群貼文中使用 MRI。只要<b>標註來源並附上連結</b>即可（<a href="https://creativecommons.org/licenses/by/4.0/deed.zh-hant" target="_blank" rel="noopener license">CC BY 4.0</a>）。</p>
+
+      <h3>引用文字</h3>
+      <div class="cite-tabs" role="tablist">
+        <button type="button" role="tab" class="on" data-fmt="text">一般文字</button>
+        <button type="button" role="tab" data-fmt="apa">學術格式</button>
+        <button type="button" role="tab" data-fmt="link">只要連結</button>
+      </div>
+      <div class="cite-box"><p id="cite-out">資料來源：MOMO 市場共振指數（MRI），明哲MOMO／MOMO雙贏策略，<span class="js-mri-d">2026-11-25</span> 更新。https://momowinwin.com/MOMO_FinSphere/indicators/mri.html</p><button type="button" class="cite-copy" data-target="cite-out">複製</button></div>
+
+      <h3>嵌入每日自動更新的小卡</h3>
+      <p class="cite-note">貼到部落格、Notion 或網站的 HTML 區塊，小卡會每天自動顯示最新的 MRI。</p>
+      <div class="cite-box code"><code id="embed-out">&lt;iframe src="https://momowinwin.com/MOMO_FinSphere/embed/mri.html" title="MOMO 市場共振指數" width="360" height="150" style="border:0;max-width:100%" loading="lazy"&gt;&lt;/iframe&gt;</code><button type="button" class="cite-copy" data-target="embed-out">複製</button></div>
+      <div class="embed-demo"><iframe src="../embed/mri.html" title="MOMO 市場共振指數小卡預覽" width="360" height="150" style="border:0;max-width:100%" loading="lazy"></iframe></div>
+
+      <h3>下載</h3>
+      <div class="cite-dl">
+        <a href="/MOMO_FinSphere/data/mri-card.png" download>今日圖卡（PNG，社群貼文用）</a>
+        <a href="/MOMO_FinSphere/data/mri.csv" download>歷史資料（CSV）</a>
+        <a href="/MOMO_FinSphere/data/mri.json">完整資料（JSON）</a>
+      </div>
+    </section>
+
     <section class="faq" aria-labelledby="faq-title">
       <h2 id="faq-title">常見問題</h2>
       <details><summary>MRI 很高，是不是該賣出？</summary><p>不是。MRI 描述的是「已經發生」的跨資產同步下跌，不是崩盤機率，也不是買賣訊號。歷史上各燈號之後的平均報酬差異不大，單看 MRI 不能判斷進出場時機。它比較適合用來確認：現在的下跌是單一市場的事，還是分散配置也一起失效。</p></details>
@@ -339,8 +386,34 @@
       <a href="/MOMO_FinSphere/tools/dividend-health.html"><span class="t">MOMO 原創數據</span><span class="h">配息基金健康度報告</span></a>
     </div>
 
-    <p class="src">MOMO 市場共振指數（MRI）由明哲MOMO自主設計，資料取自各代理基金之還原淨值，每日自動更新；原始數據下載：<a href="/MOMO_FinSphere/data/mri.json">mri.json</a>。<br /><b>投資風險提示</b>：本頁內容僅供市場觀察與教育參考，不構成投資建議、報酬承諾或保證。歷史回測為樣本內研究，不代表未來結果；指標可能出現落後、誤報或失效。投資一定有風險，基金投資有賺有賠，申購前應詳閱公開說明書。</p>
+    <p class="src">MOMO 市場共振指數（MRI）由明哲MOMO自主設計，資料取自各代理基金之還原淨值，每日自動更新；原始數據下載：<a href="/MOMO_FinSphere/data/mri.json">mri.json</a>、<a href="/MOMO_FinSphere/data/mri.csv">mri.csv</a>；引用方式見<a href="#cite">引用與嵌入</a>。<br /><b>投資風險提示</b>：本頁內容僅供市場觀察與教育參考，不構成投資建議、報酬承諾或保證。歷史回測為樣本內研究，不代表未來結果；指標可能出現落後、誤報或失效。投資一定有風險，基金投資有賺有賠，申購前應詳閱公開說明書。</p>
   </main>
+  <script>
+  // 引用格式切換與複製
+  (function () {
+    var url = 'https://momowinwin.com/MOMO_FinSphere/indicators/mri.html';
+    function d() { var e = document.querySelector('.js-mri-d'); return e ? e.textContent.trim() : ''; }
+    var fmts = {
+      text: function () { return '資料來源：MOMO 市場共振指數（MRI），明哲MOMO／MOMO雙贏策略，' + d() + ' 更新。' + url; },
+      apa:  function () { return '明哲MOMO（' + d().slice(0, 4) + '）。MOMO 市場共振指數（MRI）［資料集］。MOMO雙贏策略。' + url; },
+      link: function () { return url; }
+    };
+    var out = document.getElementById('cite-out');
+    document.querySelectorAll('.cite-tabs button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        document.querySelectorAll('.cite-tabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
+        out.textContent = fmts[b.dataset.fmt]();
+      });
+    });
+    document.querySelectorAll('.cite-copy').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var t = document.getElementById(btn.dataset.target).textContent;
+        var done = function () { var o = btn.textContent; btn.textContent = '已複製'; setTimeout(function () { btn.textContent = o; }, 1500); };
+        if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, function () {}); else done();
+      });
+    });
+  })();
+  </script>
   <script>
   (function () {
     var el = document.getElementById('mri-data'); if (!el) return;

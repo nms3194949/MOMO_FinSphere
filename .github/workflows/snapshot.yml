@@ -40,6 +40,12 @@ jobs:
         continue-on-error: true
         run: node scripts/dividend-health.mjs
 
+      - name: 準備 MRI 圖卡工具（中文字型＋PNG 轉檔）
+        continue-on-error: true   # 失敗時只是不更新 PNG 圖卡，其他照常
+        run: |
+          sudo apt-get install -y -qq fonts-noto-cjk >/dev/null
+          npm install --no-save --silent @resvg/resvg-js
+
       - name: MOMO 市場共振指數快照
         continue-on-error: true   # GAS 還沒加 get_mri 或暫時失敗時，沿用上一次的數據
         run: node scripts/mri.mjs
