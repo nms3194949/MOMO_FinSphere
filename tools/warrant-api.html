@@ -163,6 +163,7 @@ tr.dual-bad td:nth-child(2) > :not(.dual-tag){opacity:.42}
 .wcard-item .wv-big{font-size:22px;line-height:1.1}
 .wcard-foot{margin-top:8px;padding-top:6px;border-top:1px solid var(--line);font-size:11px;color:var(--muted);display:flex;gap:6px;align-items:center}
 .wcard-foot b{color:#cdd8ee;font-weight:700}
+.wcard-foot b.eff-good{color:var(--gold)}
 </style>
   <!-- MOMO財商智庫：網站圖示、GA4、統一頁尾與免責聲明 -->
   <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -907,8 +908,9 @@ function renderMobile(){
       </div>
       <div class="wcard-grid">
         <div class="wcard-item">
-          <div class="wl">CP值</div>
-          <div class="wv wv-big ${r.cp_score==null?'':r.cp_score>=60?'eff-good':r.cp_score<40?'eff-bad':''}">${fmt(r.cp_score,0)}</div>
+          <div class="wl">剩餘天數</div>
+          <div class="wv wv-big" style="color:${daysColor}">${r.days_left??'—'}</div>
+          <div class="ws">${r.moneyness||'—'}</div>
         </div>
         <div class="wcard-item">
           <div class="wl be-label">回本需漲</div>
@@ -921,22 +923,20 @@ function renderMobile(){
           <div class="ws">晚5天才漲 <b class="${wCls}">${wStr}</b></div>
         </div>
         <div class="wcard-item">
-          <div class="wl">風報比</div>
-          <div class="wv ${r.rr_ratio==null?'':(r.rr_ratio>=1.2?'eff-good':r.rr_ratio>=1?'':'eff-bad')}">${r.rr_ratio!=null?r.rr_ratio.toFixed(2):'—'}</div>
-          <div class="ws">漲賺 ÷ 跌賠</div>
+          <div class="wl">槓桿</div>
+          <div class="wv ${Math.abs(r.leverage??0)>5?'eff-good':''}">${fmt(Math.abs(r.leverage),2)}</div>
+          <div class="ws">價差 <b class="${spreadCls}">${r.spread!=null?fmt(r.spread,2)+'%':'—'}</b></div>
+        </div>
+        <div class="wcard-item">
+          <div class="wl">隱波</div>
+          <div class="wv ${ivCls}">${fmt(r.iv,1)}</div>
         </div>
         <div class="wcard-item">
           <div class="wl">Delta</div>
           <div class="wv ${r.delta==null?'':r.delta>=0.3?'eff-good':r.delta<0.15?'eff-bad':''}">${fmt(r.delta,2)}</div>
-          <div class="ws">槓桿 ${fmt(Math.abs(r.leverage),2)}</div>
-        </div>
-        <div class="wcard-item">
-          <div class="wl">剩餘天數</div>
-          <div class="wv" style="color:${daysColor}">${r.days_left??'—'}</div>
-          <div class="ws ${ivCls}">隱波 ${fmt(r.iv,1)}</div>
         </div>
       </div>
-      <div class="wcard-foot">${r.moneyness||'—'}<span>·</span>價差 <b class="${spreadCls}">${r.spread!=null?fmt(r.spread,2)+'%':'—'}</b></div>
+      <div class="wcard-foot">CP值 <b class="${r.cp_score==null?'':r.cp_score>=60?'eff-good':r.cp_score<40?'eff-bad':''}">${fmt(r.cp_score,0)}</b><span>·</span>風報比 <b class="${r.rr_ratio==null?'':(r.rr_ratio>=1.2?'eff-good':r.rr_ratio>=1?'':'eff-bad')}">${r.rr_ratio!=null?r.rr_ratio.toFixed(2):'—'}</b><span style="font-size:10px">（漲賺÷跌賠）</span></div>
     `;
     div.addEventListener('click',()=>window.open('https://www.wantgoo.com/stock/warrant/'+r.code,'_blank'));
     list.appendChild(div);
