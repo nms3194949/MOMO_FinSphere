@@ -322,6 +322,7 @@ tr.dual-bad td:nth-child(2) > :not(.dual-tag){opacity:.42}
         <span><span class="eff-good">■</span> 達標（有效Delta ≥ 0.03 / 漲5%報酬 ≥ 10%）</span>
         <span><span class="eff-bad">■</span> 未達門檻 / 價差比 &gt; 15% / 隱波 &lt; 5%（異常）</span>
         <span style="color:var(--purple)">■ 隱波 &gt; 80%（過高）</span>
+        <span style="color:var(--muted)">槓桿 &gt;5 金色、&lt;2.5 紅色</span>
         <span style="color:var(--muted)">漲5%報酬：標的立刻漲 5%（認售為跌 5%）時，以 BS 重算並扣除買賣價差的報酬；🟢 用真實股價，🔴 無股價時以履約價近似</span>
         <span style="color:var(--muted)">5日後漲5%：同上，但假設 5 個交易日後才漲到，已扣除期間的時間價值流失</span>
         <span style="color:#fca5a5">⛔ 雙差：風報比 &lt; 1 且 回本需漲 &gt; 2%（同一持有天數），價差與時間成本都偏高，整列淡化，可勾「隱藏雙差」直接拿掉</span>
@@ -812,7 +813,7 @@ function render(){
         <td>${r.dual_bad?'<span class="dual-tag">⛔ 雙差</span>':''}${r.medal?'<span style="margin-right:4px;font-size:14px">'+r.medal+'</span>':''}${r.name}${r.is_lottery?' <span title="深度價外＋Delta極低，報酬率虛高" style="background:#4A1B0C;color:#F5C4B3;padding:1px 5px;border-radius:4px;font-size:10px;font-weight:700;margin-left:3px">🎟 彩券</span>':''}</td>
         <td><span class="tag ${r.cp}">${r.cp}</span></td>
         <td class="${r.spread!=null&&r.spread>15?'eff-bad':''}">${fmt(r.spread,2)}</td>
-        <td class="${Math.abs(r.leverage??0)>5?'gold':''}">${fmt(Math.abs(r.leverage),2)}</td>
+        <td class="${Math.abs(r.leverage??0)>5?'gold':(r.leverage!=null&&Math.abs(r.leverage)<2.5?'red':'')}">${fmt(Math.abs(r.leverage),2)}</td>
         <td class="${r.exercise<0.01?'red':r.exercise>=0.1?'gold':''}">${fmt(r.exercise,3)}</td>
         <td class="${r.s1!=null&&r.s1<0.1?'gold':''}">${fmt(r.s1,2)}</td>
         <td class="${r.cp_score==null?'':r.cp_score>=60?'gold':r.cp_score<40?'red':''}" style="font-weight:700">${fmt(r.cp_score,0)}</td>
@@ -985,7 +986,7 @@ function renderMobile(){
         </div>
         <div class="wcard-item">
           <div class="wl">槓桿</div>
-          <div class="wv ${Math.abs(r.leverage??0)>5?'eff-good':''}">${fmt(Math.abs(r.leverage),2)}</div>
+          <div class="wv ${Math.abs(r.leverage??0)>5?'eff-good':(r.leverage!=null&&Math.abs(r.leverage)<2.5?'eff-bad':'')}">${fmt(Math.abs(r.leverage),2)}</div>
         </div>
         <div class="wcard-item">
           <div class="wl">價差</div>
