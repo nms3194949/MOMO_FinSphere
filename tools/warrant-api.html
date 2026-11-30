@@ -182,6 +182,7 @@ td > span.eff-good{color:var(--gold);font-weight:700}td > span.eff-bad{color:var
 .dg-chip b{color:var(--red);margin-left:6px}
 .dg-chip i{font-style:normal;color:var(--gold);margin-left:6px;font-size:11px}
 .dg-f{color:var(--muted);font-size:11px;margin-top:6px}
+th .th-sub{display:block;font-size:10px;font-weight:400;color:var(--muted);line-height:1.2}
 </style>
   <!-- MOMO財商智庫：網站圖示、GA4、統一頁尾與免責聲明 -->
   <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -319,15 +320,14 @@ td > span.eff-good{color:var(--gold);font-weight:700}td > span.eff-bad{color:var
             <th class="sticky-col">代號</th>
             <th>名稱</th>
             <th data-key="days_left">天數<span class="sort-icon"></span></th>
-            <th data-key="breakeven" id="thBE" title="標的（股票／指數）要漲幾 % 才打平：含買賣價差、手續費與證交稅、持有期間的時間價值流失">回本需漲(%)<span class="sort-icon"></span></th>
+            <th data-key="breakeven" id="thBE" title="標的（股票／指數）要漲幾 % 才打平：含買賣價差、手續費與證交稅、持有期間的時間價值流失">回本需漲<span class="sort-icon"></span><span class="th-sub" id="thBEsub">3日・%</span></th>
             <th data-key="move5pct" id="thMove5" title="標的漲 5% 時權證賺幾 %；下方小字為晚 5 個交易日才漲到">漲5%報酬<span class="sort-icon"></span></th>
             <th data-key="leverage">槓桿<span class="sort-icon"></span></th>
-            <th data-key="spread">價差(%)<span class="sort-icon"></span></th>
+            <th data-key="spread">價差<span class="sort-icon"></span><span class="th-sub">%</span></th>
             <th data-key="iv">隱波<span class="sort-icon"></span></th>
-            <th data-key="cp_score" title="0~100，越高越划算。波段＝Delta 35＋價差比 25＋漲5%報酬 20＋隱波 15＋天數 5；短打模式另計">CP值<span class="sort-icon"></span></th>
-            <th data-key="rr_ratio" id="thRR" title="持有 N 日後，標的漲 5% 賺的 ÷ 跌 5% 賠的（含價差與時間價值流失）">風報比<span class="sort-icon"></span></th>
+            <th data-key="rr_ratio" id="thRR" title="持有 N 日後，標的漲 5% 賺的 ÷ 跌 5% 賠的（含價差與時間價值流失）；下方小字為 CP值">風報比<span class="sort-icon"></span><span class="th-sub" id="thRRsub">3日・CP</span></th>
             <th data-key="delta" title="真正的 Delta（不乘行使比例），可跨標的比較">Delta<span class="sort-icon"></span></th>
-            <th data-key="s1" title="價差比 ÷ 實質槓桿＝標的要漲幾 % 才能把買賣價差賺回來">差槓比(%)<span class="sort-icon"></span></th>
+            <th data-key="s1" title="價差比 ÷ 實質槓桿＝標的要漲幾 % 才能把買賣價差賺回來">差槓比<span class="sort-icon"></span><span class="th-sub">%</span></th>
             <th title="下方小字為履約價">成交價</th>
           </tr></thead>
           <tbody id="tbody"></tbody>
@@ -965,7 +965,7 @@ function render(){
   const limit=lv==='all'?Math.min(rows.length,500):parseInt(lv);
   const tb=$('#tbody'); tb.innerHTML='';
   if(rows.length===0){
-    tb.innerHTML='<tr><td colspan="13" style="padding:28px;text-align:center;color:var(--muted)">無符合條件的權證，請放寬篩選條件</td></tr>';
+    tb.innerHTML='<tr><td colspan="12" style="padding:28px;text-align:center;color:var(--muted)">無符合條件的權證，請放寬篩選條件</td></tr>';
   } else {
     rows.slice(0,limit).forEach(r=>{
       const tr=document.createElement('tr');
@@ -997,8 +997,7 @@ function render(){
         <td class="${Math.abs(r.leverage??0)>5?'gold':(r.leverage!=null&&Math.abs(r.leverage)<2.5?'red':'')}">${fmt(Math.abs(r.leverage),2)}</td>
         <td class="${r.spread!=null&&r.spread>15?'eff-bad':''}">${r.no_quote?'<span style="color:var(--amber)" title="'+(r.quote_miss?r.quote_miss+'。':'')+'抓資料當下買價或賣價缺一邊，價差、回本需漲、CP值無法計算。常見原因：造市商沒掛單、發行額度用完不再賣出、價格已到 0.01 下限、標的漲跌停或暫停交易">'+(r.quote_miss||'無報價')+'</span>':fmt(r.spread,2)+(r.spread_calc?'<span class="sub" title="資料源價差為 0，由買價 '+r.bid+'／賣價 '+r.ask+' 自行計算">自算</span>':'')}${outSub(r)}</td>
         <td class="${ivCls}">${fmt(r.iv,1)}<span class="sub">${ivSub(r)}</span></td>
-        <td class="${r.cp_score==null?'':r.cp_score>=60?'gold':r.cp_score<40?'red':''}" style="font-weight:700">${fmt(r.cp_score,0)}</td>
-        <td class="${rrCls}">${rrStr}</td>
+        <td><span class="${rrCls}">${rrStr}</span><span class="sub" title="CP值 0~100，越高越划算（可用排序選單依 CP值排序）">CP <b class="${r.cp_score==null?'':r.cp_score>=60?'eff-good':r.cp_score<40?'eff-bad':''}">${fmt(r.cp_score,0)}</b></span></td>
         <td class="${r.delta==null?'':r.delta>=0.3?'eff-good':r.delta<0.15?'eff-bad':''}">${fmt(r.delta,2)} <span style="font-size:9px" title="${r.live_at?'即時股價 '+r.live_at:r.price_bad?'StockPrice 的股價與價內外不符，已改用價內外反推的股價':''}">${r.live_at?'⚡':r.price_bad?'⚠️':r.has_price?'🟢':'🔴'}</span></td>
         <td class="${r.s1!=null&&r.s1<0.1?'gold':''}">${fmt(r.s1,2)}</td>
         <td>${fmt(num(r.price),2)}<span class="sub">${r.bid||r.ask?`買 ${r.bid||'—'}／賣 ${r.ask||'—'}`:`履約 ${r.strike||'—'}`}</span></td>
@@ -1207,9 +1206,9 @@ function renderMobile(){
 
 /* ===== render 統一入口 ===== */
 function syncMoveLabels(){
-  const be=$('#thBE'); if(be)be.firstChild.nodeValue=`回本需漲(%)・${holdDays()}日`;
+  const be=$('#thBEsub'); if(be)be.textContent=`${holdDays()}日・%`;
   document.querySelectorAll('.be-label').forEach(e=>e.textContent=`回本需漲・${holdDays()}日`);
-  const rr=$('#thRR'); if(rr)rr.firstChild.nodeValue=`風報比・${holdDays()}日`;
+  const rr=$('#thRRsub'); if(rr)rr.textContent=`${holdDays()}日・CP`;
   const put=(window.innerWidth<=768?$('#selTypeMob'):$('#selType')).value==='P';
   const a=put?'跌5%報酬':'漲5%報酬', b=put?'5日後跌5%':'5日後漲5%';
   const t1=$('#thMove5'), t2=$('#thMove5w');
