@@ -270,7 +270,7 @@ hr{border:none;border-top:.5px solid var(--line);margin:.8rem 0}
             <th class="sticky-col">代號</th>
             <th>名稱</th>
             <th>類型</th>
-            <th data-key="spread">價差比<span class="sort-icon"></span></th>
+            <th data-key="spread">價差比(%)<span class="sort-icon"></span></th>
             <th data-key="leverage">槓桿<span class="sort-icon"></span></th>
             <th data-key="exercise">行使比例<span class="sort-icon"></span></th>
             <th data-key="s1">S1<span class="sort-icon"></span></th>
@@ -680,7 +680,7 @@ function render(){
         <td class="sticky-col"><a href="https://www.wantgoo.com/stock/warrant/${r.code}" target="_blank" style="color:var(--gold-soft)">${r.code}</a></td>
         <td>${r.medal?'<span style="margin-right:4px;font-size:14px">'+r.medal+'</span>':''}${r.name}${r.is_lottery?' <span title="深度價外＋Delta極低，報酬率虛高" style="background:#4A1B0C;color:#F5C4B3;padding:1px 5px;border-radius:4px;font-size:10px;font-weight:700;margin-left:3px">🎟 彩券</span>':''}</td>
         <td><span class="tag ${r.cp}">${r.cp}</span></td>
-        <td class="${r.spread!=null&&r.spread>15?'eff-bad':''}">${fmt(r.spread,3)}</td>
+        <td class="${r.spread!=null&&r.spread>15?'eff-bad':''}">${fmt(r.spread,2)}</td>
         <td class="${Math.abs(r.leverage??0)>5?'gold':''}">${fmt(Math.abs(r.leverage),2)}</td>
         <td class="${r.exercise<0.01?'red':r.exercise>=0.1?'gold':''}">${fmt(r.exercise,3)}</td>
         <td class="${r.s1!=null&&r.s1<0.1?'gold':''}">${pct100(r.s1)}</td>
@@ -855,7 +855,7 @@ function renderMobile(){
         </div>
         <div class="wcard-item">
           <div class="wl">價差比</div>
-          <div class="wv ${spreadCls}">${fmt(r.spread,2)}</div>
+          <div class="wv ${spreadCls}">${r.spread!=null?fmt(r.spread,2)+'%':'—'}</div>
         </div>
         <div class="wcard-item">
           <div class="wl">風報比</div>
