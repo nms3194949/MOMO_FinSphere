@@ -156,6 +156,13 @@ tr.dual-bad td:nth-child(2){opacity:1}
 tr.dual-bad td:nth-child(2) > :not(.dual-tag){opacity:.42}
 .wcard.dual-bad{opacity:.5;border-color:#7f1d1d !important}
 .dual-tag{display:inline-block;background:#3D0B0B;color:#fca5a5;border:1px solid #7f1d1d;padding:0 6px;border-radius:4px;font-size:10px;font-weight:700;margin-right:5px;line-height:1.6;vertical-align:1px}
+.wcard-item .ws{font-size:10px;color:var(--muted);margin-top:1px}
+.wcard-item .ws b{font-weight:700;color:#cdd8ee}
+.wcard-item .ws b.eff-good{color:var(--gold)} .wcard-item .ws b.eff-bad,.wcard-foot b.eff-bad{color:var(--red)}
+.wcard-item .ws.purple{color:var(--purple)}
+.wcard-item .wv-big{font-size:22px;line-height:1.1}
+.wcard-foot{margin-top:8px;padding-top:6px;border-top:1px solid var(--line);font-size:11px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.wcard-foot b{color:#cdd8ee;font-weight:700}
 </style>
   <!-- MOMO財商智庫：網站圖示、GA4、統一頁尾與免責聲明 -->
   <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -185,7 +192,7 @@ tr.dual-bad td:nth-child(2) > :not(.dual-tag){opacity:.42}
         <select class="field" id="selSortKey" style="max-width:160px">
           <option value="s1" selected>排序：差槓比</option>
           <option value="cp_score">排序：CP值</option>
-          <option value="breakeven">排序：回本漲幅</option>
+          <option value="breakeven">排序：回本需漲</option>
           <option value="spread">排序：價差比</option>
           <option value="leverage">排序：槓桿</option>
           <option value="days_left">排序：天數</option>
@@ -208,7 +215,7 @@ tr.dual-bad td:nth-child(2) > :not(.dual-tag){opacity:.42}
         <label style="font-size:13px;display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="chkNeedPrice"/>僅顯示有股價🟢</label>
         <label style="font-size:13px;display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="chkNoETF"/>排除ETF權證</label>
         <label style="font-size:13px;display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="chkNoLottery"/>排除彩券型🎟</label>
-        <label style="font-size:13px;display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap;color:#fca5a5" title="風報比 < 1 且 回本漲幅 > 2%"><input type="checkbox" id="chkNoDual"/>隱藏雙差⛔</label>
+        <label style="font-size:13px;display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap;color:#fca5a5" title="風報比 < 1 且 回本漲幅 > 2%"><input type="checkbox" id="chkNoDual" checked/>隱藏雙差⛔</label>
         <label style="font-size:13px;display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap;color:var(--gold-soft);font-weight:700"><input type="checkbox" id="chkShortMode"/>⚡ 短打模式（1~3日）</label>
       </div>
 
@@ -229,7 +236,7 @@ tr.dual-bad td:nth-child(2) > :not(.dual-tag){opacity:.42}
           <select class="field" id="selSortKeyMob" style="flex:1">
             <option value="s1" selected>排序：差槓比</option>
           <option value="cp_score">排序：CP值</option>
-          <option value="breakeven">排序：回本漲幅</option>
+          <option value="breakeven">排序：回本需漲</option>
             <option value="move5pct">排序：漲5%</option>
             <option value="move5pct_w">排序：5日後漲5%</option>
             <option value="delta">排序：Delta</option>
@@ -259,7 +266,7 @@ tr.dual-bad td:nth-child(2) > :not(.dual-tag){opacity:.42}
           <label style="font-size:12px;display:flex;align-items:center;gap:4px;color:var(--muted)"><input type="checkbox" id="chkNeedPriceMob"/>僅顯示有股價🟢</label>
           <label style="font-size:12px;display:flex;align-items:center;gap:4px;color:var(--muted)"><input type="checkbox" id="chkNoETFMob"/>排除ETF權證</label>
           <label style="font-size:12px;display:flex;align-items:center;gap:4px;color:var(--muted)"><input type="checkbox" id="chkNoLotteryMob"/>排除彩券型🎟</label>
-          <label style="font-size:12px;display:flex;align-items:center;gap:4px;color:#fca5a5"><input type="checkbox" id="chkNoDualMob"/>隱藏雙差⛔</label>
+          <label style="font-size:12px;display:flex;align-items:center;gap:4px;color:#fca5a5"><input type="checkbox" id="chkNoDualMob" checked/>隱藏雙差⛔</label>
           <label style="font-size:12px;display:flex;align-items:center;gap:4px;color:var(--gold-soft);font-weight:700"><input type="checkbox" id="chkShortModeMob"/>⚡ 短打模式</label>
         </div>
         <button class="btn btn-outline btn-sm" id="btnResetMob">重置</button>
@@ -293,14 +300,12 @@ tr.dual-bad td:nth-child(2) > :not(.dual-tag){opacity:.42}
             <th data-key="exercise">行使比例<span class="sort-icon"></span></th>
             <th data-key="s1" title="價差比 ÷ 實質槓桿＝標的要漲幾 % 才能把買賣價差賺回來">差槓比(%)<span class="sort-icon"></span></th>
             <th data-key="cp_score" title="0~100，越高越划算。波段＝Delta 35＋價差比 25＋漲5%報酬 20＋隱波 15＋天數 5；短打模式另計">CP值<span class="sort-icon"></span></th>
-            <th data-key="s2" title="原算法：差槓比 ÷ 行使比例，越低越好；跨標的（如指數權證）不可比較">S2<span class="sort-icon"></span></th>
-            <th data-key="breakeven" id="thBE" title="持有 N 個交易日，標的要漲幾 % 才回本（含價差、手續費與證交稅、時間價值流失）">回本漲幅(%)<span class="sort-icon"></span></th>
+            <th data-key="breakeven" id="thBE" title="標的（股票／指數）要漲幾 % 才打平：含買賣價差、手續費與證交稅、持有期間的時間價值流失">回本需漲(%)<span class="sort-icon"></span></th>
             <th data-key="days_left">天數<span class="sort-icon"></span></th>
             <th>履約價</th>
             <th>成交價</th>
             <th data-key="iv">隱波<span class="sort-icon"></span></th>
             <th data-key="delta" title="真正的 Delta（不乘行使比例），可跨標的比較">Delta<span class="sort-icon"></span></th>
-            <th data-key="eff_delta">有效Delta<span class="sort-icon"></span></th>
             <th data-key="move5pct" id="thMove5">漲5%報酬<span class="sort-icon"></span></th>
             <th data-key="move5pct_w" id="thMove5w" title="假設 5 個交易日後才漲 5%，已扣除這段時間的時間價值流失">5日後漲5%<span class="sort-icon"></span></th>
             <th data-key="rr_ratio" id="thRR" title="持有 N 日後，標的漲 5% 賺的 ÷ 跌 5% 賠的（含價差與時間價值流失）">風報比<span class="sort-icon"></span></th>
@@ -318,8 +323,8 @@ tr.dual-bad td:nth-child(2) > :not(.dual-tag){opacity:.42}
         <span style="color:var(--purple)">■ 隱波 &gt; 80%（過高）</span>
         <span style="color:var(--muted)">漲5%報酬：標的立刻漲 5%（認售為跌 5%）時，以 BS 重算並扣除買賣價差的報酬；🟢 用真實股價，🔴 無股價時以履約價近似</span>
         <span style="color:var(--muted)">5日後漲5%：同上，但假設 5 個交易日後才漲到，已扣除期間的時間價值流失</span>
-        <span style="color:#fca5a5">⛔ 雙差：風報比 &lt; 1 且 回本漲幅 &gt; 2%（同一持有天數），價差與時間成本都偏高，整列淡化，可勾「隱藏雙差」直接拿掉</span>
-        <span style="color:var(--muted)">回本漲幅＝（價差比＋來回手續費與證交稅＋持有期間時間價值流失）÷ 實質槓桿，標的要漲幾 % 才回本；≤1% 金色、&gt;3% 紅色</span>
+        <span style="color:#fca5a5">⛔ 雙差：風報比 &lt; 1 且 回本需漲 &gt; 2%（同一持有天數），價差與時間成本都偏高，整列淡化，可勾「隱藏雙差」直接拿掉</span>
+        <span style="color:var(--muted)">回本需漲＝標的要漲幾 % 才打平（價差＋手續費與證交稅＋持有期間時間價值流失，÷ 槓桿）；≤1% 金色、&gt;3% 紅色。已包含差槓比</span>
         <span style="color:var(--muted)">差槓比＝價差比 ÷ 實質槓桿（標的要漲幾 % 才能賺回價差）</span>
         <span style="color:var(--gold-soft)">CP值 0~100，越高越划算：≥60 金色、&lt;40 紅色；勾短打模式時改用短打權重。S2＝差槓比 ÷ 行使比例（原算法，越低越好，僅供參考）</span>
         <span style="font-size:11px;color:var(--muted)">🟢 有真實股價　🔴 無股價（用履約價估算，Delta 可能失真）</span>
@@ -719,7 +724,7 @@ function render(){
   const limit=lv==='all'?Math.min(rows.length,500):parseInt(lv);
   const tb=$('#tbody'); tb.innerHTML='';
   if(rows.length===0){
-    tb.innerHTML='<tr><td colspan="20" style="padding:28px;text-align:center;color:var(--muted)">無符合條件的權證，請放寬篩選條件</td></tr>';
+    tb.innerHTML='<tr><td colspan="18" style="padding:28px;text-align:center;color:var(--muted)">無符合條件的權證，請放寬篩選條件</td></tr>';
   } else {
     rows.slice(0,limit).forEach(r=>{
       const tr=document.createElement('tr');
@@ -741,7 +746,7 @@ function render(){
       const rrStr=r.rr_ratio!=null?r.rr_ratio.toFixed(2):'—';
       const rrCls=r.rr_ratio==null?'':(r.rr_ratio>=1.2?'eff-good':r.rr_ratio>=1?'':'eff-bad');
 
-      if(r.dual_bad){tr.classList.add('dual-bad');tr.title='⛔ 雙差：風報比 '+fmt(r.rr_ratio,2)+' < 1，且回本漲幅 '+fmt(r.breakeven,2)+'% > 2%（持有'+holdDays()+'日）。價差與時間成本都偏高，建議跳過';}
+      if(r.dual_bad){tr.classList.add('dual-bad');tr.title='⛔ 雙差：風報比 '+fmt(r.rr_ratio,2)+' < 1，且回本需漲 '+fmt(r.breakeven,2)+'% > 2%（持有'+holdDays()+'日）。價差與時間成本都偏高，建議跳過';}
       tr.innerHTML=`
         <td class="sticky-col"><a href="https://www.wantgoo.com/stock/warrant/${r.code}" target="_blank" style="color:var(--gold-soft)">${r.code}</a></td>
         <td>${r.dual_bad?'<span class="dual-tag">⛔ 雙差</span>':''}${r.medal?'<span style="margin-right:4px;font-size:14px">'+r.medal+'</span>':''}${r.name}${r.is_lottery?' <span title="深度價外＋Delta極低，報酬率虛高" style="background:#4A1B0C;color:#F5C4B3;padding:1px 5px;border-radius:4px;font-size:10px;font-weight:700;margin-left:3px">🎟 彩券</span>':''}</td>
@@ -749,16 +754,14 @@ function render(){
         <td class="${r.spread!=null&&r.spread>15?'eff-bad':''}">${fmt(r.spread,2)}</td>
         <td class="${Math.abs(r.leverage??0)>5?'gold':''}">${fmt(Math.abs(r.leverage),2)}</td>
         <td class="${r.exercise<0.01?'red':r.exercise>=0.1?'gold':''}">${fmt(r.exercise,3)}</td>
-        <td class="${r.s1!=null&&r.s1<0.1?'gold':''}">${fmt(r.s1,3)}</td>
+        <td class="${r.s1!=null&&r.s1<0.1?'gold':''}">${fmt(r.s1,2)}</td>
         <td class="${r.cp_score==null?'':r.cp_score>=60?'gold':r.cp_score<40?'red':''}" style="font-weight:700">${fmt(r.cp_score,0)}</td>
-        <td style="color:var(--muted)">${fmt(r.s2,2)}</td>
         <td class="${beCls}">${fmt(r.breakeven,2)}</td>
         <td ${daysWarn}>${r.days_left??'—'}</td>
         <td>${r.strike||'—'}</td>
         <td>${fmt(num(r.price),3)}</td>
         <td class="${ivCls}">${fmt(r.iv,2)}</td>
         <td class="${r.delta==null?'':r.delta>=0.3?'eff-good':r.delta<0.15?'eff-bad':''}">${fmt(r.delta,2)} <span style="font-size:9px">${r.has_price?'🟢':'🔴'}</span></td>
-        <td class="${effCls}">${r.eff_delta!=null?r.eff_delta.toFixed(r.eff_delta<0.01?4:2):'—'}</td>
         <td class="${move5Cls}">${move5Str}</td>
         <td class="${wCls}">${wStr}</td>
         <td class="${rrCls}">${rrStr}</td>
@@ -904,54 +907,36 @@ function renderMobile(){
       </div>
       <div class="wcard-grid">
         <div class="wcard-item">
-          <div class="wl mv5-label">漲5%報酬</div>
-          <div class="wv ${move5Cls}">${move5Str}</div>
-        </div>
-        <div class="wcard-item">
-          <div class="wl mv5w-label">5日後漲5%</div>
-          <div class="wv ${wCls}">${wStr}</div>
-        </div>
-        <div class="wcard-item">
-          <div class="wl">Delta</div>
-          <div class="wv ${r.delta==null?'':r.delta>=0.3?'eff-good':r.delta<0.15?'eff-bad':''}">${fmt(r.delta,2)}<span style="font-size:10px;font-weight:400;color:var(--muted);margin-left:4px">有效 ${r.eff_delta!=null?r.eff_delta.toFixed(r.eff_delta<0.01?4:2):'—'}</span></div>
-        </div>
-        <div class="wcard-item">
-          <div class="wl">天數</div>
-          <div class="wv" style="color:${daysColor}">${r.days_left??'—'}</div>
-        </div>
-        <div class="wcard-item">
-          <div class="wl">槓桿</div>
-          <div class="wv ${Math.abs(r.leverage??0)>5?'eff-good':''}">${fmt(Math.abs(r.leverage),2)}</div>
-        </div>
-        <div class="wcard-item">
-          <div class="wl">差槓比</div>
-          <div class="wv ${s1Cls}">${s1Str}</div>
-        </div>
-        <div class="wcard-item">
           <div class="wl">CP值</div>
-          <div class="wv ${r.cp_score==null?'':r.cp_score>=60?'eff-good':r.cp_score<40?'eff-bad':''}">${fmt(r.cp_score,0)}</div>
+          <div class="wv wv-big ${r.cp_score==null?'':r.cp_score>=60?'eff-good':r.cp_score<40?'eff-bad':''}">${fmt(r.cp_score,0)}</div>
         </div>
         <div class="wcard-item">
-          <div class="wl">回本漲幅</div>
+          <div class="wl be-label">回本需漲</div>
           <div class="wv ${r.breakeven!=null&&r.breakeven<=1?'eff-good':r.breakeven>3?'eff-bad':''}">${r.breakeven!=null?fmt(r.breakeven,2)+'%':'—'}</div>
+          <div class="ws">標的漲這麼多才打平</div>
         </div>
         <div class="wcard-item">
-          <div class="wl">隱波</div>
-          <div class="wv ${ivCls}">${fmt(r.iv,1)}</div>
-        </div>
-        <div class="wcard-item">
-          <div class="wl">價差比</div>
-          <div class="wv ${spreadCls}">${r.spread!=null?fmt(r.spread,2)+'%':'—'}</div>
+          <div class="wl mv5c-label">股漲5%賺</div>
+          <div class="wv ${move5Cls}">${move5Str}</div>
+          <div class="ws">晚5天才漲 <b class="${wCls}">${wStr}</b></div>
         </div>
         <div class="wcard-item">
           <div class="wl">風報比</div>
           <div class="wv ${r.rr_ratio==null?'':(r.rr_ratio>=1.2?'eff-good':r.rr_ratio>=1?'':'eff-bad')}">${r.rr_ratio!=null?r.rr_ratio.toFixed(2):'—'}</div>
+          <div class="ws">漲賺 ÷ 跌賠</div>
         </div>
         <div class="wcard-item">
-          <div class="wl">價內外</div>
-          <div class="wv" style="font-size:11px;font-weight:400;color:var(--muted)">${r.moneyness||'—'}</div>
+          <div class="wl">Delta</div>
+          <div class="wv ${r.delta==null?'':r.delta>=0.3?'eff-good':r.delta<0.15?'eff-bad':''}">${fmt(r.delta,2)}</div>
+          <div class="ws">槓桿 ${fmt(Math.abs(r.leverage),2)}</div>
+        </div>
+        <div class="wcard-item">
+          <div class="wl">剩餘天數</div>
+          <div class="wv" style="color:${daysColor}">${r.days_left??'—'}</div>
+          <div class="ws ${ivCls}">隱波 ${fmt(r.iv,1)}</div>
         </div>
       </div>
+      <div class="wcard-foot">${r.moneyness||'—'}<span>·</span>價差 <b class="${spreadCls}">${r.spread!=null?fmt(r.spread,2)+'%':'—'}</b></div>
     `;
     div.addEventListener('click',()=>window.open('https://www.wantgoo.com/stock/warrant/'+r.code,'_blank'));
     list.appendChild(div);
@@ -963,13 +948,15 @@ function renderMobile(){
 
 /* ===== render 統一入口 ===== */
 function syncMoveLabels(){
-  const be=$('#thBE'); if(be)be.firstChild.nodeValue=`回本漲幅(%)・${holdDays()}日`;
+  const be=$('#thBE'); if(be)be.firstChild.nodeValue=`回本需漲(%)・${holdDays()}日`;
+  document.querySelectorAll('.be-label').forEach(e=>e.textContent=`回本需漲・${holdDays()}日`);
   const rr=$('#thRR'); if(rr)rr.firstChild.nodeValue=`風報比・${holdDays()}日`;
   const put=(window.innerWidth<=768?$('#selTypeMob'):$('#selType')).value==='P';
   const a=put?'跌5%報酬':'漲5%報酬', b=put?'5日後跌5%':'5日後漲5%';
   const t1=$('#thMove5'), t2=$('#thMove5w');
   if(t1)t1.firstChild.nodeValue=a; if(t2)t2.firstChild.nodeValue=b;
   document.querySelectorAll('.mv5-label').forEach(e=>e.textContent=a);
+  document.querySelectorAll('.mv5c-label').forEach(e=>e.textContent=put?'股跌5%賺':'股漲5%賺');
   document.querySelectorAll('.mv5w-label').forEach(e=>e.textContent=b);
 }
 function renderAll(){
