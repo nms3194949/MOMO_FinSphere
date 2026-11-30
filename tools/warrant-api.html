@@ -601,7 +601,7 @@ function preprocess(){
 function procRow(r){
   {
     const name=r["權證名稱"]||r["FLD_WAR_NM"]||"";
-    // 價差比 0 代表抓資料當下沒有完整買賣報價（常見於標的漲跌停、發行商暫停造市），不是零成本
+    // 價差比 0 代表抓資料當下買價或賣價缺一邊（造市商沒掛單、額度用完、0.01 下限、漲跌停等），不是零成本
     const spreadRaw=num(r["買賣價差比"]||r["FLD_WAR_UP_DN_RATE"]);
     const no_quote=!spreadRaw;
     const spread=no_quote?null:spreadRaw;
@@ -908,7 +908,7 @@ function render(){
         <td class="${beCls}">${fmt(r.breakeven,2)}</td>
         <td><span class="${move5Cls}">${move5Str}</span><span class="sub">晚5天 <b class="${wCls}">${wStr}</b></span></td>
         <td class="${Math.abs(r.leverage??0)>5?'gold':(r.leverage!=null&&Math.abs(r.leverage)<2.5?'red':'')}">${fmt(Math.abs(r.leverage),2)}</td>
-        <td class="${r.spread!=null&&r.spread>15?'eff-bad':''}">${r.no_quote?'<span style="color:var(--amber)" title="抓資料當下沒有完整買賣報價（標的漲跌停或發行商暫停造市），價差、回本需漲、CP值無法計算">無報價</span>':fmt(r.spread,2)}</td>
+        <td class="${r.spread!=null&&r.spread>15?'eff-bad':''}">${r.no_quote?'<span style="color:var(--amber)" title="抓資料當下買價或賣價缺一邊，價差、回本需漲、CP值無法計算。常見原因：造市商沒掛單、發行額度用完不再賣出、價格已到 0.01 下限、標的漲跌停或暫停交易">無報價</span>':fmt(r.spread,2)}</td>
         <td class="${ivCls}">${fmt(r.iv,1)}</td>
         <td class="${r.cp_score==null?'':r.cp_score>=60?'gold':r.cp_score<40?'red':''}" style="font-weight:700">${fmt(r.cp_score,0)}</td>
         <td class="${rrCls}">${rrStr}</td>
