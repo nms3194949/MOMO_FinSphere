@@ -328,7 +328,7 @@ tr.dual-bad td:nth-child(2) > :not(.dual-tag){opacity:.42}
         <span style="color:var(--muted)">回本需漲＝標的要漲幾 % 才打平（價差＋手續費與證交稅＋持有期間時間價值流失，÷ 槓桿）；≤1% 金色、&gt;3% 紅色。已包含差槓比</span>
         <span style="color:var(--muted)">差槓比＝價差比 ÷ 實質槓桿（標的要漲幾 % 才能賺回價差）</span>
         <span style="color:var(--gold-soft)">CP值 0~100，越高越划算：≥60 金色、&lt;40 紅色；勾短打模式時改用短打權重。S2＝差槓比 ÷ 行使比例（原算法，越低越好，僅供參考）</span>
-        <span style="font-size:11px;color:var(--muted)">🟢 有真實股價　🔴 無股價（用履約價估算，Delta 可能失真）</span>
+        <span style="font-size:11px;color:var(--muted)">🟢 有真實股價　⚠️ StockPrice 股價與價內外差超過 8%（疑似過時），改用價內外反推　🔴 無股價（用價內外反推）</span>
         <span style="font-size:11px;color:var(--muted)">🥇🥈🥉 同標的 CP 值排名（搜尋特定標的時顯示）：波段＝Delta(35) + 價差比(25) + 漲5%報酬(20) + 隱波(15) + 天數(5)，Delta 用真正的 Delta、不乘行使比例</span>
         <span style="font-size:11px;color:var(--muted)">風報比＝持有 N 日後標的漲 5% 的報酬 ÷ 跌 5% 的虧損（含價差與時間價值流失，天數同「持有」欄），&ge;1.2 金色（賺多賠少）、&lt;1 紅色（賠多賺少）</span>
         <span style="font-size:11px;color:#F5C4B3">🎟 彩券型：價外 &gt;20% 且 Delta &lt; 0.1，報酬率虛高（基期小），標的須大漲才有價值</span>
@@ -531,6 +531,14 @@ function calcBreakeven(){
     r.dual_bad=r.rr_ratio!=null&&r.rr_ratio<DUAL_RR&&r.breakeven>DUAL_BE;
   }
 }
+// 由「16.73%價外 / 2.80%價內」與履約價反推標的價（x＝|S−K|÷S）
+function impliedSpot(txt,K,cp){
+  const m=txt.match(/([\d.]+)\s*%\s*(價內|價外)/); if(!m||!K)return null;
+  const x=parseFloat(m[1])/100; if(!isFinite(x)||x>=0.95)return null;
+  const otm=m[2]==='價外';
+  if(cp==='C') return otm?K/(1+x):K/(1-x);
+  return otm?K/(1-x):K/(1+x);
+}
 function preprocess(){
   buildName2Code();
   PROC=RAW.map(r=>{
@@ -552,12 +560,17 @@ function preprocess(){
       const hit=NAME2CODE.get(name.substring(0,len));
       if(hit){underlyingCode=hit;break;}
     }
-    const realPrice=underlyingCode&&STOCK_PRICES[underlyingCode]?STOCK_PRICES[underlyingCode]:null;
+    let realPrice=underlyingCode&&STOCK_PRICES[underlyingCode]?STOCK_PRICES[underlyingCode]:null;
+    // 用資料源的「價內外程度」反推標的價，檢查 StockPrice 的股價是否過時或錯誤
+    const mnyRaw=String(r["價內外程度"]||r["FLD_IN_OUT"]||"");
+    const impliedS=impliedSpot(mnyRaw,num(r["履約價"]||r["FLD_N_STRIKE_PRC"]),(/[售]/.test(name))?"P":"C");
+    let price_bad=false;
+    if(realPrice&&impliedS&&Math.abs(realPrice/impliedS-1)>0.08){ price_bad=true; realPrice=null; }
 
     let delta_raw=null, eff_delta=null, move5pct=null, move5pct_w=null, drop5pct=null, rr_ratio=null, mn_dist=null;
     if(iv&&exr&&days_left&&strike){
       const K=num(strike);
-      const S=realPrice||K; // 有真實股價用真實股價，否則 fallback 到履約價
+      const S=realPrice||impliedS||K; // 真實股價 → 由價內外反推 → 履約價
       const T=days_left/365;
       const v=iv/100;
       const sp=spread||0;
@@ -577,7 +590,7 @@ function preprocess(){
           rr_ratio=move5pct/Math.abs(drop5pct);
         }
         // 離平價的距離（0=平價，越大越價外/價內）
-        if(realPrice) mn_dist=Math.abs(S-K)/S;
+        if(realPrice||impliedS) mn_dist=Math.abs(S-K)/S;
       }
     }
 
@@ -590,13 +603,14 @@ function preprocess(){
       iv,
       moneyness:r["價內外程度"]||r["FLD_IN_OUT"],
       delta:delta_raw,eff_delta,move5pct,move5pct_w,drop5pct,rr_ratio,mn_dist,
-      bsp:(iv&&exr&&days_left&&strike&&num(strike)>0)?{type:cp==='P'?'put':'call',S:realPrice||num(strike),K:num(strike),T:days_left/365,v:iv/100}:null,
+      bsp:(iv&&exr&&days_left&&strike&&num(strike)>0)?{type:cp==='P'?'put':'call',S:realPrice||impliedS||num(strike),K:num(strike),T:days_left/365,v:iv/100}:null,
       breakeven:null,dual_bad:false,
       // 彩券型：深度價外 + Delta 極低 + 報酬看似很高（基期小造成）
-      is_lottery:(realPrice!=null && mn_dist!=null && mn_dist>0.20
+      is_lottery:(mn_dist!=null && mn_dist>0.20
                   && delta_raw!=null && delta_raw<0.1
                   && move5pct!=null && move5pct>25),
       has_price:realPrice!=null, // 是否有真實股價
+      price_bad,                  // StockPrice 股價與價內外不符（已改用反推價）
       is_etf:isETF(name),         // 是否為ETF標的
       cp_score:null,               // CP分數（後面計算）
     };
@@ -762,7 +776,7 @@ function render(){
         <td>${r.strike||'—'}</td>
         <td>${fmt(num(r.price),3)}</td>
         <td class="${ivCls}">${fmt(r.iv,2)}</td>
-        <td class="${r.delta==null?'':r.delta>=0.3?'eff-good':r.delta<0.15?'eff-bad':''}">${fmt(r.delta,2)} <span style="font-size:9px">${r.has_price?'🟢':'🔴'}</span></td>
+        <td class="${r.delta==null?'':r.delta>=0.3?'eff-good':r.delta<0.15?'eff-bad':''}">${fmt(r.delta,2)} <span style="font-size:9px" title="${r.price_bad?'StockPrice 的股價與價內外不符，已改用價內外反推的股價':''}">${r.price_bad?'⚠️':r.has_price?'🟢':'🔴'}</span></td>
         <td class="${move5Cls}">${move5Str}</td>
         <td class="${wCls}">${wStr}</td>
         <td class="${rrCls}">${rrStr}</td>
@@ -903,7 +917,7 @@ function renderMobile(){
       <div class="wcard-header">
         <span class="wcard-code">${r.code}</span>
         <span class="wcard-name">${r.dual_bad?'<span class="dual-tag">⛔ 雙差</span>':''}${r.medal?r.medal+' ':''}${r.name}${r.is_lottery?' <span style="background:#4A1B0C;color:#F5C4B3;padding:1px 4px;border-radius:3px;font-size:9px;font-weight:700">🎟</span>':''}</span>
-        <span style="font-size:11px">${r.has_price?'🟢':'🔴'}</span>
+        <span style="font-size:11px" title="${r.price_bad?'StockPrice 的股價與價內外不符，已改用價內外反推的股價':''}">${r.price_bad?'⚠️':r.has_price?'🟢':'🔴'}</span>
         <span class="tag ${r.cp}">${r.cp}</span>
       </div>
       <div class="wcard-grid">
