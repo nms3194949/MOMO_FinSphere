@@ -178,7 +178,7 @@ tr.dual-bad td:nth-child(2) > :not(.dual-tag){opacity:.42}
       <div style="font-size:17px;font-weight:700;color:var(--gold)">MOMO 權證工具箱</div>
       <div style="font-size:12px;color:var(--muted)">篩選 → 比較 → 挑選</div>
     </div>
-    <div id="topStatus" style="font-size:12px;color:var(--muted)">尚未載入資料</div>
+    <div style="text-align:right"><div id="topStatus" style="font-size:12px;color:var(--muted)">尚未載入資料</div><div id="liveNote" style="font-size:11px;color:var(--gold-soft);margin-top:2px"></div></div>
   </div>
 
 
@@ -328,7 +328,7 @@ tr.dual-bad td:nth-child(2) > :not(.dual-tag){opacity:.42}
         <span style="color:var(--muted)">回本需漲＝標的要漲幾 % 才打平（價差＋手續費與證交稅＋持有期間時間價值流失，÷ 槓桿）；≤1% 金色、&gt;3% 紅色。已包含差槓比</span>
         <span style="color:var(--muted)">差槓比＝價差比 ÷ 實質槓桿（標的要漲幾 % 才能賺回價差）</span>
         <span style="color:var(--gold-soft)">CP值 0~100，越高越划算：≥60 金色、&lt;40 紅色；勾短打模式時改用短打權重。S2＝差槓比 ÷ 行使比例（原算法，越低越好，僅供參考）</span>
-        <span style="font-size:11px;color:var(--muted)">🟢 有真實股價　⚠️ StockPrice 股價與價內外差超過 8%（疑似過時），改用價內外反推　🔴 無股價（用價內外反推）</span>
+        <span style="font-size:11px;color:var(--muted)">⚡ 即時股價（搜尋單一標的時自動抓）　🟢 有股價（每小時更新）　⚠️ StockPrice 股價與價內外差超過 8%（疑似過時），改用價內外反推　🔴 無股價（用價內外反推）</span>
         <span style="font-size:11px;color:var(--muted)">🥇🥈🥉 同標的 CP 值排名（搜尋特定標的時顯示）：波段＝Delta(35) + 價差比(25) + 漲5%報酬(20) + 隱波(15) + 天數(5)，Delta 用真正的 Delta、不乘行使比例</span>
         <span style="font-size:11px;color:var(--muted)">風報比＝持有 N 日後標的漲 5% 的報酬 ÷ 跌 5% 的虧損（含價差與時間價值流失，天數同「持有」欄），&ge;1.2 金色（賺多賠少）、&lt;1 紅色（賠多賺少）</span>
         <span style="font-size:11px;color:#F5C4B3">🎟 彩券型：價外 &gt;20% 且 Delta &lt; 0.1，報酬率虛高（基期小），標的須大漲才有價值</span>
@@ -531,6 +531,43 @@ function calcBreakeven(){
     r.dual_bad=r.rr_ratio!=null&&r.rr_ratio<DUAL_RR&&r.breakeven>DUAL_BE;
   }
 }
+/* ===== 即時股價：搜尋單一標的時，請 GAS 向證交所抓當下成交價 ===== */
+const SPECIAL_PREFIX=[[/^臺股指|^台股指/,"POW00"],[/^台灣50/,"0050"],[/^T50正2/,"00631L"],[/^T50反1|^臺指反|^台指反/,"00632R"],[/^元黃金/,"00635U"],[/^啟碁/,"6274"],[/^臻鼎/,"4958"],[/^AES/,null]];
+function specialCode(name){for(const [re,c] of SPECIAL_PREFIX) if(re.test(name)) return c; return undefined;}
+let LIVE_Q={};            // 代號 → {p:股價, t:'13:25:30', at:抓取時間}
+let liveTimer=null, liveBusy=false;
+function scheduleLive(){ clearTimeout(liveTimer); liveTimer=setTimeout(fetchLive,700); }
+async function fetchLive(force=false){
+  if(!PROC.length||liveBusy)return;
+  const q=norm((window.innerWidth<=768?$('#nameFilterMob'):$('#nameFilter')).value).trim();
+  if(!q)return;
+  const toks=q.split(/\s+/).filter(Boolean);
+  const codes=new Set();
+  for(const r of PROC){
+    if(!r.ucode)continue;
+    const n=norm(r.name)+' '+norm(r.code);
+    if(toks.every(t=>n.includes(t)||(STOCK_MAP[t]&&n.includes(norm(STOCK_MAP[t])))||t===r.ucode)) codes.add(r.ucode);
+    if(codes.size>3)return;           // 搜尋太廣（超過 3 個標的）就不抓
+  }
+  const now=Date.now();
+  const need=[...codes].filter(c=>force||!LIVE_Q[c]||now-LIVE_Q[c].at>60000);  // 同一檔 60 秒內不重抓
+  if(!need.length)return;
+  liveBusy=true; setLiveNote('⚡ 抓即時股價…');
+  try{
+    const res=await fetch(GAS_URL+'?op=quote&codes='+encodeURIComponent(need.join(',')));
+    const j=await res.json();
+    const qs=j.quotes||{};
+    for(const c of Object.keys(qs)) LIVE_Q[c]={p:qs[c].price,t:qs[c].time,at:now};
+    if(Object.keys(qs).length){
+      PROC=PROC.map((r,i)=>qs[r.ucode]?procRow(RAW[i]):r);
+      calcBreakeven(); renderAll();
+      setLiveNote('⚡ 即時股價 '+Object.keys(qs).map(c=>(STOCK_MAP[c]||c)+' '+qs[c].price+'（'+qs[c].time+'）').join('、'));
+    } else setLiveNote('');
+  }catch(e){ setLiveNote(''); console.warn('即時股價失敗',e); }
+  finally{ liveBusy=false; }
+}
+function setLiveNote(t){ const el=$('#liveNote'); if(el) el.textContent=t; }
+
 // 由「16.73%價外 / 2.80%價內」與履約價反推標的價（x＝|S−K|÷S）
 function impliedSpot(txt,K,cp){
   const m=txt.match(/([\d.]+)\s*%\s*(價內|價外)/); if(!m||!K)return null;
@@ -541,7 +578,10 @@ function impliedSpot(txt,K,cp){
 }
 function preprocess(){
   buildName2Code();
-  PROC=RAW.map(r=>{
+  PROC=RAW.map(procRow);
+}
+function procRow(r){
+  {
     const name=r["權證名稱"]||r["FLD_WAR_NM"]||"";
     const spread=num(r["買賣價差比"]||r["FLD_WAR_UP_DN_RATE"]);
     const lev=num(r["實質槓桿"]||r["FLD_LEVERAGE"]);
@@ -554,18 +594,20 @@ function preprocess(){
 
     // 從 STOCK_PRICES 找真實股價，優先用真實股價算 Delta
     // 反查邏輯：權證名稱前2~5字比對 STOCK_MAP 名稱找代號
-    let underlyingCode=null;
-    for(let len=5;len>=2;len--){
+    const sp=specialCode(name);
+    let underlyingCode=sp===undefined?null:sp;
+    for(let len=5;len>=2&&sp===undefined&&!underlyingCode;len--){
       if(name.length<len)continue;
       const hit=NAME2CODE.get(name.substring(0,len));
       if(hit){underlyingCode=hit;break;}
     }
-    let realPrice=underlyingCode&&STOCK_PRICES[underlyingCode]?STOCK_PRICES[underlyingCode]:null;
+    const liveQ=underlyingCode?LIVE_Q[underlyingCode]:null;
+    let realPrice=liveQ?liveQ.p:(underlyingCode&&STOCK_PRICES[underlyingCode]?STOCK_PRICES[underlyingCode]:null);
     // 用資料源的「價內外程度」反推標的價，檢查 StockPrice 的股價是否過時或錯誤
     const mnyRaw=String(r["價內外程度"]||r["FLD_IN_OUT"]||"");
     const impliedS=impliedSpot(mnyRaw,num(r["履約價"]||r["FLD_N_STRIKE_PRC"]),(/[售]/.test(name))?"P":"C");
     let price_bad=false;
-    if(realPrice&&impliedS&&Math.abs(realPrice/impliedS-1)>0.08){ price_bad=true; realPrice=null; }
+    if(!liveQ&&realPrice&&impliedS&&Math.abs(realPrice/impliedS-1)>0.08){ price_bad=true; realPrice=null; }
 
     let delta_raw=null, eff_delta=null, move5pct=null, move5pct_w=null, drop5pct=null, rr_ratio=null, mn_dist=null;
     if(iv&&exr&&days_left&&strike){
@@ -613,8 +655,10 @@ function preprocess(){
       price_bad,                  // StockPrice 股價與價內外不符（已改用反推價）
       is_etf:isETF(name),         // 是否為ETF標的
       cp_score:null,               // CP分數（後面計算）
+      ucode:underlyingCode,        // 標的代號（即時股價用）
+      live_at:liveQ?liveQ.t:null,  // 即時股價時間
     };
-  });
+  }
 }
 
 async function loadData(force=false){
@@ -657,6 +701,7 @@ async function loadData(force=false){
     const priceNote=priceCount>0?` <span style="color:var(--green);font-size:11px">📈 ${priceCount}支股價</span>`:' <span style="color:var(--amber);font-size:11px">⚠ 無股價資料</span>';
     $('#topStatus').innerHTML=`<span class="count-badge">${RAW.length.toLocaleString()}</span> 筆 <span style="color:${usedCache?'var(--green)':'var(--gold-soft)'}">　${usedCache?'⚡ 暫存':'🔄 最新'} (${ft}${expNote})</span>${priceNote}`;
     renderAll();
+    if(force) fetchLive(true); else scheduleLive();
   }catch(e){alert('載入失敗：'+e.message);}
   finally{$('#btnFetch').disabled=false;$('#btnForce').disabled=false;$('#sp1').style.display='none';$('#btnText').textContent='載入權證資料';
     $('#btnFetchMob').disabled=false;$('#btnForceMob').disabled=false;$('#sp1Mob').style.display='none';$('#btnTextMob').textContent='載入資料';}
@@ -776,7 +821,7 @@ function render(){
         <td>${r.strike||'—'}</td>
         <td>${fmt(num(r.price),3)}</td>
         <td class="${ivCls}">${fmt(r.iv,2)}</td>
-        <td class="${r.delta==null?'':r.delta>=0.3?'eff-good':r.delta<0.15?'eff-bad':''}">${fmt(r.delta,2)} <span style="font-size:9px" title="${r.price_bad?'StockPrice 的股價與價內外不符，已改用價內外反推的股價':''}">${r.price_bad?'⚠️':r.has_price?'🟢':'🔴'}</span></td>
+        <td class="${r.delta==null?'':r.delta>=0.3?'eff-good':r.delta<0.15?'eff-bad':''}">${fmt(r.delta,2)} <span style="font-size:9px" title="${r.live_at?'即時股價 '+r.live_at:r.price_bad?'StockPrice 的股價與價內外不符，已改用價內外反推的股價':''}">${r.live_at?'⚡':r.price_bad?'⚠️':r.has_price?'🟢':'🔴'}</span></td>
         <td class="${move5Cls}">${move5Str}</td>
         <td class="${wCls}">${wStr}</td>
         <td class="${rrCls}">${rrStr}</td>
@@ -818,6 +863,8 @@ $('#selSortKey').addEventListener('change',()=>{
 });
 let dbt;const dbR=()=>{clearTimeout(dbt);dbt=setTimeout(render,280);};
 ['nameFilter','fDays','fS2','fS1','fIV','fLev','fEffDelta','fMove5'].forEach(id=>$('#'+id).addEventListener('input',dbR));
+$('#nameFilter').addEventListener('input',scheduleLive);
+$('#nameFilterMob').addEventListener('input',scheduleLive);
 ['fHold','fFee'].forEach(id=>$('#'+id).addEventListener('input',()=>{clearTimeout(dbt);dbt=setTimeout(()=>{calcBreakeven();render();},280);}));
 $('#fHoldMob').addEventListener('input',()=>{clearTimeout(dbt);dbt=setTimeout(()=>{calcBreakeven();renderAll();},280);});
 
@@ -917,7 +964,7 @@ function renderMobile(){
       <div class="wcard-header">
         <span class="wcard-code">${r.code}</span>
         <span class="wcard-name">${r.dual_bad?'<span class="dual-tag">⛔ 雙差</span>':''}${r.medal?r.medal+' ':''}${r.name}${r.is_lottery?' <span style="background:#4A1B0C;color:#F5C4B3;padding:1px 4px;border-radius:3px;font-size:9px;font-weight:700">🎟</span>':''}</span>
-        <span style="font-size:11px" title="${r.price_bad?'StockPrice 的股價與價內外不符，已改用價內外反推的股價':''}">${r.price_bad?'⚠️':r.has_price?'🟢':'🔴'}</span>
+        <span style="font-size:11px" title="${r.price_bad?'StockPrice 的股價與價內外不符，已改用價內外反推的股價':''}">${r.live_at?'⚡':r.price_bad?'⚠️':r.has_price?'🟢':'🔴'}</span>
         <span class="tag ${r.cp}">${r.cp}</span>
       </div>
       <div class="wcard-grid">
