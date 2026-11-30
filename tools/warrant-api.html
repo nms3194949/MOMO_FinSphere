@@ -171,7 +171,12 @@ td .sub{display:block;font-size:10px;color:var(--muted);font-weight:400;margin-t
 td .sub b{font-weight:700;color:#cdd8ee}td .sub b.eff-good{color:var(--gold)}td .sub b.eff-bad{color:var(--red)}
 td > span.eff-good{color:var(--gold);font-weight:700}td > span.eff-bad{color:var(--red);font-weight:700}
 .diag{background:rgba(91,168,255,.06);border:1px solid rgba(91,168,255,.3);border-radius:8px;padding:8px 10px;margin:0 0 10px;font-size:12px}
-.dg-h{color:#cdd8ee;font-weight:700;margin-bottom:6px}
+.dg-h{color:#cdd8ee;font-weight:700;cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}
+.dg-h::-webkit-details-marker{display:none}
+.dg-more{margin-left:auto;font-size:11px;color:var(--gold-soft);font-weight:600}
+.dg-more::after{content:' ▾'}
+.diag[open] .dg-more::after{content:' ▴'}
+.diag[open] .dg-h{margin-bottom:6px}
 .dg-list{display:flex;flex-wrap:wrap;gap:6px}
 .dg-chip{background:#0b1630;border:1px solid var(--line2);border-radius:999px;padding:3px 10px;color:#cdd8ee;white-space:nowrap}
 .dg-chip b{color:var(--red);margin-left:6px}
@@ -763,7 +768,7 @@ function whyFiltered(x,P){
   return why;
 }
 /* ===== 篩選診斷：搜尋時列出被各條件擋掉幾筆，方便決定放寬哪個 ===== */
-let LAST_DIAG=null;
+let LAST_DIAG=null, DIAG_OPEN=false;   // 診斷預設收起，展開狀態在重新整理表格時保留
 function buildDiag(rawQ, afterQ, rows, P){
   LAST_DIAG=null;
   const q=rawQ.trim(); if(!q) return;
@@ -788,9 +793,10 @@ function diagHTML(){
   const d=LAST_DIAG; if(!d||(!d.blocked&&!d.other)) return '';
   const top=Object.entries(d.cnt).sort((a,b)=>b[1]-a[1]);
   const chips=top.map(([k,n])=>`<span class="dg-chip">${k}<b>${n}</b>${d.only[k]?`<i>只差這項 ${d.only[k]}</i>`:''}</span>`).join('');
-  return `<div class="diag"><div class="dg-h">🔍 搜尋到 ${d.total} 筆，通過 ${d.pass} 筆，被擋掉 ${d.blocked} 筆（一筆可能同時被多個條件擋）</div>
+  return `<details class="diag" ${DIAG_OPEN?'open':''} ontoggle="DIAG_OPEN=this.open">
+    <summary class="dg-h">🔍 搜尋 ${d.total} 筆，通過 ${d.pass}，擋掉 ${d.blocked}<span class="dg-more">看原因</span></summary>
     ${chips?`<div class="dg-list">${chips}</div>`:''}
-    <div class="dg-f">「只差這項」＝放寬這一個條件就會出現的筆數${d.other?`　·　另有 ${d.other} 筆${d.otherType}（切換認購/認售查看）`:''}</div></div>`;
+    <div class="dg-f">一筆可能同時被多個條件擋；「只差這項」＝放寬這一個條件就會出現的筆數${d.other?`　·　另有 ${d.other} 筆${d.otherType}（切換認購/認售查看）`:''}</div></details>`;
 }
 /* ===== 精確搜尋（輸入完整代號或名稱）：就算被篩選條件擋掉也顯示，並說明原因 ===== */
 function pinExact(rawQ, rows, P){
