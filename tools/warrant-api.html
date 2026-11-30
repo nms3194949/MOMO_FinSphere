@@ -20,7 +20,7 @@
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{background:var(--deep);color:#fff;font-family:"Noto Sans TC",-apple-system,sans-serif;font-size:15px;line-height:1.5}
-.wrap{max-width:1200px;margin:0 auto;padding:14px 12px 3rem}
+.wrap{max-width:1680px;margin:0 auto;padding:14px 12px 3rem}
 
 .tabs{display:flex;border-bottom:1px solid var(--line2);margin-bottom:12px}
 .tab{padding:9px 24px;cursor:pointer;font-size:14px;font-weight:500;color:var(--muted);border-bottom:2px solid transparent;transition:.15s;white-space:nowrap}
@@ -52,7 +52,7 @@ html,body{background:var(--deep);color:#fff;font-family:"Noto Sans TC",-apple-sy
 
 .tbl-wrap{overflow:auto;max-height:52vh;border:1px solid var(--line);border-radius:8px;margin-top:10px}
 table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
-th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;white-space:nowrap}
+th,td{border-bottom:1px solid var(--line);padding:6px 9px;text-align:left;white-space:nowrap}
 th{position:sticky;top:0;z-index:10;background:#0f1b34;color:var(--gold-soft);cursor:pointer;user-select:none}
 th:hover{background:#1a2a4a}
 .sort-icon::after{content:"⇅";opacity:.35;margin-left:3px;font-size:10px}
@@ -167,6 +167,9 @@ tr.dual-bad td:nth-child(2) > :not(.dual-tag){opacity:.42}
 .pin-note{font-size:11px;color:#fcd34d;background:rgba(252,211,77,.08);border:1px dashed rgba(252,211,77,.4);border-radius:6px;padding:3px 8px;margin:0 0 8px;font-weight:600}
 td .pin-note{margin:0 0 4px;display:inline-block}
 .wcard.pinned{border-color:rgba(252,211,77,.6) !important}
+td .sub{display:block;font-size:10px;color:var(--muted);font-weight:400;margin-top:1px}
+td .sub b{font-weight:700;color:#cdd8ee}td .sub b.eff-good{color:var(--gold)}td .sub b.eff-bad{color:var(--red)}
+td > span.eff-good{color:var(--gold);font-weight:700}td > span.eff-bad{color:var(--red);font-weight:700}
 </style>
   <!-- MOMO財商智庫：網站圖示、GA4、統一頁尾與免責聲明 -->
   <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -300,22 +303,17 @@ td .pin-note{margin:0 0 4px;display:inline-block}
           <thead><tr>
             <th class="sticky-col">代號</th>
             <th>名稱</th>
-            <th>類型</th>
-            <th data-key="spread">價差比(%)<span class="sort-icon"></span></th>
-            <th data-key="leverage">槓桿<span class="sort-icon"></span></th>
-            <th data-key="exercise">行使比例<span class="sort-icon"></span></th>
-            <th data-key="s1" title="價差比 ÷ 實質槓桿＝標的要漲幾 % 才能把買賣價差賺回來">差槓比(%)<span class="sort-icon"></span></th>
-            <th data-key="cp_score" title="0~100，越高越划算。波段＝Delta 35＋價差比 25＋漲5%報酬 20＋隱波 15＋天數 5；短打模式另計">CP值<span class="sort-icon"></span></th>
-            <th data-key="breakeven" id="thBE" title="標的（股票／指數）要漲幾 % 才打平：含買賣價差、手續費與證交稅、持有期間的時間價值流失">回本需漲(%)<span class="sort-icon"></span></th>
             <th data-key="days_left">天數<span class="sort-icon"></span></th>
-            <th>履約價</th>
-            <th>成交價</th>
+            <th data-key="breakeven" id="thBE" title="標的（股票／指數）要漲幾 % 才打平：含買賣價差、手續費與證交稅、持有期間的時間價值流失">回本需漲(%)<span class="sort-icon"></span></th>
+            <th data-key="move5pct" id="thMove5" title="標的漲 5% 時權證賺幾 %；下方小字為晚 5 個交易日才漲到">漲5%報酬<span class="sort-icon"></span></th>
+            <th data-key="leverage">槓桿<span class="sort-icon"></span></th>
+            <th data-key="spread">價差(%)<span class="sort-icon"></span></th>
             <th data-key="iv">隱波<span class="sort-icon"></span></th>
-            <th data-key="delta" title="真正的 Delta（不乘行使比例），可跨標的比較">Delta<span class="sort-icon"></span></th>
-            <th data-key="move5pct" id="thMove5">漲5%報酬<span class="sort-icon"></span></th>
-            <th data-key="move5pct_w" id="thMove5w" title="假設 5 個交易日後才漲 5%，已扣除這段時間的時間價值流失">5日後漲5%<span class="sort-icon"></span></th>
+            <th data-key="cp_score" title="0~100，越高越划算。波段＝Delta 35＋價差比 25＋漲5%報酬 20＋隱波 15＋天數 5；短打模式另計">CP值<span class="sort-icon"></span></th>
             <th data-key="rr_ratio" id="thRR" title="持有 N 日後，標的漲 5% 賺的 ÷ 跌 5% 賠的（含價差與時間價值流失）">風報比<span class="sort-icon"></span></th>
-            <th>價內外</th>
+            <th data-key="delta" title="真正的 Delta（不乘行使比例），可跨標的比較">Delta<span class="sort-icon"></span></th>
+            <th data-key="s1" title="價差比 ÷ 實質槓桿＝標的要漲幾 % 才能把買賣價差賺回來">差槓比(%)<span class="sort-icon"></span></th>
+            <th title="下方小字為履約價">成交價</th>
           </tr></thead>
           <tbody id="tbody"></tbody>
         </table>
@@ -827,7 +825,7 @@ function render(){
   const limit=lv==='all'?Math.min(rows.length,500):parseInt(lv);
   const tb=$('#tbody'); tb.innerHTML='';
   if(rows.length===0){
-    tb.innerHTML='<tr><td colspan="18" style="padding:28px;text-align:center;color:var(--muted)">無符合條件的權證，請放寬篩選條件</td></tr>';
+    tb.innerHTML='<tr><td colspan="13" style="padding:28px;text-align:center;color:var(--muted)">無符合條件的權證，請放寬篩選條件</td></tr>';
   } else {
     rows.slice(0,limit).forEach(r=>{
       const tr=document.createElement('tr');
@@ -851,24 +849,19 @@ function render(){
 
       if(r.dual_bad&&!r.pin_reasons){tr.classList.add('dual-bad');tr.title='⛔ 雙差：風報比 '+fmt(r.rr_ratio,2)+' < 1，且回本需漲 '+fmt(r.breakeven,2)+'% > 2%（持有'+holdDays()+'日）。價差與時間成本都偏高，建議跳過';}
       tr.innerHTML=`
-        <td class="sticky-col"><a href="https://www.wantgoo.com/stock/warrant/${r.code}" target="_blank" style="color:var(--gold-soft)">${r.code}</a></td>
+        <td class="sticky-col"><a href="https://www.wantgoo.com/stock/warrant/${r.code}" target="_blank" style="color:var(--gold-soft)">${r.code}</a> <span class="tag ${r.cp}" style="transform:scale(.8);display:inline-block">${r.cp}</span></td>
         <td>${r.pin_reasons?'<div class="pin-note">🔍 平常會被篩掉：'+r.pin_reasons.join('、')+'</div>':''}${r.dual_bad?'<span class="dual-tag">⛔ 雙差</span>':''}${r.medal?'<span style="margin-right:4px;font-size:14px">'+r.medal+'</span>':''}${r.name}${r.is_lottery?' <span title="深度價外＋Delta極低，報酬率虛高" style="background:#4A1B0C;color:#F5C4B3;padding:1px 5px;border-radius:4px;font-size:10px;font-weight:700;margin-left:3px">🎟 彩券</span>':''}</td>
-        <td><span class="tag ${r.cp}">${r.cp}</span></td>
-        <td class="${r.spread!=null&&r.spread>15?'eff-bad':''}">${fmt(r.spread,2)}</td>
-        <td class="${Math.abs(r.leverage??0)>5?'gold':(r.leverage!=null&&Math.abs(r.leverage)<2.5?'red':'')}">${fmt(Math.abs(r.leverage),2)}</td>
-        <td class="${r.exercise<0.01?'red':r.exercise>=0.1?'gold':''}">${fmt(r.exercise,3)}</td>
-        <td class="${r.s1!=null&&r.s1<0.1?'gold':''}">${fmt(r.s1,2)}</td>
-        <td class="${r.cp_score==null?'':r.cp_score>=60?'gold':r.cp_score<40?'red':''}" style="font-weight:700">${fmt(r.cp_score,0)}</td>
+        <td><span ${daysWarn}>${r.days_left??'—'}</span><span class="sub">${r.moneyness||'—'}</span></td>
         <td class="${beCls}">${fmt(r.breakeven,2)}</td>
-        <td ${daysWarn}>${r.days_left??'—'}</td>
-        <td>${r.strike||'—'}</td>
-        <td>${fmt(num(r.price),3)}</td>
-        <td class="${ivCls}">${fmt(r.iv,2)}</td>
-        <td class="${r.delta==null?'':r.delta>=0.3?'eff-good':r.delta<0.15?'eff-bad':''}">${fmt(r.delta,2)} <span style="font-size:9px" title="${r.live_at?'即時股價 '+r.live_at:r.price_bad?'StockPrice 的股價與價內外不符，已改用價內外反推的股價':''}">${r.live_at?'⚡':r.price_bad?'⚠️':r.has_price?'🟢':'🔴'}</span></td>
-        <td class="${move5Cls}">${move5Str}</td>
-        <td class="${wCls}">${wStr}</td>
+        <td><span class="${move5Cls}">${move5Str}</span><span class="sub">晚5天 <b class="${wCls}">${wStr}</b></span></td>
+        <td class="${Math.abs(r.leverage??0)>5?'gold':(r.leverage!=null&&Math.abs(r.leverage)<2.5?'red':'')}">${fmt(Math.abs(r.leverage),2)}</td>
+        <td class="${r.spread!=null&&r.spread>15?'eff-bad':''}">${fmt(r.spread,2)}</td>
+        <td class="${ivCls}">${fmt(r.iv,1)}</td>
+        <td class="${r.cp_score==null?'':r.cp_score>=60?'gold':r.cp_score<40?'red':''}" style="font-weight:700">${fmt(r.cp_score,0)}</td>
         <td class="${rrCls}">${rrStr}</td>
-        <td>${r.moneyness||'—'}</td>
+        <td class="${r.delta==null?'':r.delta>=0.3?'eff-good':r.delta<0.15?'eff-bad':''}">${fmt(r.delta,2)} <span style="font-size:9px" title="${r.live_at?'即時股價 '+r.live_at:r.price_bad?'StockPrice 的股價與價內外不符，已改用價內外反推的股價':''}">${r.live_at?'⚡':r.price_bad?'⚠️':r.has_price?'🟢':'🔴'}</span></td>
+        <td class="${r.s1!=null&&r.s1<0.1?'gold':''}">${fmt(r.s1,2)}</td>
+        <td>${fmt(num(r.price),2)}<span class="sub">履約 ${r.strike||'—'}</span></td>
       `;
       tb.appendChild(tr);
     });
