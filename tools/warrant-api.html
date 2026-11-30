@@ -612,8 +612,14 @@ function procRow(r){
     const name=r["權證名稱"]||r["FLD_WAR_NM"]||"";
     // 價差比 0 代表抓資料當下買價或賣價缺一邊（造市商沒掛單、額度用完、0.01 下限、漲跌停等），不是零成本
     const spreadRaw=num(r["買賣價差比"]||r["FLD_WAR_UP_DN_RATE"]);
-    const no_quote=!spreadRaw;
-    const spread=no_quote?null:spreadRaw;
+    // 權證買價／賣價（GAS 新版才有）：資料源價差為 0 時自己算，並分辨缺哪一邊
+    const bid=num(r["權證買價"]), ask=num(r["權證賣價"]);
+    const hasBA=r["權證買價"]!==undefined||r["權證賣價"]!==undefined;
+    let spreadV=spreadRaw||null, spread_calc=false, quote_miss=null;
+    if(!spreadV&&bid>0&&ask>0&&ask>bid){ spreadV=(ask-bid)/ask*100; spread_calc=true; }
+    if(!spreadV&&hasBA) quote_miss=!(bid>0)&&!(ask>0)?'買賣價都沒有':!(ask>0)?'沒有賣價':!(bid>0)?'沒有買價':null;
+    const no_quote=!spreadV;
+    const spread=no_quote?null:spreadV;
     const lev=num(r["實質槓桿"]||r["FLD_LEVERAGE"]);
     const exr=num(r["行使比例"]||r["FLD_N_UND_CONVER"]);
     const s1=(spread!=null&&lev&&lev!==0)?spread/Math.abs(lev):null;
@@ -689,6 +695,8 @@ function procRow(r){
       has_price:realPrice!=null, // 是否有真實股價
       price_bad,                  // StockPrice 股價與價內外不符（已改用反推價）
       no_quote,                   // 無造市報價（價差比為 0）
+      quote_miss, spread_calc,    // 缺哪一邊報價／價差是由買賣價自行計算
+      bid, ask,
       iv_chg1,iv_chg3,iv_cut,     // 隱波變化（百分點）與降隱波警示
       iv_rank:null,iv_n:null,     // 同標的同類型中隱波由低到高的名次
       is_etf:isETF(name),         // 是否為ETF標的
@@ -965,13 +973,13 @@ function render(){
         <td class="${beCls}">${fmt(r.breakeven,2)}</td>
         <td><span class="${move5Cls}">${move5Str}</span><span class="sub">晚5天 <b class="${wCls}">${wStr}</b></span></td>
         <td class="${Math.abs(r.leverage??0)>5?'gold':(r.leverage!=null&&Math.abs(r.leverage)<2.5?'red':'')}">${fmt(Math.abs(r.leverage),2)}</td>
-        <td class="${r.spread!=null&&r.spread>15?'eff-bad':''}">${r.no_quote?'<span style="color:var(--amber)" title="抓資料當下買價或賣價缺一邊，價差、回本需漲、CP值無法計算。常見原因：造市商沒掛單、發行額度用完不再賣出、價格已到 0.01 下限、標的漲跌停或暫停交易">無報價</span>':fmt(r.spread,2)}</td>
+        <td class="${r.spread!=null&&r.spread>15?'eff-bad':''}">${r.no_quote?'<span style="color:var(--amber)" title="'+(r.quote_miss?r.quote_miss+'。':'')+'抓資料當下買價或賣價缺一邊，價差、回本需漲、CP值無法計算。常見原因：造市商沒掛單、發行額度用完不再賣出、價格已到 0.01 下限、標的漲跌停或暫停交易">'+(r.quote_miss||'無報價')+'</span>':fmt(r.spread,2)+(r.spread_calc?'<span class="sub" title="資料源價差為 0，由買價 '+r.bid+'／賣價 '+r.ask+' 自行計算">自算</span>':'')}</td>
         <td class="${ivCls}">${fmt(r.iv,1)}<span class="sub">${ivSub(r)}</span></td>
         <td class="${r.cp_score==null?'':r.cp_score>=60?'gold':r.cp_score<40?'red':''}" style="font-weight:700">${fmt(r.cp_score,0)}</td>
         <td class="${rrCls}">${rrStr}</td>
         <td class="${r.delta==null?'':r.delta>=0.3?'eff-good':r.delta<0.15?'eff-bad':''}">${fmt(r.delta,2)} <span style="font-size:9px" title="${r.live_at?'即時股價 '+r.live_at:r.price_bad?'StockPrice 的股價與價內外不符，已改用價內外反推的股價':''}">${r.live_at?'⚡':r.price_bad?'⚠️':r.has_price?'🟢':'🔴'}</span></td>
         <td class="${r.s1!=null&&r.s1<0.1?'gold':''}">${fmt(r.s1,2)}</td>
-        <td>${fmt(num(r.price),2)}<span class="sub">履約 ${r.strike||'—'}</span></td>
+        <td>${fmt(num(r.price),2)}<span class="sub">${r.bid||r.ask?`買 ${r.bid||'—'}／賣 ${r.ask||'—'}`:`履約 ${r.strike||'—'}`}</span></td>
       `;
       tb.appendChild(tr);
     });
@@ -1156,7 +1164,7 @@ function renderMobile(){
         </div>
         <div class="wcard-item">
           <div class="wl">價差</div>
-          <div class="wv ${spreadCls}">${r.no_quote?'<span style="color:var(--amber)">無報價</span>':r.spread!=null?fmt(r.spread,2)+'%':'—'}</div>
+          <div class="wv ${spreadCls}">${r.no_quote?'<span style="color:var(--amber)">'+(r.quote_miss||'無報價')+'</span>':r.spread!=null?fmt(r.spread,2)+'%'+(r.spread_calc?' <span style="font-size:10px;color:var(--muted);font-weight:400">自算</span>':''):'—'}</div>
         </div>
         <div class="wcard-item">
           <div class="wl">隱波</div>
