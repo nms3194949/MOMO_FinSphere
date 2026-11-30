@@ -925,18 +925,17 @@ function renderMobile(){
         <div class="wcard-item">
           <div class="wl">槓桿</div>
           <div class="wv ${Math.abs(r.leverage??0)>5?'eff-good':''}">${fmt(Math.abs(r.leverage),2)}</div>
-          <div class="ws">價差 <b class="${spreadCls}">${r.spread!=null?fmt(r.spread,2)+'%':'—'}</b></div>
+        </div>
+        <div class="wcard-item">
+          <div class="wl">價差</div>
+          <div class="wv ${spreadCls}">${r.spread!=null?fmt(r.spread,2)+'%':'—'}</div>
         </div>
         <div class="wcard-item">
           <div class="wl">隱波</div>
           <div class="wv ${ivCls}">${fmt(r.iv,1)}</div>
         </div>
-        <div class="wcard-item">
-          <div class="wl">Delta</div>
-          <div class="wv ${r.delta==null?'':r.delta>=0.3?'eff-good':r.delta<0.15?'eff-bad':''}">${fmt(r.delta,2)}</div>
-        </div>
       </div>
-      <div class="wcard-foot">CP值 <b class="${r.cp_score==null?'':r.cp_score>=60?'eff-good':r.cp_score<40?'eff-bad':''}">${fmt(r.cp_score,0)}</b><span>·</span>風報比 <b class="${r.rr_ratio==null?'':(r.rr_ratio>=1.2?'eff-good':r.rr_ratio>=1?'':'eff-bad')}">${r.rr_ratio!=null?r.rr_ratio.toFixed(2):'—'}</b><span style="font-size:10px">（漲賺÷跌賠）</span></div>
+      <div class="wcard-foot">CP值 <b class="${r.cp_score==null?'':r.cp_score>=60?'eff-good':r.cp_score<40?'eff-bad':''}">${fmt(r.cp_score,0)}</b><span>·</span>風報比 <b class="${r.rr_ratio==null?'':(r.rr_ratio>=1.2?'eff-good':r.rr_ratio>=1?'':'eff-bad')}">${r.rr_ratio!=null?r.rr_ratio.toFixed(2):'—'}</b><span style="font-size:10px">（漲賺÷跌賠）</span><span>·</span>Delta <b class="${r.delta==null?'':r.delta>=0.3?'eff-good':r.delta<0.15?'eff-bad':''}">${fmt(r.delta,2)}</b></div>
     `;
     div.addEventListener('click',()=>window.open('https://www.wantgoo.com/stock/warrant/'+r.code,'_blank'));
     list.appendChild(div);
