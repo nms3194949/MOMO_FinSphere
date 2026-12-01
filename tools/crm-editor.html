@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<script src="/MOMO_FinSphere/assets/momo-gate.js"></script>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>資料編輯｜自用</title>
+<meta name="theme-color" content="#0c152a" />
+<link rel="icon" href="/favicon.ico" sizes="48x48" />
+<style>
+  :root {
+    --bg: #f6f1e7; --surface: #fffdf8; --ink: #0c152a; --ink-2: #44506a; --muted: #7a8296;
+    --line: #e4dccb; --gold: #a88a3d; --gold-bg: #f1e8cf; --r: #c23a3a; --g: #1f8a4c;
+    --sans: -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.55; }
+  header.top { background: var(--ink); color: #fff; position: sticky; top: 0; z-index: 20; }
+  header.top .in { max-width: 900px; margin: 0 auto; padding: 12px 14px; display: flex; align-items: center; gap: 10px; }
+  header.top h1 { font-size: 18px; margin: 0; }
+  header.top h1 small { color: #d9c27a; font-size: 12px; font-weight: 400; margin-left: 6px; }
+  header.top a { margin-left: auto; color: #cdd5e3; font-size: 13px; text-decoration: none; border: 1px solid #3a4560; border-radius: 999px; padding: 3px 10px; }
+  .tabs { max-width: 900px; margin: 0 auto; display: flex; gap: 6px; overflow-x: auto; padding: 0 14px 10px; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs button { flex: none; font: inherit; font-size: 13.5px; padding: 5px 12px; border-radius: 999px; border: 1px solid #3a4560; background: transparent; color: #cdd5e3; cursor: pointer; }
+  .tabs button.on { background: #d9c27a; color: var(--ink); border-color: #d9c27a; font-weight: 700; }
+  main { max-width: 900px; margin: 0 auto; padding: 12px 14px 80px; }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .bar input, .bar select { font: inherit; font-size: 15px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; flex: 1; min-width: 0; }
+  .btn { font: inherit; font-weight: 700; padding: 8px 16px; border-radius: 10px; border: 0; background: var(--ink); color: #fff; cursor: pointer; white-space: nowrap; }
+  .btn.ghost { background: #fff; color: var(--r); border: 1px solid #f0c4c4; }
+  .btn.plain { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  .cnt { font-size: 12.5px; color: var(--muted); margin: 0 2px 6px; }
+  .grp { font-weight: 800; font-size: 13.5px; margin: 14px 2px 6px; color: var(--ink-2); }
+  .row { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin-bottom: 8px; cursor: pointer; }
+  .row:active { border-color: var(--gold); }
+  .row b { display: block; font-size: 14.5px; word-break: break-all; }
+  .row small { display: block; color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .empty, .loading { text-align: center; color: var(--muted); padding: 40px 0; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .login { max-width: 340px; margin: 60px auto; text-align: center; }
+  .login input { width: 100%; font: inherit; padding: 10px; border: 1px solid var(--line); border-radius: 10px; margin: 10px 0; text-align: center; }
+  .err { color: var(--r); font-size: 13px; min-height: 18px; }
+  .ok { color: var(--g); }
+  /* 編輯視窗 */
+  #ed { position: fixed; inset: 0; background: rgba(12,21,42,.55); display: none; z-index: 50; overflow-y: auto; padding: 3vh 10px; }
+  #ed.show { display: block; }
+  .ebox { max-width: 560px; margin: 0 auto; background: var(--bg); border-radius: 16px; overflow: hidden; }
+  .ehead { background: var(--ink); color: #fff; padding: 14px 16px; display: flex; align-items: center; gap: 10px; }
+  .ehead h2 { margin: 0; font-size: 17px; }
+  .ehead small { color: #d9c27a; font-size: 12px; display: block; }
+  .ehead button { margin-left: auto; background: none; border: 0; color: #fff; font-size: 22px; cursor: pointer; }
+  .ebody { padding: 14px; display: grid; gap: 10px; }
+  .f label { display: block; font-size: 12.5px; color: var(--ink-2); margin-bottom: 3px; }
+  .f input, .f textarea, .f select { width: 100%; font: inherit; font-size: 15px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); }
+  .f textarea { min-height: 90px; resize: vertical; font-size: 13.5px; }
+  .f.lock input { background: #efece5; color: var(--muted); }
+  .ebtns { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; position: sticky; bottom: 0; background: var(--bg); padding: 10px 0 4px; }
+  .note { font-size: 12px; color: var(--muted); margin: 0; }
+  .rb .row { cursor: default; }
+  .rb .f { margin-top: 8px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="in"><h1>資料編輯<small>LineCRM 系統</small></h1><a href="/MOMO_FinSphere/tools/policy-warroom.html">← 保單戰情室</a></div>
+  <nav class="tabs" id="tabs"></nav>
+</header>
+<main>
+  <section class="card login" id="login" hidden>
+    <h2 style="margin:0">資料編輯</h2>
+    <p class="note" style="margin-top:6px">和保單戰情室同一組密碼；戰情室登入過的裝置不用再輸入</p>
+    <input id="pw" type="password" placeholder="密碼" autocomplete="current-password" />
+    <div class="err" id="lerr"></div>
+    <button class="btn" id="btnLogin" type="button">進入</button>
+  </section>
+  <section id="app" hidden>
+    <div class="bar" id="bar"></div>
+    <div class="cnt" id="cnt"></div>
+    <div id="list"></div>
+  </section>
+  <div class="loading" id="loading">讀取中…</div>
+</main>
+<div id="ed"><div class="ebox">
+  <div class="ehead"><div><small id="edTab"></small><h2 id="edTitle"></h2></div><button type="button" id="edClose" aria-label="關閉">×</button></div>
+  <div class="ebody"><div id="edFields" style="display:grid;gap:10px"></div>
+    <div class="ebtns"><button class="btn" id="edSave" type="button">儲存</button><button class="btn ghost" id="edDel" type="button">刪除這列</button><span class="err" id="edErr"></span></div>
+    <p class="note">灰色欄位是公式或程式自動寫入的，不能改。每次修改都會記在「資料編輯紀錄」分頁。</p>
+  </div>
+</div></div>
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbzFPiKiSIjq4gE5qDagMxPDvfkwiJrjK34b2AGisEFoUNP3U8FCIVq8KxNtxURzBbATSw/exec';
+const TK = 'momo_pw_token';
+// 分頁設定：title＝卡片標題欄、sub＝副標欄、group＝分組欄、filters＝上方下拉篩選欄、long＝用大文字框的欄
+const TABS = [
+  { tab: 'Policies', name: '持倉', title: '基金名稱', sub: ['單位數', '平均價格', '日期'], group: '保單名稱', filters: ['客戶名稱', '保單名稱'] },
+  { tab: '客戶借款監控', name: '借款', title: '保單名稱', sub: ['借款本金', '已累積利息', '年利率%', '利息基準日'] },
+  { tab: '__rb', name: '再平衡設定' },
+  { tab: '配息紀錄', name: '配息紀錄', title: '保單號碼', sub: ['顯示含息(Y/N)', '累積配息'] },
+  { tab: 'Client_Config', name: '客戶設定', title: '客戶名稱', sub: ['保單清單（逗號分隔）', '啟用通知'] },
+  { tab: 'Keywords', name: '關鍵字', title: 'Keyword', sub: ['比對方式', 'Json_Content'], long: ['Json_Content'] },
+  { tab: 'ShareCards', name: '分享卡', title: '名稱', sub: ['群組', '點擊URI'], long: ['分享文字'] },
+  { tab: 'Admin_Send', name: '推播', title: 'Name', sub: ['預定發送時間', '是否發送', 'Message_Content'], long: ['Message_Content', 'Flex_JSON'] }
+];
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let CUR = TABS[0], D = null, F = {}, EDIT = null;
+function getTk() { try { return localStorage.getItem(TK) || ''; } catch (e) { return ''; } }
+function setTk(t) { try { t ? localStorage.setItem(TK, t) : localStorage.removeItem(TK); } catch (e) {} }
+async function api(body) { const r = await fetch(API, { method: 'POST', body: JSON.stringify(Object.assign({ token: getTk() }, body)) }); return r.json(); }
+
+function showLogin() { $('#loading').hidden = true; $('#app').hidden = true; $('#login').hidden = false; }
+async function login() {
+  const pw = $('#pw').value.trim(); if (!pw) return;
+  $('#lerr').textContent = '';
+  const j = await api({ op: 'login', password: pw });
+  if (!j.ok) { $('#lerr').textContent = j.error || '登入失敗'; return; }
+  setTk(j.token); $('#login').hidden = true; load();
+}
+
+function renderTabs() {
+  $('#tabs').innerHTML = TABS.map((t, i) => `<button type="button" data-i="${i}" class="${t === CUR ? 'on' : ''}">${t.name}</button>`).join('');
+}
+async function load() {
+  if (!getTk()) return showLogin();
+  $('#loading').hidden = false; $('#app').hidden = true;
+  try {
+    const j = CUR.tab === '__rb' ? await api({ op: 'edRbGet' }) : await api({ op: 'edGet', tab: CUR.tab });
+    if (!j.ok) { if (j.auth === false) { setTk(''); return showLogin(); } throw new Error(j.error); }
+    D = j; F = {};
+    $('#loading').hidden = true; $('#app').hidden = false;
+    CUR.tab === '__rb' ? renderRb() : render();
+  } catch (e) { $('#loading').textContent = '讀取失敗：' + e.message; }
+}
+const col = name => D.head.indexOf(name);
+const cell = (row, name) => { const c = col(name); return c >= 0 ? row.v[c] : ''; };
+
+function render() {
+  const t = CUR;
+  const filters = (t.filters || []).filter(n => col(n) >= 0);
+  const q = ($('#q') && $('#q').value) || '';
+  $('#bar').innerHTML = filters.map(n => {
+    const opts = [...new Set(D.rows.filter(r => filters.every(m => m === n || !F[m] || cell(r, m) === F[m] || filters.indexOf(m) > filters.indexOf(n))).map(r => cell(r, n)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
+    return `<select data-f="${esc(n)}"><option value="">全部${esc(n.replace('名稱', ''))}</option>${opts.map(o => `<option ${F[n] === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+  }).join('') + `<input id="q" type="search" placeholder="搜尋" value="${esc(q)}"><button class="btn" type="button" id="btnAdd">＋ 新增</button>`;
+  let rows = D.rows.filter(r => filters.every(n => !F[n] || cell(r, n) === F[n]) && (!q || r.v.some(x => String(x).includes(q))));
+  if (t.group) rows = rows.slice().sort((a, b) => cell(a, t.group).localeCompare(cell(b, t.group), 'zh-Hant') || a.r - b.r);
+  $('#cnt').textContent = rows.length + ' 筆';
+  let last = null;
+  $('#list').innerHTML = rows.map(r => {
+    const g = t.group ? cell(r, t.group) : null;
+    const head = t.group && g !== last ? (last = g, `<div class="grp">${esc(cell(r, '客戶名稱') ? cell(r, '客戶名稱') + '・' : '')}${esc(g)}</div>`) : '';
+    const title = cell(r, t.title) || r.v[0] || '（空白）';
+    const sub = (t.sub || []).filter(n => col(n) >= 0).map(n => `${n.replace(/（.*?）|\(.*?\)/g, '')} ${cell(r, n)}`).join('・');
+    return head + `<div class="row" data-r="${r.r}"><b>${esc(title)}</b><small>${esc(sub)}</small></div>`;
+  }).join('') || '<div class="empty">沒有資料</div>';
+  $('#q').oninput = () => { const pos = $('#q').selectionStart; render(); $('#q').focus(); $('#q').setSelectionRange(pos, pos); };
+  document.querySelectorAll('#bar select').forEach(s => s.onchange = () => {
+    F[s.dataset.f] = s.value;
+    filters.slice(filters.indexOf(s.dataset.f) + 1).forEach(n => F[n] = '');   // 上層改了，下層清掉
+    render();
+  });
+  $('#btnAdd').onclick = () => openEd(null);
+}
+
+function openEd(r) {
+  const row = r ? D.rows.find(x => x.r === r) : null;
+  EDIT = { r: r, match: row ? row.v.slice(0, 3).join('|') : null };   // 用前三欄比對，避免列位移改錯列
+  $('#edTab').textContent = CUR.name + '（' + CUR.tab + '）';
+  $('#edTitle').textContent = row ? (cell(row, CUR.title) || row.v[0] || '編輯') : '新增一列';
+  $('#edFields').innerHTML = D.head.map((h, i) => {
+    if (!h) return '';
+    const v = row ? row.v[i] : (CUR.filters || []).indexOf(h) >= 0 ? (F[h] || '') : '';
+    const lock = D.lock[i];
+    const long = (CUR.long || []).indexOf(h) >= 0 || String(v).length > 60;
+    if (lock) return `<div class="f lock"><label>${esc(h)}（自動）</label><input value="${esc(v)}" disabled></div>`;
+    return `<div class="f"><label>${esc(h)}</label>${long ? `<textarea data-h="${esc(h)}">${esc(v)}</textarea>` : `<input data-h="${esc(h)}" value="${esc(v)}">`}</div>`;
+  }).join('');
+  $('#edDel').hidden = !row; $('#edErr').textContent = ''; $('#edErr').className = 'err'; DEL = 0;
+  $('#ed').classList.add('show');
+}
+let DEL = 0;
+async function saveEd() {
+  const vals = {};
+  const row = EDIT.r ? D.rows.find(x => x.r === EDIT.r) : null;
+  document.querySelectorAll('#edFields [data-h]').forEach(el => {
+    const h = el.dataset.h, v = el.value;
+    if (!row || v !== row.v[col(h)]) vals[h] = v;            // 只送有改的欄
+  });
+  if (!Object.keys(vals).length) { $('#edErr').textContent = '沒有修改'; return; }
+  $('#edSave').disabled = true; $('#edErr').textContent = '儲存中…';
+  try {
+    const j = await api({ op: 'edSave', tab: CUR.tab, r: EDIT.r || 0, match: EDIT.match, vals: vals });
+    if (!j.ok) throw new Error(j.error);
+    $('#ed').classList.remove('show'); await load(); toast('✓ 已儲存');
+  } catch (e) { $('#edErr').textContent = e.message; }
+  $('#edSave').disabled = false;
+}
+async function delEd() {
+  if (!DEL) { DEL = 1; $('#edErr').textContent = '再按一次「刪除這列」確認'; return; }
+  $('#edDel').disabled = true;
+  try {
+    const j = await api({ op: 'edDelete', tab: CUR.tab, r: EDIT.r, match: EDIT.match });
+    if (!j.ok) throw new Error(j.error);
+    $('#ed').classList.remove('show'); await load(); toast('✓ 已刪除');
+  } catch (e) { $('#edErr').textContent = e.message; }
+  $('#edDel').disabled = false;
+}
+function toast(t) { $('#cnt').innerHTML = `<span class="ok">${esc(t)}</span>`; setTimeout(() => { if (D && D.rows) $('#cnt').textContent = (document.querySelectorAll('#list .row').length) + ' 筆'; }, 2500); }
+
+// ── 再平衡設定（H2、F/G 欄） ──
+function renderRb() {
+  $('#bar').innerHTML = '';
+  $('#cnt').textContent = '借款本金／利息／利率在「借款」分頁維護，這裡只改目標配息與配息基金';
+  $('#list').innerHTML = `<div class="rb">
+    <div class="row"><div class="f"><label>🎯 目標月配息（NT$）</label><input id="rbT" inputmode="numeric" value="${esc(D.target)}"></div></div>
+    ${D.rows.map(x => `<div class="row" data-rb="${x.r}"><b>${esc(x.label)}</b><small>${esc(x.id)}</small>
+      <div class="f"><label>配息基金清單（完整名稱，用半形逗號分隔）</label><textarea data-k="funds">${esc(x.funds)}</textarea></div>
+      <div class="f"><label>資金權重%（對應上面順序，例：100,37,63；留空＝全部 100）</label><input data-k="weights" value="${esc(x.weights)}"></div></div>`).join('')}
+    <div class="ebtns"><button class="btn" id="rbSave" type="button">儲存再平衡設定</button><span class="err" id="rbErr"></span></div></div>`;
+  $('#rbSave').onclick = async () => {
+    const rows = [...document.querySelectorAll('[data-rb]')].map(el => ({ r: +el.dataset.rb, funds: el.querySelector('[data-k=funds]').value.trim(), weights: el.querySelector('[data-k=weights]').value.trim() }));
+    $('#rbErr').className = 'err'; $('#rbErr').textContent = '儲存中…';
+    const j = await api({ op: 'edRbSave', target: $('#rbT').value, rows: rows });
+    if (!j.ok) { $('#rbErr').textContent = j.error; return; }
+    $('#rbErr').className = 'ok'; $('#rbErr').textContent = '✓ 已儲存，明天的再平衡排程會用新設定（也可在 GAS 按試算）';
+  };
+}
+
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; CUR = TABS[+b.dataset.i]; renderTabs(); load(); });
+$('#list').addEventListener('click', e => { const r = e.target.closest('.row[data-r]'); if (r) openEd(+r.dataset.r); });
+$('#edClose').onclick = () => $('#ed').classList.remove('show');
+$('#ed').addEventListener('click', e => { if (e.target.id === 'ed') $('#ed').classList.remove('show'); });
+$('#edSave').onclick = saveEd; $('#edDel').onclick = delEd;
+$('#btnLogin').onclick = login; $('#pw').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#ed').classList.remove('show'); });
+renderTabs(); load();
+</script>
+</body>
+</html>
