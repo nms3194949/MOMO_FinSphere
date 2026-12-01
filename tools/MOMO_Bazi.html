@@ -198,6 +198,31 @@ table.summary .zg-cell{font-size:.75rem;color:var(--stone);}
 .mt-tag.liuhe{background:rgba(255,214,0,.18);border:1px solid #c8a000;}
 .mt-tag.sanhe{background:rgba(46,125,50,.12);border:1px solid #2e7d32;}
 .mt-tag small{font-size:.58rem;opacity:.75;font-family:inherit;}
+/* ── 直式命盤：十神在上、天干、地支由上往下排 ── */
+.pillar-stack{display:flex;flex-direction:column;align-items:center;line-height:1.15;gap:.1rem;}
+.pillar-stack .pillar-ss{font-size:.72rem;color:var(--stone);margin-bottom:.1rem;}
+.pillar-stack .tg-ch,.pillar-stack .dz-ch{font-size:1.65rem;}
+.zg-wrap{display:flex;flex-direction:column;align-items:center;gap:.15rem;}
+.zg-item{display:flex;align-items:baseline;gap:.25rem;font-size:.75rem;white-space:nowrap;}
+.zg-item .zg-ch{font-family:'DFKai-SB','標楷體',serif;font-weight:900;font-size:.95rem;}
+.zg-item .zg-wx{color:var(--stone);}
+@media(max-width:600px){.pillar-stack .tg-ch,.pillar-stack .dz-ch{font-size:1.35rem;}}
+/* ── 登出、雲端列點擊、直式命盤視窗 ── */
+header{position:relative;}
+.logout-btn{position:absolute;right:1rem;top:1rem;font-size:.72rem;padding:.25rem .6rem;border:1px solid rgba(255,255,255,.35);background:transparent;color:inherit;border-radius:3px;cursor:pointer;opacity:.75;}
+.logout-btn:hover{opacity:1;}
+.cr-row{cursor:pointer;}
+.cr-row:hover .cr-name{color:var(--gold);text-decoration:underline;}
+.cloud-hint{font-size:.72rem;color:var(--stone);margin-top:.3rem;}
+#chartModal{position:fixed;inset:0;background:rgba(20,16,10,.55);display:none;align-items:flex-start;justify-content:center;z-index:9000;overflow-y:auto;padding:4vh 12px;}
+#chartModal.show{display:flex;}
+.chart-box{background:var(--paper);border:1px solid var(--gold);border-radius:6px;width:560px;max-width:100%;padding:.8rem;box-shadow:0 10px 40px rgba(0,0,0,.3);}
+.chart-top{display:flex;align-items:center;gap:.5rem;margin-bottom:.6rem;font-size:.8rem;color:var(--stone);}
+.chart-top button{font:inherit;font-size:.78rem;padding:.25rem .6rem;border:1px solid var(--divider);background:white;border-radius:3px;cursor:pointer;color:var(--ink);}
+.chart-top button:disabled{opacity:.35;cursor:default;}
+.chart-top #chartNav{flex:1;text-align:center;}
+.chart-top .chart-x{font-size:1.1rem;line-height:1;padding:.15rem .55rem;}
+#chartBody .person-card{margin:0;}
 </style>
   <!-- MOMO財商智庫：網站圖示、GA4、統一頁尾與免責聲明 -->
   <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -209,6 +234,7 @@ table.summary .zg-cell{font-size:.75rem;color:var(--stone);}
 <header>
   <h1>八字批次推算</h1>
   <p>支援手動輸入・Excel 上傳・結果匯出 Excel</p>
+  <button type="button" class="logout-btn" onclick="logoutDevice()" title="清除這台裝置記住的密碼">登出此裝置</button>
 </header>
 <!-- 登入遮罩 -->
 <div id="loginOverlay">
@@ -219,6 +245,19 @@ table.summary .zg-cell{font-size:.75rem;color:var(--stone);}
            onkeydown="if(event.key==='Enter')doLogin()">
     <button id="loginBtn" onclick="doLogin()">進 入</button>
     <div id="loginErr"></div>
+  </div>
+</div>
+
+<!-- 直式命盤視窗（雲端資料點一列開啟） -->
+<div id="chartModal" onclick="if(event.target===this)closeChart()">
+  <div class="chart-box">
+    <div class="chart-top">
+      <button type="button" id="chartPrev" onclick="stepChart(-1)">‹ 上一位</button>
+      <span id="chartNav"></span>
+      <button type="button" id="chartNext" onclick="stepChart(1)">下一位 ›</button>
+      <button type="button" class="chart-x" onclick="closeChart()" aria-label="關閉">×</button>
+    </div>
+    <div id="chartBody"></div>
   </div>
 </div>
 
@@ -272,6 +311,7 @@ table.summary .zg-cell{font-size:.75rem;color:var(--stone);}
         <div class="cloud-status" id="connStatus" style="margin-top:.35rem;"></div>
         <div class="cloud-status" id="searchStatus" style="margin-top:.2rem;"></div>
         <div id="cloudResults" style="margin-top:.6rem;"></div>
+        <div class="cloud-hint">點任一列，就會以直式命盤顯示</div>
       </div>
     </div>
 
@@ -564,7 +604,7 @@ function renderPerson(r){
     if(!p)return'';
     return'<div class="zg-wrap">'+(ZANGGAN[p.dz]||[]).map(c=>{
       const ss=dayTG?shishen(dayTG,c,false):'';
-      return ss?'<span class="zg-item"><span class="zg-wx">'+ss+'</span></span>':'';
+      return '<span class="zg-item"><span class="zg-ch '+wxcls(c)+'">'+c+'</span>'+(ss?'<span class="zg-wx">'+ss+'</span>':'')+'</span>';
     }).join('')+'</div>';
   }
   const nh='<span class="no-hour">未提供</span>';
@@ -937,12 +977,13 @@ async function cloudSearch(){
       }).join(' ');
     }
 
-    const tableRows = rows.map(r=>{
+    CLOUD_ROWS = rows;
+    const tableRows = rows.map((r,i)=>{
       const yp=r.year_pillar||'', mp=r.month_pillar||'', dp=r.day_pillar||'', hp=r.hour_pillar||'';
       const dayTGcloud = dp.length>=1 ? dp[0] : null;
       const nameEsc = r.name.replace(/'/g,"\'");
-      return '<tr>'
-        +'<td style="text-align:left;font-weight:500;">'+r.name+'</td>'
+      return '<tr class="cr-row" onclick="openChart('+i+',event)" title="點一下看直式命盤">'
+        +'<td style="text-align:left;font-weight:500;"><span class="cr-name">'+r.name+'</span></td>'
         +'<td>'+r.dob+'</td>'
         +'<td>'+(r.time||'—')+'</td>'
         +'<td class="pillar-cell">'+pillarCell(hp,dp,false)+'</td>'
@@ -971,6 +1012,33 @@ async function cloudSearch(){
     st.textContent='❌ '+e.message; st.className='cloud-status err';
   }
 }
+
+// 雲端紀錄 → 直式命盤（跟排盤結果同樣的版面）
+let CLOUD_ROWS=[], CHART_IDX=-1;
+function cloudToPerson(r){
+  const line=r.name+','+String(r.dob||'').replace(/-/g,'/')+(r.time?','+r.time:'');
+  return parseLine(line);
+}
+function openChart(i,ev){
+  if(ev && ev.target.closest('.cr-del')) return;   // 點刪除不開命盤
+  const r=CLOUD_ROWS[i]; if(!r) return;
+  CHART_IDX=i;
+  const p=cloudToPerson(r);
+  const body=document.getElementById('chartBody');
+  body.innerHTML=p&&!p.error?renderPerson(p):'<div class="error-card">&#10060; '+r.name+'：'+(p?p.error:'資料格式無法解析')+'</div>';
+  document.getElementById('chartNav').textContent=(i+1)+' / '+CLOUD_ROWS.length;
+  document.getElementById('chartPrev').disabled=i<=0;
+  document.getElementById('chartNext').disabled=i>=CLOUD_ROWS.length-1;
+  document.getElementById('chartModal').classList.add('show');
+}
+function closeChart(){ document.getElementById('chartModal').classList.remove('show'); if(typeof clearDzHL==='function') clearDzHL(); }
+function stepChart(d){ openChart(CHART_IDX+d); }
+document.addEventListener('keydown',e=>{
+  if(!document.getElementById('chartModal').classList.contains('show')) return;
+  if(e.key==='Escape') closeChart();
+  if(e.key==='ArrowLeft') stepChart(-1);
+  if(e.key==='ArrowRight') stepChart(1);
+});
 
 function loadCloudRecord(jsonStr){
   const r = JSON.parse(jsonStr);
@@ -1051,6 +1119,33 @@ document.addEventListener('click', e=>{
 });
 
 // ── 登入 ──────────────────────────────────────
+// 記住密碼：存在這台裝置的瀏覽器，180 天內免輸入；每次使用自動續期。換裝置或按「登出此裝置」才需要重輸
+const PW_KEY='momo_bazi_pw', PW_EXP='momo_bazi_exp', PW_DAYS=180;
+function rememberPw(pw){
+  try{ localStorage.setItem(PW_KEY,pw); localStorage.setItem(PW_EXP,String(Date.now()+PW_DAYS*864e5)); }catch(e){}
+}
+function forgetPw(){ try{ localStorage.removeItem(PW_KEY); localStorage.removeItem(PW_EXP); }catch(e){} }
+function logoutDevice(){ forgetPw(); location.reload(); }
+async function autoLogin(){
+  let pw='', exp=0;
+  try{ pw=localStorage.getItem(PW_KEY)||''; exp=+localStorage.getItem(PW_EXP)||0; }catch(e){}
+  if(!pw||Date.now()>exp){ forgetPw(); return; }
+  const box=document.getElementById('loginBox');
+  const p=box.querySelector('p'); const old=p.textContent; p.textContent='自動登入中…';
+  try{
+    const json=await (await fetch(GAS_URL,{method:'POST',body:JSON.stringify({password:pw,action:'list'})})).json();
+    if(json.ok){
+      SESSION_PW=pw; rememberPw(pw);
+      document.getElementById('loginOverlay').style.display='none';
+      document.getElementById('mainBody').style.display='block';
+      return;
+    }
+    forgetPw();   // 密碼已更換
+  }catch(e){ /* 連線失敗：保留記住的密碼，下次再試 */ }
+  p.textContent=old;
+}
+autoLogin();
+
 async function doLogin(){
   const pw = document.getElementById('loginPw').value.trim();
   const err = document.getElementById('loginErr');
@@ -1068,6 +1163,7 @@ async function doLogin(){
     const json = await resp.json();
     if(json.ok){
       SESSION_PW = pw;
+      rememberPw(pw);
       document.getElementById('loginOverlay').style.display='none';
       document.getElementById('mainBody').style.display='block';
     } else {
