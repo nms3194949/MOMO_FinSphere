@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<script src="/MOMO_FinSphere/assets/momo-gate.js"></script>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>保單戰情室｜自用</title>
+<meta name="theme-color" content="#0c152a" />
+<link rel="icon" href="/favicon.ico" sizes="48x48" />
+<style>
+  :root {
+    --bg: #f6f1e7; --surface: #fffdf8; --ink: #0c152a; --ink-2: #44506a; --muted: #7a8296;
+    --line: #e4dccb; --gold: #a88a3d; --gold-bg: #f1e8cf; --up: #d23b2c; --dn: #1f8a4c;
+    --r: #c23a3a; --r-bg: #fdecea; --o: #b8650f; --o-bg: #fdf0e0; --y: #8a6d00; --y-bg: #fbf3d6; --g: #1f8a4c; --g-bg: #e8f5ec;
+    --sans: -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.6; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 14px 60px; }
+  header.top { background: var(--ink); color: #fff; }
+  header.top .in { max-width: 1080px; margin: 0 auto; padding: 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  header.top h1 { font-size: 19px; margin: 0; letter-spacing: 1px; }
+  header.top h1 small { color: #d9c27a; font-size: 12px; font-weight: 400; margin-left: 8px; }
+  header.top .sp { flex: 1; }
+  .tbtn { font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid #3a4560; background: transparent; color: #cdd5e3; cursor: pointer; }
+  .tbtn.on { background: #d9c27a; color: var(--ink); border-color: #d9c27a; }
+  .asof { font-size: 12px; color: #9aa5ba; }
+
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  .login { max-width: 360px; margin: 60px auto; text-align: center; }
+  .login input { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; margin: 10px 0; text-align: center; letter-spacing: 3px; }
+  .btn { font: inherit; font-weight: 700; padding: 9px 18px; border-radius: 10px; border: 0; background: var(--ink); color: #fff; cursor: pointer; }
+  .err { color: var(--r); font-size: 13px; min-height: 20px; }
+
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 16px 0 12px; }
+  .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  .kpi span { display: block; font-size: 12px; color: var(--muted); }
+  .kpi b { font-size: 20px; }
+  .up { color: var(--up); } .dn { color: var(--dn); }
+
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 4px 0 12px; }
+  .bar select, .bar input { font: inherit; font-size: 14px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+  .bar .cnt { margin-left: auto; font-size: 13px; color: var(--muted); }
+
+  .plist { display: grid; gap: 10px; }
+  .prow { display: grid; grid-template-columns: 6px minmax(0, 1.5fr) repeat(4, minmax(0, 1fr)); gap: 12px; align-items: center;
+          background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px 10px 0; cursor: pointer; }
+  .prow:hover { border-color: var(--gold); }
+  .prow .sev { align-self: stretch; border-radius: 12px 0 0 12px; }
+  .sev-3 { background: var(--r); } .sev-2 { background: var(--o); } .sev-1 { background: #d9b84a; } .sev-0 { background: var(--g); }
+  .pname b { display: block; font-size: 15px; }
+  .pname small { color: var(--muted); font-size: 12px; }
+  .pv span { display: block; font-size: 11px; color: var(--muted); }
+  .pv b { font-size: 14px; }
+  .ptags { grid-column: 2 / -1; display: flex; gap: 6px; flex-wrap: wrap; margin-top: -4px; }
+  .tag { font-size: 11.5px; padding: 1px 8px; border-radius: 999px; }
+  .t3 { background: var(--r-bg); color: var(--r); } .t2 { background: var(--o-bg); color: var(--o); } .t1 { background: var(--y-bg); color: var(--y); }
+  @media (max-width: 640px) {
+    .prow { grid-template-columns: 6px minmax(0, 1fr) minmax(0, 1fr); }
+    .prow .pv.hide-m { display: none; }
+  }
+
+  /* 詳細頁 */
+  #detail { position: fixed; inset: 0; background: rgba(12,21,42,.55); display: none; z-index: 50; overflow-y: auto; padding: 3vh 10px; }
+  #detail.show { display: block; }
+  .dbox { max-width: 760px; margin: 0 auto; background: var(--bg); border-radius: 16px; overflow: hidden; }
+  .dhead { background: var(--ink); color: #fff; padding: 16px 18px; display: flex; align-items: flex-start; gap: 10px; }
+  .dhead h2 { margin: 0; font-size: 20px; }
+  .dhead small { color: #d9c27a; font-size: 12px; }
+  .dhead .x { margin-left: auto; font-size: 22px; line-height: 1; background: none; border: 0; color: #fff; cursor: pointer; }
+  .dbody { padding: 14px; display: grid; gap: 12px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+  .tile { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+  .tile span { display: block; font-size: 11.5px; color: var(--muted); }
+  .tile b { font-size: 17px; }
+  .attn { background: var(--o-bg); border: 1px solid #f0cfa3; border-radius: 12px; padding: 10px 14px; font-size: 14px; }
+  .attn.ok { background: var(--g-bg); border-color: #bfe0c9; }
+  .attn h3 { margin: 0 0 4px; font-size: 14px; }
+  .attn ul { margin: 0; padding-left: 18px; }
+  .sec h3 { font-size: 15px; margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
+  .sec h3 .rg { margin-left: auto; display: flex; gap: 4px; }
+  .rg button { font: inherit; font-size: 11.5px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); background: #fff; cursor: pointer; color: var(--ink-2); }
+  .rg button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .ftab { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .ftab th { text-align: right; font-weight: 600; color: var(--muted); font-size: 12px; padding: 6px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .ftab td { text-align: right; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; white-space: nowrap; }
+  .ftab th:first-child, .ftab td:first-child { text-align: left; white-space: normal; }
+  .ftab td small { display: block; color: var(--muted); font-size: 11px; }
+  .wbar { height: 4px; background: var(--gold-bg); border-radius: 2px; margin-top: 4px; }
+  .wbar i { display: block; height: 100%; background: var(--gold); border-radius: 2px; }
+  .loan { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+  .note { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+  .divbars { display: flex; align-items: flex-end; gap: 4px; height: 90px; }
+  .divbars div { flex: 1; background: var(--gold); border-radius: 3px 3px 0 0; position: relative; min-height: 2px; }
+  .divbars div span { position: absolute; bottom: -18px; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--muted); white-space: nowrap; }
+  .empty { text-align: center; color: var(--muted); padding: 40px 0; }
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <h1>保單戰情室<small>自用</small></h1>
+  <span class="sp"></span>
+  <span class="asof" id="asof"></span>
+  <button class="tbtn on" id="btnMask" type="button" title="在外面看時隱藏客戶姓名">隱藏姓名</button>
+  <button class="tbtn" id="btnReload" type="button">重新整理</button>
+  <button class="tbtn" id="btnLogout" type="button">登出此裝置</button>
+</div></header>
+
+<main class="wrap">
+  <section class="card login" id="login" hidden>
+    <h2 style="margin:0">保單戰情室</h2>
+    <p style="color:var(--muted);font-size:13px;margin:6px 0 0">第一次在這台裝置使用請輸入密碼，之後 180 天免輸入</p>
+    <input id="pw" type="password" placeholder="密碼" autocomplete="current-password" />
+    <div class="err" id="err"></div>
+    <button class="btn" id="btnLogin" type="button">進入</button>
+  </section>
+
+  <section id="app" hidden>
+    <div class="kpis" id="kpis"></div>
+    <div class="bar">
+      <select id="fClient"><option value="">全部客戶</option></select>
+      <select id="fSort">
+        <option value="sev">依需要處理排序</option>
+        <option value="value">依市值</option>
+        <option value="ret">依本金報酬（低→高）</option>
+        <option value="chg30">依 30 日變化（低→高）</option>
+      </select>
+      <input id="fQ" type="search" placeholder="搜尋保單或基金" />
+      <span class="cnt" id="cnt"></span>
+    </div>
+    <div class="plist" id="plist"></div>
+  </section>
+  <div class="empty" id="loading">讀取中…</div>
+</main>
+
+<div id="detail"><div class="dbox" id="dbox"></div></div>
+
+<script>
+// 部署 PolicyWarroomAPI 後，把網頁應用程式網址貼在這裡
+const API = 'PASTE_POLICY_WARROOM_API_URL';
+const TK = 'momo_pw_token';
+let DATA = null, POL = [], MASK = true;
+const $ = s => document.querySelector(s);
+const fmt = (n, d = 0) => n == null || !isFinite(n) ? '—' : n.toLocaleString('zh-TW', { minimumFractionDigits: d, maximumFractionDigits: d });
+const wan = n => n == null ? '—' : (n / 10000).toLocaleString('zh-TW', { maximumFractionDigits: 1 }) + ' 萬';
+const pct = (x, d = 1) => x == null || !isFinite(x) ? '—' : (x >= 0 ? '+' : '') + (x * 100).toFixed(d) + '%';
+const cls = x => x == null ? '' : x >= 0 ? 'up' : 'dn';
+const isCash = f => /貨幣帳戶|貨幣型/.test(f);
+try { MASK = localStorage.getItem('momo_pw_mask') !== '0'; } catch (e) {}
+
+// ── 連線 ──
+async function api(body) {
+  const r = await fetch(API, { method: 'POST', body: JSON.stringify(body) });
+  return r.json();
+}
+function getTk() { try { return localStorage.getItem(TK) || ''; } catch (e) { return ''; } }
+function setTk(t) { try { t ? localStorage.setItem(TK, t) : localStorage.removeItem(TK); } catch (e) {} }
+
+async function boot() {
+  if (/PASTE_/.test(API)) { $('#loading').textContent = '尚未設定 API 網址（部署 PolicyWarroomAPI 後填入）'; return; }
+  const t = getTk();
+  if (!t) return showLogin();
+  $('#loading').hidden = false;
+  try {
+    const j = await api({ op: 'data', token: t });
+    if (!j.ok) { if (j.auth === false) { setTk(''); return showLogin(); } throw new Error(j.error); }
+    DATA = j; build(); render();
+    $('#login').hidden = true; $('#app').hidden = false; $('#loading').hidden = true;
+  } catch (e) { $('#loading').textContent = '讀取失敗：' + e.message; }
+}
+function showLogin() { $('#loading').hidden = true; $('#app').hidden = true; $('#login').hidden = false; $('#pw').focus(); }
+async function login() {
+  const pw = $('#pw').value.trim(); if (!pw) return;
+  $('#btnLogin').disabled = true; $('#err').textContent = '';
+  try {
+    const j = await api({ op: 'login', password: pw });
+    if (!j.ok) throw new Error(j.error || '登入失敗');
+    setTk(j.token); $('#pw').value = ''; await boot();
+  } catch (e) { $('#err').textContent = e.message; }
+  $('#btnLogin').disabled = false;
+}
+
+// ── 整理資料 ──
+function mask(client, s) {
+  if (!MASK || !client || client === 'MOMO') return s;
+  const m = client[0] + '○'.repeat(Math.max(1, client.length - 1));
+  return s.split(client).join(m);
+}
+function histChange(h, days) {
+  if (!h || h.length < 2) return null;
+  const last = h[h.length - 1], t = new Date(last[0]).getTime() - days * 864e5;
+  let base = null;
+  for (let i = h.length - 1; i >= 0; i--) { if (new Date(h[i][0]).getTime() <= t) { base = h[i][1]; break; } }
+  return base ? last[1] / base - 1 : null;
+}
+function build() {
+  const map = new Map();
+  DATA.holdings.forEach(x => {
+    const k = x.policy;
+    if (!map.has(k)) map.set(k, { client: x.client, policy: x.policy, funds: [], value: 0, cost: 0, date: '' });
+    const p = map.get(k);
+    p.funds.push(x); p.value += x.value || 0; p.cost += x.cost || 0;
+    if (x.date > p.date) p.date = x.date;
+  });
+  POL = [...map.values()].map(p => {
+    p.ret = p.cost ? p.value / p.cost - 1 : null;
+    const dv = DATA.dividends[p.policy];
+    p.divTotal = dv ? dv.total : 0;
+    p.divShow = !!(dv && (dv.show || dv.total > 0));
+    p.totRet = p.divShow && p.cost ? (p.value + p.divTotal - p.cost) / p.cost : null;
+    p.hist = DATA.history[p.policy] || [];
+    p.chg7 = histChange(p.hist, 7); p.chg30 = histChange(p.hist, 30);
+    const yr = p.hist.filter(h => new Date(h[0]).getTime() >= Date.now() - 365 * 864e5);
+    const peak = yr.reduce((m, h) => Math.max(m, h[1]), 0);
+    p.dd = peak && yr.length ? yr[yr.length - 1][1] / peak - 1 : null;
+    p.loan = DATA.loans[p.policy] || null;
+    if (p.loan && p.loan.loan && p.loan.value) {
+      const L = p.loan.loan, V = p.loan.value, r = (p.loan.rate || 4) / 100 / 12;
+      p.loan.ratio = L / V;
+      p.loan.cushion = 1 - L / (0.9 * V);                       // 距 90% 水位的抗跌
+      const m = target => (L >= target ? 0 : Math.log(target / L) / Math.log(1 + r));
+      p.loan.m90 = m(0.9 * V);                                   // 水位實際碰到 90%
+      p.loan.m15 = m(0.765 * V);                                 // 抗跌低於 15%（L > 0.9V×0.85）
+    }
+    // 警示
+    const a = [];
+    const cash = p.funds.filter(f => isCash(f.fund)).reduce((s, f) => s + (f.value || 0), 0);
+    p.funds.filter(f => !isCash(f.fund)).forEach(f => {
+      if (f.ret != null && f.ret <= -25) a.push([3, `${short(f.fund)} 低於成本 ${Math.abs(f.ret).toFixed(1)}%`]);
+      else if (f.ret != null && f.ret <= -15) a.push([2, `${short(f.fund)} 低於成本 ${Math.abs(f.ret).toFixed(1)}%`]);
+      if (f.weight >= 70 && p.funds.length > 1) a.push([1, `${short(f.fund)} 占 ${f.weight}%，集中度高`]);
+    });
+    if (p.chg30 != null && p.chg30 <= -0.12) a.push([3, `近 30 天市值 ${pct(p.chg30)}`]);
+    else if (p.chg30 != null && p.chg30 <= -0.08) a.push([2, `近 30 天市值 ${pct(p.chg30)}`]);
+    if (p.dd != null && p.dd <= -0.15) a.push([2, `距近一年高點 ${pct(p.dd)}`]);
+    if (p.loan && p.loan.ratio != null) {
+      if (p.loan.ratio >= 0.85) a.push([3, `借款水位 ${(p.loan.ratio * 100).toFixed(1)}%，接近 90%`]);
+      if (p.loan.cushion < 0.15) a.push([p.loan.cushion < 0.10 ? 3 : 2, `抗跌只剩 ${(p.loan.cushion * 100).toFixed(1)}%（目標 15%）`]);
+    }
+    const age = p.date ? (Date.now() - new Date(p.date).getTime()) / 864e5 : 99;
+    if (age > 5) a.push([1, `資料停在 ${p.date || '—'}`]);
+    a.sort((x, y) => y[0] - x[0]);
+    p.alerts = a; p.sev = a.length ? a[0][0] : 0; p.cash = cash;
+    return p;
+  });
+  const clients = [...new Set(POL.map(p => p.client))].sort((x, y) => (x === 'MOMO' ? -1 : y === 'MOMO' ? 1 : x.localeCompare(y, 'zh-Hant')));
+  const sel = $('#fClient'), cur = sel.value;
+  sel.innerHTML = '<option value="">全部客戶</option>' + clients.map(c => `<option value="${c}">${mask(c, c)}</option>`).join('');
+  sel.value = cur;
+  $('#asof').textContent = '更新 ' + DATA.asOf;
+}
+const short = f => f.replace(/基金|\(.*?\)|（.*?）|- *\(配現金\)/g, '').replace(/\s+/g, ' ').trim().slice(0, 16);
+
+// ── 列表 ──
+function render() {
+  const c = $('#fClient').value, q = $('#fQ').value.trim(), s = $('#fSort').value;
+  let rows = POL.filter(p => (!c || p.client === c) && (!q || p.policy.includes(q) || p.client.includes(q) || p.funds.some(f => f.fund.includes(q))));
+  const key = { sev: p => -(p.sev * 1e12 + p.value), value: p => -p.value, ret: p => p.ret ?? 9, chg30: p => p.chg30 ?? 9 }[s];
+  rows.sort((a, b) => key(a) - key(b));
+  const V = rows.reduce((t, p) => t + p.value, 0), Cc = rows.reduce((t, p) => t + p.cost, 0);
+  const need = rows.filter(p => p.sev >= 2).length;
+  $('#kpis').innerHTML = `
+    <div class="kpi"><span>總市值</span><b>${wan(V)}</b></div>
+    <div class="kpi"><span>總成本</span><b>${wan(Cc)}</b></div>
+    <div class="kpi"><span>本金報酬</span><b class="${cls(V / Cc - 1)}">${pct(Cc ? V / Cc - 1 : null)}</b></div>
+    <div class="kpi"><span>需要處理</span><b style="color:${need ? 'var(--r)' : 'var(--g)'}">${need} 張</b></div>`;
+  $('#cnt').textContent = rows.length + ' 張保單';
+  $('#plist').innerHTML = rows.map(p => `
+    <div class="prow" data-k="${encodeURIComponent(p.policy)}">
+      <div class="sev sev-${p.sev}"></div>
+      <div class="pname"><b>${mask(p.client, p.policy)}</b><small>${mask(p.client, p.client)}・${p.funds.length} 檔・${p.date}</small></div>
+      <div class="pv"><span>市值</span><b>${wan(p.value)}</b></div>
+      <div class="pv"><span>本金報酬</span><b class="${cls(p.ret)}">${pct(p.ret)}</b></div>
+      <div class="pv hide-m"><span>${p.totRet != null ? '含息報酬' : '30 日變化'}</span><b class="${cls(p.totRet ?? p.chg30)}">${pct(p.totRet ?? p.chg30)}</b></div>
+      <div class="pv hide-m"><span>${p.loan && p.loan.ratio != null ? '借款水位' : '7 日變化'}</span>${p.loan && p.loan.ratio != null ? `<b style="color:${p.loan.ratio >= 0.85 ? 'var(--r)' : 'inherit'}">${(p.loan.ratio * 100).toFixed(1)}%</b>` : `<b class="${cls(p.chg7)}">${pct(p.chg7)}</b>`}</div>
+      ${p.alerts.length ? `<div class="ptags">${p.alerts.slice(0, 3).map(x => `<span class="tag t${x[0]}">${mask(p.client, x[1])}</span>`).join('')}</div>` : ''}
+    </div>`).join('') || '<div class="empty">沒有符合的保單</div>';
+}
+
+// ── 詳細頁 ──
+let RANGE = 180, CUR = null;
+function chartSvg(p) {
+  const h = p.hist.filter(x => new Date(x[0]).getTime() >= Date.now() - RANGE * 864e5);
+  if (h.length < 2) return '<p class="note">這張保單還沒有足夠的每日紀錄</p>';
+  const W = 700, H = 180, L = 6, R = 6, T = 10, B = 22;
+  const vals = h.map(x => x[1]).concat(p.cost ? [p.cost] : []);
+  let lo = Math.min(...vals), hi = Math.max(...vals); const pad = (hi - lo) * 0.08 || hi * 0.02; lo -= pad; hi += pad;
+  const X = i => L + i * (W - L - R) / (h.length - 1), Y = v => T + (hi - v) * (H - T - B) / (hi - lo);
+  const pts = h.map((x, i) => X(i).toFixed(1) + ',' + Y(x[1]).toFixed(1)).join(' ');
+  const up = h[h.length - 1][1] >= h[0][1];
+  const costY = p.cost ? Y(p.cost) : null;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="保單市值走勢">
+    ${costY != null ? `<line x1="${L}" x2="${W - R}" y1="${costY}" y2="${costY}" stroke="#a88a3d" stroke-dasharray="4 4"/><text x="${W - R}" y="${costY - 4}" font-size="11" fill="#8a6d24" text-anchor="end">目前持有成本 ${wan(p.cost)}</text>` : ''}
+    <polyline fill="none" stroke="${up ? '#d23b2c' : '#1f8a4c'}" stroke-width="2" points="${pts}"/>
+    <text x="${L}" y="${H - 6}" font-size="11" fill="#7a8296">${h[0][0]}</text>
+    <text x="${W - R}" y="${H - 6}" font-size="11" fill="#7a8296" text-anchor="end">${h[h.length - 1][0]}・${wan(h[h.length - 1][1])}</text>
+  </svg>`;
+}
+function openDetail(k) {
+  const p = POL.find(x => x.policy === k); if (!p) return; CUR = p;
+  const dv = DATA.dividends[p.policy];
+  const months = dv ? dv.monthly.slice(-12) : [];
+  const mx = Math.max(1, ...months.map(m => m[1]));
+  const loan = p.loan && p.loan.ratio != null ? p.loan : null;
+  const mtxt = m => m <= 0 ? '已低於' : m > 120 ? '超過 10 年' : `約 ${Math.round(m)} 個月`;
+  $('#dbox').innerHTML = `
+    <div class="dhead"><div><small>${mask(p.client, p.client)}</small><h2>${mask(p.client, p.policy)}</h2><small style="color:#9aa5ba">資料日期 ${p.date}</small></div><button class="x" type="button" onclick="closeDetail()" aria-label="關閉">×</button></div>
+    <div class="dbody">
+      <div class="tiles">
+        <div class="tile"><span>市值</span><b>${wan(p.value)}</b></div>
+        <div class="tile"><span>持有成本</span><b>${wan(p.cost)}</b></div>
+        <div class="tile"><span>本金報酬</span><b class="${cls(p.ret)}">${pct(p.ret)}</b></div>
+        ${p.divShow ? `<div class="tile"><span>累積已領配息</span><b>${wan(p.divTotal)}</b></div><div class="tile"><span>含息報酬</span><b class="${cls(p.totRet)}">${pct(p.totRet)}</b></div>` : ''}
+        <div class="tile"><span>近 30 日</span><b class="${cls(p.chg30)}">${pct(p.chg30)}</b></div>
+        <div class="tile"><span>距一年高點</span><b class="${cls(p.dd)}">${pct(p.dd)}</b></div>
+      </div>
+      <div class="attn ${p.alerts.length ? '' : 'ok'}"><h3>${p.alerts.length ? '這張保單要注意' : '目前沒有需要處理的事項'}</h3>
+        ${p.alerts.length ? '<ul>' + p.alerts.map(x => `<li>${mask(p.client, x[1])}</li>`).join('') + '</ul>' : ''}</div>
+      ${loan ? `<div class="card sec"><h3>借款狀況</h3>
+        <div class="loan">
+          <div class="tile"><span>借款合計</span><b>${wan(loan.loan)}</b></div>
+          <div class="tile"><span>維持率（借款÷保單價值）</span><b style="color:${loan.ratio >= 0.85 ? 'var(--r)' : loan.ratio >= 0.75 ? 'var(--o)' : 'var(--ink)'}">${(loan.ratio * 100).toFixed(1)}%</b></div>
+          <div class="tile"><span>抗跌（跌多少碰到 90%）</span><b style="color:${loan.cushion < 0.15 ? 'var(--r)' : 'var(--g)'}">${(loan.cushion * 100).toFixed(1)}%</b></div>
+          <div class="tile"><span>水位碰到 90%</span><b>${mtxt(loan.m90)}</b></div>
+          <div class="tile"><span>抗跌低於 15%</span><b>${mtxt(loan.m15)}</b></div>
+          <div class="tile"><span>年利率</span><b>${loan.rate ?? '—'}%</b></div>
+        </div>
+        <p class="note">兩個時間點都假設淨值不變、利息不另外繳、只靠借款利息累積推算，實際還要看配息與市場。${loan.advice ? '再平衡紀錄建議：' + loan.advice : ''}</p></div>` : ''}
+      <div class="card sec"><h3>市值走勢<span class="rg">${[[30, '1月'], [90, '3月'], [180, '6月'], [400, '全部']].map(([d, t]) => `<button type="button" class="${d === RANGE ? 'on' : ''}" onclick="setRange(${d})">${t}</button>`).join('')}</span></h3>
+        <div id="chart">${chartSvg(p)}</div></div>
+      <div class="card sec"><h3>各基金明細</h3>
+        <table class="ftab"><thead><tr><th>基金</th><th>市值</th><th>報酬率</th><th>平均成本</th></tr></thead><tbody>
+        ${p.funds.slice().sort((a, b) => (b.value || 0) - (a.value || 0)).map(f => `<tr>
+          <td>${f.fund}<small>占 ${f.weight ?? '—'}%・${f.date}</small><div class="wbar"><i style="width:${Math.min(100, f.weight || 0)}%"></i></div></td>
+          <td>${fmt(f.value)}<small>成本 ${fmt(f.cost)}</small></td>
+          <td class="${isCash(f.fund) ? '' : cls(f.ret)}">${isCash(f.fund) ? '—' : (f.ret >= 0 ? '+' : '') + (f.ret ?? 0).toFixed(2) + '%'}</td>
+          <td>${isCash(f.fund) ? '—' : fmt(f.price, 2)}<small>${isCash(f.fund) ? '' : f.units ? fmt(f.units, 2) + ' 單位' : ''}</small></td></tr>`).join('')}
+        </tbody></table></div>
+      ${months.length ? `<div class="card sec"><h3>每月配息</h3>
+        <div class="divbars" style="margin-bottom:22px">${months.map(m => `<div style="height:${(m[1] / mx * 100).toFixed(0)}%" title="${m[0]}：NT$${fmt(m[1])}"><span>${m[0].slice(5)}</span></div>`).join('')}</div>
+        <p class="note">近 ${months.length} 個月合計 NT$${fmt(months.reduce((s, m) => s + m[1], 0))}，平均每月 NT$${fmt(months.reduce((s, m) => s + m[1], 0) / months.length)}</p></div>` : ''}
+    </div>`;
+  $('#detail').classList.add('show');
+}
+function setRange(d) { RANGE = d; if (CUR) openDetail(CUR.policy); }
+function closeDetail() { $('#detail').classList.remove('show'); }
+
+// ── 事件 ──
+$('#btnLogin').onclick = login;
+$('#pw').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+['#fClient', '#fSort'].forEach(s => $(s).addEventListener('change', render));
+$('#fQ').addEventListener('input', render);
+$('#plist').addEventListener('click', e => { const r = e.target.closest('.prow'); if (r) openDetail(decodeURIComponent(r.dataset.k)); });
+$('#detail').addEventListener('click', e => { if (e.target.id === 'detail') closeDetail(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDetail(); });
+$('#btnMask').classList.toggle('on', MASK);
+$('#btnMask').onclick = () => { MASK = !MASK; try { localStorage.setItem('momo_pw_mask', MASK ? '1' : '0'); } catch (e) {} $('#btnMask').classList.toggle('on', MASK); if (DATA) { build(); render(); if ($('#detail').classList.contains('show') && CUR) openDetail(CUR.policy); } };
+$('#btnReload').onclick = () => boot();
+$('#btnLogout').onclick = async () => { const t = getTk(); setTk(''); try { await api({ op: 'logout', token: t }); } catch (e) {} showLogin(); };
+boot();
+</script>
+</body>
+</html>
