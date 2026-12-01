@@ -149,7 +149,7 @@ function pageBlock(d) {
       <section class="mri-now" aria-labelledby="now-t">
         <h2 id="now-t" class="sr">今天的 MRI</h2>
         <div class="now-g"><div class="now-net">${network(d, { w: 320, id: 'mri-p' })}${scale(d.value)}</div>
-          <div class="now-v"><strong>${d.value.toFixed(1)}</strong><span class="mri-band b-${b.key}">${b.icon} ${b.name}</span><p>${esc(b.note)}</p><p class="asof">資料日期 <time datetime="${d.as_of}">${d.as_of}</time>｜方法版本 v${esc(d.method_version)}</p></div>
+          <div class="now-v"><strong>${d.value.toFixed(1)}</strong><span class="mri-band b-${b.key}">${b.icon} ${b.name}</span><p>${esc(b.note)}</p><p class="asof">資料日期 <time datetime="${d.as_of}">${d.as_of}</time></p></div>
         </div>
         <div class="now-k">
           <div><span>前一日</span><b>${prev ? prev[1].toFixed(1) : '—'}</b></div>
