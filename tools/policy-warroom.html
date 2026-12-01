@@ -57,8 +57,9 @@
   .tag { font-size: 11.5px; padding: 1px 8px; border-radius: 999px; }
   .t3 { background: var(--r-bg); color: var(--r); } .t2 { background: var(--o-bg); color: var(--o); } .t1 { background: var(--y-bg); color: var(--y); }
   @media (max-width: 640px) {
-    .prow { grid-template-columns: 6px minmax(0, 1fr) minmax(0, 1fr); }
-    .prow .pv.hide-m { display: none; }
+    .prow { grid-template-columns: 6px minmax(0, 1fr) minmax(0, 1fr); row-gap: 6px; }
+    .prow .sev { grid-row: 1 / span 4; }
+    .prow .pname { grid-column: 2 / -1; }
   }
 
   /* 詳細頁 */
@@ -94,6 +95,7 @@
   .divbars { display: flex; align-items: flex-end; gap: 4px; height: 90px; }
   .divbars div { flex: 1; background: var(--gold); border-radius: 3px 3px 0 0; position: relative; min-height: 2px; }
   .divbars div span { position: absolute; bottom: -18px; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--muted); white-space: nowrap; }
+  @media (max-width: 640px) { .ftab th:nth-child(4), .ftab td:nth-child(4) { display: none; } .ftab td:first-child { min-width: 46vw; } }
   .empty { text-align: center; color: var(--muted); padding: 40px 0; }
 </style>
 </head>
@@ -283,7 +285,7 @@ let RANGE = 180, CUR = null;
 function chartSvg(p) {
   const h = p.hist.filter(x => new Date(x[0]).getTime() >= Date.now() - RANGE * 864e5);
   if (h.length < 2) return '<p class="note">這張保單還沒有足夠的每日紀錄</p>';
-  const W = 700, H = 180, L = 6, R = 6, T = 10, B = 22;
+  const W = Math.max(320, Math.min(700, innerWidth - 70)), H = W < 500 ? 170 : 180, L = 6, R = 6, T = 14, B = 22;
   const vals = h.map(x => x[1]).concat(p.cost ? [p.cost] : []);
   let lo = Math.min(...vals), hi = Math.max(...vals); const pad = (hi - lo) * 0.08 || hi * 0.02; lo -= pad; hi += pad;
   const X = i => L + i * (W - L - R) / (h.length - 1), Y = v => T + (hi - v) * (H - T - B) / (hi - lo);
