@@ -90,6 +90,18 @@
   .ftab td small { display: block; color: var(--muted); font-size: 11px; }
   .wbar { height: 4px; background: var(--gold-bg); border-radius: 2px; margin-top: 4px; }
   .wbar i { display: block; height: 100%; background: var(--gold); border-radius: 2px; }
+  #loanModal { position: fixed; inset: 0; background: rgba(12,21,42,.55); display: none; z-index: 60; overflow-y: auto; padding: 3vh 10px; }
+  #loanModal.show { display: block; }
+  .lbox { max-width: 560px; }
+  .lf { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .lf label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--ink-2); }
+  .lf label.full { grid-column: 1 / -1; }
+  .lf input, .lf select { font: inherit; font-size: 15px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); width: 100%; }
+  .lbtns { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  .btn.ghost { background: #fff; color: var(--r); border: 1px solid #f0c4c4; }
+  .lrow { display: grid; grid-template-columns: minmax(0, 1.3fr) 1fr 1fr auto; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .lrow small { display: block; color: var(--muted); font-size: 11.5px; }
+  .lrow button { font: inherit; font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
   .tile small.note { display: block; margin: 2px 0 0; }
   .ltab { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
   .ltab th { text-align: right; color: var(--muted); font-weight: 600; font-size: 12px; padding: 6px 4px; border-bottom: 1px solid var(--line); white-space: nowrap; }
@@ -137,6 +149,7 @@
   <span class="sp"></span>
   <span class="asof" id="asof"></span>
   <button class="tbtn on" id="btnMask" type="button" title="在外面看時隱藏客戶姓名">隱藏姓名</button>
+  <button class="tbtn" id="btnLoanIn" type="button">借款輸入</button>
   <button class="tbtn" id="btnReload" type="button">重新整理</button>
   <button class="tbtn" id="btnLogout" type="button">登出此裝置</button>
 </div></header>
@@ -171,6 +184,26 @@
 </main>
 
 <div id="detail"><div class="dbox" id="dbox"></div></div>
+
+<div id="loanModal"><div class="dbox lbox">
+  <div class="dhead"><div><small>客戶借款監控</small><h2>借款輸入</h2></div><button class="x" type="button" id="lmClose" aria-label="關閉">×</button></div>
+  <div class="dbody">
+    <div class="card">
+      <div class="lf">
+        <label class="full">保單<select id="lmPolicy"></select></label>
+        <label>借款本金<input id="lmP" type="number" inputmode="decimal" min="0" step="1" placeholder="801781"></label>
+        <label>已累積利息<input id="lmI" type="number" inputmode="decimal" min="0" step="1" placeholder="62605"></label>
+        <label>年利率 %<input id="lmR" type="number" inputmode="decimal" min="0" step="0.01" placeholder="4.3"></label>
+        <label>利息算到哪一天<input id="lmD" type="date"></label>
+        <label class="full">備註<input id="lmN" type="text" placeholder="選填，例如：12/1 保險公司對帳單"></label>
+      </div>
+      <p class="note" id="lmPrev"></p>
+      <div class="lbtns"><button class="btn" id="lmSave" type="button">儲存</button><button class="btn ghost" id="lmDel" type="button" hidden>停止監控</button><span class="err" id="lmErr"></span></div>
+      <p class="note">填保險公司對帳單上的借款本金與未繳利息，日期填對帳單的日期；之後每天自動加上 本金 × 年利率 ÷ 365。還款或對帳單更新時再改一次即可，每次修改都會記在「客戶借款紀錄」分頁。</p>
+    </div>
+    <div class="card"><h3 style="margin:0 0 8px;font-size:15px">目前監控中</h3><div id="lmList"></div></div>
+  </div>
+</div></div>
 
 <script>
 // 部署 PolicyWarroomAPI 後，把網頁應用程式網址貼在這裡
@@ -433,7 +466,7 @@ function openDetail(k) {
         <div class="tile"><span>距一年高點</span><b class="${cls(p.dd)}">${pct(p.dd)}</b></div>
       </div>
       ${analysisHtml(p)}
-      ${loan ? loanHtml(p, loan) : ''}
+      ${loan ? loanHtml(p, loan) : (DATA.loans[p.policy] ? '' : `<button class="btn ghost" style="color:var(--ink);border-color:var(--line)" type="button" onclick="openLoan('${encodeURIComponent(p.policy)}')">＋ 這張保單有借款，加入監控</button>`)}
       <div class="card sec"><h3>市值走勢<span class="rg">${[[30, '1月'], [90, '3月'], [180, '6月'], [400, '全部']].map(([d, t]) => `<button type="button" class="${d === RANGE ? 'on' : ''}" onclick="setRange(${d})">${t}</button>`).join('')}</span></h3>
         <div id="chart">${chartSvg(p)}</div></div>
       <div class="card sec"><h3>各基金明細</h3>
@@ -455,7 +488,7 @@ function loanHtml(p, l) {
   const c = (x, bad, warn) => x >= bad ? 'var(--r)' : x >= warn ? 'var(--o)' : 'var(--ink)';
   const cc = x => x < 0.10 ? 'var(--r)' : x < 0.15 ? 'var(--o)' : 'var(--g)';
   const f1 = x => (x * 100).toFixed(1) + '%';
-  return `<div class="card sec"><h3>借款監控<span class="note" style="margin:0 0 0 auto;font-weight:400">${l.source === 'client' ? '客戶借款監控分頁' : '雙贏再平衡紀錄'}</span></h3>
+  return `<div class="card sec"><h3>借款監控<span class="note" style="margin:0 0 0 auto;font-weight:400">${l.source === 'client' ? `<button class="tbtn" style="color:var(--ink);border-color:var(--line)" type="button" onclick="openLoan('${encodeURIComponent(p.policy)}')">修改借款</button>` : '雙贏再平衡紀錄'}</span></h3>
     <div class="loan">
       <div class="tile"><span>借款合計（含利息，算到今天）</span><b>NT$${fmt(l.L)}</b><small class="note">${l.source === 'client' ? `本金 ${fmt(l.principal)}＋利息 ${fmt((l.interest || 0) + l.accrued)}` : ''}</small></div>
       <div class="tile"><span>維持率（借款 ÷ 保單價值）</span><b style="color:${c(l.ratio, 0.85, 0.75)}">${f1(l.ratio)}</b><small class="note">保單價值 ${wan(l.V)}</small></div>
@@ -521,7 +554,68 @@ function renderFunds(rows) {
 function setRange(d) { RANGE = d; if (CUR) openDetail(CUR.policy); }
 function closeDetail() { $('#detail').classList.remove('show'); }
 
+// ── 借款輸入 ──
+function loanPolicies() { return POL.filter(p => !(DATA.loans[p.policy] && DATA.loans[p.policy].source === 'momo')).sort((a, b) => a.client.localeCompare(b.client, 'zh-Hant') || a.policy.localeCompare(b.policy, 'zh-Hant')); }
+function openLoan(enc) {
+  const ps = loanPolicies();
+  const sel = $('#lmPolicy');
+  sel.innerHTML = '<option value="">選擇保單</option>' + ps.map(p => `<option value="${encodeURIComponent(p.policy)}">${mask(p.client, p.policy)}${DATA.loans[p.policy] ? '（監控中）' : ''}</option>`).join('');
+  sel.value = enc || '';
+  fillLoan(); renderLoanList();
+  $('#loanModal').classList.add('show');
+}
+function fillLoan() {
+  const k = decodeURIComponent($('#lmPolicy').value || ''), l = DATA.loans[k];
+  $('#lmP').value = l ? l.principal : ''; $('#lmI').value = l ? (l.interest || 0) : '';
+  $('#lmR').value = l ? l.rate : ''; $('#lmN').value = l ? (l.note || '') : '';
+  $('#lmD').value = new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10);
+  $('#lmDel').hidden = !l; $('#lmErr').textContent = ''; $('#lmErr').style.color = ''; preview();
+}
+function preview() {
+  const k = decodeURIComponent($('#lmPolicy').value || ''), p = POL.find(x => x.policy === k);
+  const P = +$('#lmP').value, I = +$('#lmI').value || 0, R = +$('#lmR').value;
+  if (!p || !(P > 0) || !(R > 0)) { $('#lmPrev').textContent = ''; return; }
+  const cash = p.funds.filter(f => isCash(f.fund)).reduce((s, f) => s + (f.value || 0), 0);
+  const l = loanCalc({ source: 'client', principal: P, interest: I, rate: R, baseDate: $('#lmD').value }, p, cash);
+  $('#lmPrev').innerHTML = l ? `預覽：借款合計 NT$${fmt(l.L)}・維持率 <b>${(l.ratio * 100).toFixed(1)}%</b>・抗跌 <b>${(l.cushion * 100).toFixed(1)}%</b>・抗損 <b>${(l.room * 100).toFixed(1)}%</b>・每日利息 NT$${fmt(l.daily)}` : '';
+}
+function renderLoanList() {
+  const rows = POL.filter(p => DATA.loans[p.policy] && DATA.loans[p.policy].source === 'client' && p.loan);
+  $('#lmList').innerHTML = rows.length ? rows.sort((a, b) => a.loan.room - b.loan.room).map(p => `<div class="lrow">
+      <div><b>${mask(p.client, p.policy)}</b><small>${p.loan.updated ? '更新 ' + p.loan.updated.slice(0, 10) : '基準日 ' + (p.loan.baseDate || '—')}</small></div>
+      <div>NT$${fmt(p.loan.L)}<small>${p.loan.rate}%・每日 ${fmt(p.loan.daily)}</small></div>
+      <div style="color:${p.loan.cushion < 0.15 ? 'var(--r)' : 'var(--g)'}">抗跌 ${(p.loan.cushion * 100).toFixed(1)}%<small>抗損 ${(p.loan.room * 100).toFixed(1)}%</small></div>
+      <button type="button" onclick="$('#lmPolicy').value='${encodeURIComponent(p.policy)}';fillLoan();$('#loanModal').scrollTop=0">修改</button></div>`).join('') : '<p class="note" style="margin:0">還沒有客戶保單在監控</p>';
+}
+async function saveLoan(remove) {
+  const k = decodeURIComponent($('#lmPolicy').value || '');
+  if (!k) { $('#lmErr').textContent = '請先選保單'; return; }
+  if (remove && !confirmRemove(k)) return;
+  $('#lmSave').disabled = $('#lmDel').disabled = true; $('#lmErr').style.color = ''; $('#lmErr').textContent = '儲存中…';
+  try {
+    const j = await api({ op: 'saveLoan', token: getTk(), policy: k, principal: +$('#lmP').value, interest: +$('#lmI').value || 0,
+      rate: +$('#lmR').value, baseDate: $('#lmD').value, note: $('#lmN').value, remove: !!remove });
+    if (!j.ok) throw new Error(j.error || '儲存失敗');
+    const d = await api({ op: 'data', token: getTk() });
+    if (d.ok) { DATA = d; build(); render(); }
+    const sel = $('#lmPolicy').value; openLoan(remove ? '' : sel);
+    $('#lmErr').textContent = remove ? '✓ 已停止監控' : '✓ 已儲存';
+    $('#lmErr').style.color = 'var(--g)';
+    if (CUR && $('#detail').classList.contains('show')) openDetail(CUR.policy);
+  } catch (e) { $('#lmErr').textContent = e.message; }
+  $('#lmSave').disabled = $('#lmDel').disabled = false;
+}
+let RM_PENDING = '';
+function confirmRemove(k) { if (RM_PENDING === k) { RM_PENDING = ''; return true; } RM_PENDING = k; $('#lmErr').textContent = '再按一次「停止監控」確認'; return false; }
+
 // ── 事件 ──
+$('#btnLoanIn').onclick = () => openLoan('');
+$('#lmClose').onclick = () => $('#loanModal').classList.remove('show');
+$('#loanModal').addEventListener('click', e => { if (e.target.id === 'loanModal') $('#loanModal').classList.remove('show'); });
+$('#lmPolicy').addEventListener('change', fillLoan);
+['#lmP', '#lmI', '#lmR', '#lmD'].forEach(id => $(id).addEventListener('input', preview));
+$('#lmSave').onclick = () => saveLoan(false);
+$('#lmDel').onclick = () => saveLoan(true);
 $('#btnLogin').onclick = login;
 $('#pw').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
 ['#fClient', '#fSort'].forEach(s => $(s).addEventListener('change', render));
@@ -536,7 +630,7 @@ document.querySelectorAll('.vtab button').forEach(b => b.onclick = () => {
   $('#fSort').hidden = VIEW === 'fund'; render();
 });
 $('#detail').addEventListener('click', e => { if (e.target.id === 'detail') closeDetail(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDetail(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#loanModal').classList.contains('show')) $('#loanModal').classList.remove('show'); else closeDetail(); } });
 $('#btnMask').classList.toggle('on', MASK);
 $('#btnMask').onclick = () => { MASK = !MASK; try { localStorage.setItem('momo_pw_mask', MASK ? '1' : '0'); } catch (e) {} $('#btnMask').classList.toggle('on', MASK); if (DATA) { build(); render(); if ($('#detail').classList.contains('show') && CUR) openDetail(CUR.policy); } };
 $('#btnReload').onclick = () => boot();
