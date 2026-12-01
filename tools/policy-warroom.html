@@ -113,6 +113,8 @@
   .divbars div { flex: 1; background: var(--gold); border-radius: 3px 3px 0 0; position: relative; min-height: 2px; }
   .divbars div span { position: absolute; bottom: -18px; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--muted); white-space: nowrap; }
   @media (max-width: 640px) { .ftab th:nth-child(4), .ftab td:nth-child(4) { display: none; } .ftab td:first-child { min-width: 46vw; } }
+  .cgrp { font-weight: 800; font-size: 14px; margin: 10px 2px -2px; display: flex; align-items: baseline; gap: 8px; color: var(--ink); }
+  .cgrp small { font-weight: 400; color: var(--muted); font-size: 12px; }
   .vtab { display: inline-flex; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 3px; margin: 0 0 10px; }
   .vtab button { font: inherit; font-size: 13.5px; border: 0; background: none; padding: 5px 16px; border-radius: 999px; cursor: pointer; color: var(--ink-2); }
   .vtab button.on { background: var(--ink); color: #fff; }
@@ -169,11 +171,13 @@
     <div class="bar">
       <select id="fClient"><option value="">全部客戶</option></select>
       <select id="fSort">
+        <option value="client">依客戶名稱</option>
         <option value="sev">依需要處理排序</option>
         <option value="value">依市值</option>
         <option value="ret">依本金報酬（低→高）</option>
         <option value="chg30">依 30 日變化（低→高）</option>
         <option value="loan">只看借款保單（抗損低→高）</option>
+        <option value="hi80">只看借款水位 ≥ 80%</option>
       </select>
       <input id="fQ" type="search" placeholder="搜尋保單或基金" />
       <span class="cnt" id="cnt"></span>
@@ -370,6 +374,11 @@ function spark(arr, w = 90, h = 24) {
 // 客戶保單（客戶借款監控分頁）：借款合計 = 本金 + 已累積利息 + 本金 × 年利率 ÷ 365 × 基準日到今天的天數
 // 自己的保單（雙贏再平衡紀錄）：用紀錄裡的借款合計，每日利息 = 本金 × 年利率 ÷ 365
 const DAY = 864e5;
+// 借款水位顏色：70% 起每 5% 一階，80% 以上紅字
+function lvColor(r) { return r == null ? 'inherit' : r >= 0.85 ? '#9b1c1c' : r >= 0.80 ? 'var(--r)' : r >= 0.75 ? 'var(--o)' : r >= 0.70 ? '#b8930a' : 'inherit'; }
+function lvStyle(r) { return `color:${lvColor(r)};${r >= 0.80 ? 'font-weight:800;' : ''}`; }
+const clientKey = c => c === 'MOMO' ? '' : c === '其他客戶' ? '\uffff' : c;
+function byClient(a, b) { return clientKey(a.client).localeCompare(clientKey(b.client), 'zh-Hant') || a.policy.localeCompare(b.policy, 'zh-Hant'); }
 function loanCalc(src, p, cash) {
   if (!src) return null;
   const rate = (src.rate || 0) / 100;
@@ -405,9 +414,12 @@ const short = f => f.replace(/基金|\(.*?\)|（.*?）|- *\(配現金\)/g, '').r
 // ── 列表 ──
 function render() {
   const c = $('#fClient').value, q = $('#fQ').value.trim(), s = $('#fSort').value;
-  let rows = POL.filter(p => s !== 'loan' || (p.loan && p.loan.ratio != null)).filter(p => (!c || p.client === c) && (!q || p.policy.includes(q) || p.client.includes(q) || p.funds.some(f => f.fund.includes(q))));
-  const key = { sev: p => -(p.sev * 1e12 + p.value), value: p => -p.value, ret: p => p.ret ?? 9, chg30: p => p.chg30 ?? 9, loan: p => p.loan.room }[s];
-  rows.sort((a, b) => key(a) - key(b));
+  let rows = POL.filter(p => (s !== 'loan' && s !== 'hi80') || (p.loan && p.loan.ratio != null && (s !== 'hi80' || p.loan.ratio >= 0.8))).filter(p => (!c || p.client === c) && (!q || p.policy.includes(q) || p.client.includes(q) || p.funds.some(f => f.fund.includes(q))));
+  if (s === 'client') rows.sort(byClient);
+  else {
+    const key = { sev: p => -(p.sev * 1e12 + p.value), value: p => -p.value, ret: p => p.ret ?? 9, chg30: p => p.chg30 ?? 9, loan: p => p.loan.room, hi80: p => -p.loan.ratio }[s];
+    rows.sort((a, b) => key(a) - key(b) || byClient(a, b));
+  }
   const V = rows.reduce((t, p) => t + p.value, 0), Cc = rows.reduce((t, p) => t + p.cost, 0);
   const need = rows.filter(p => p.sev >= 2).length;
   $('#kpis').innerHTML = `
@@ -417,16 +429,20 @@ function render() {
     <div class="kpi"><span>需要處理</span><b style="color:${need ? 'var(--r)' : 'var(--g)'}">${need} 張</b></div>`;
   if (VIEW === 'fund') return renderFunds(rows);
   $('#cnt').textContent = rows.length + ' 張保單';
-  $('#plist').innerHTML = rows.map(p => `
+  let lastC = null;
+  $('#plist').innerHTML = rows.map(p => {
+    const head = s === 'client' && p.client !== lastC ? (lastC = p.client, `<div class="cgrp">${mask(p.client, p.client)}<small>${rows.filter(x => x.client === p.client).length} 張・${wan(rows.filter(x => x.client === p.client).reduce((t, x) => t + x.value, 0))}</small></div>`) : '';
+    return head + `
     <div class="prow" data-k="${encodeURIComponent(p.policy)}">
       <div class="sev sev-${p.sev}"></div>
       <div class="pname"><b>${mask(p.client, p.policy)}</b><small>${mask(p.client, p.client)}・${p.funds.length} 檔・${p.date}</small></div>
       <div class="pv"><span>市值</span><b>${wan(p.value)}</b></div>
       <div class="pv"><span>本金報酬</span><b class="${cls(p.ret)}">${pct(p.ret)}</b></div>
       <div class="pv hide-m"><span>${p.totRet != null ? '含息報酬' : '30 日變化'}</span><b class="${cls(p.totRet ?? p.chg30)}">${pct(p.totRet ?? p.chg30)}</b></div>
-      <div class="pv hide-m"><span>${p.loan && p.loan.ratio != null ? '借款水位' : '7 日變化'}</span>${p.loan && p.loan.ratio != null ? `<b style="color:${p.loan.ratio >= 0.85 ? 'var(--r)' : 'inherit'}">${(p.loan.ratio * 100).toFixed(1)}%</b>` : `<b class="${cls(p.chg7)}">${pct(p.chg7)}</b>`}</div>
+      <div class="pv hide-m"><span>${p.loan && p.loan.ratio != null ? '借款水位' : '7 日變化'}</span>${p.loan && p.loan.ratio != null ? `<b style="${lvStyle(p.loan.ratio)}">${(p.loan.ratio * 100).toFixed(1)}%</b>` : `<b class="${cls(p.chg7)}">${pct(p.chg7)}</b>`}</div>
       ${p.alerts.length ? `<div class="ptags">${p.alerts.slice(0, 3).map(x => `<span class="tag t${x[0]}">${mask(p.client, x[1])}</span>`).join('')}</div>` : ''}
-    </div>`).join('') || '<div class="empty">沒有符合的保單</div>';
+    </div>`;
+  }).join('') || '<div class="empty">沒有符合的保單</div>';
 }
 
 // ── 詳細頁 ──
@@ -491,7 +507,7 @@ function loanHtml(p, l) {
   return `<div class="card sec"><h3>借款監控<span class="note" style="margin:0 0 0 auto;font-weight:400">${l.source === 'client' ? `<button class="tbtn" style="color:var(--ink);border-color:var(--line)" type="button" onclick="openLoan('${encodeURIComponent(p.policy)}')">修改借款</button>` : '雙贏再平衡紀錄'}</span></h3>
     <div class="loan">
       <div class="tile"><span>借款合計（含利息，算到今天）</span><b>NT$${fmt(l.L)}</b><small class="note">${l.source === 'client' ? `本金 ${fmt(l.principal)}＋利息 ${fmt((l.interest || 0) + l.accrued)}` : ''}</small></div>
-      <div class="tile"><span>維持率（借款 ÷ 保單價值）</span><b style="color:${c(l.ratio, 0.85, 0.75)}">${f1(l.ratio)}</b><small class="note">保單價值 ${wan(l.V)}</small></div>
+      <div class="tile"><span>維持率（借款 ÷ 保單價值）</span><b style="color:${lvColor(l.ratio)}">${f1(l.ratio)}</b><small class="note">保單價值 ${wan(l.V)}</small></div>
       <div class="tile"><span>抗跌（整張保單跌多少碰到 90%）</span><b style="color:${cc(l.cushion)}">${f1(l.cushion)}</b><small class="note">目標 15%</small></div>
       <div class="tile"><span>抗損（基金部位跌多少碰到 90%）</span><b style="color:${cc(l.room)}">${f1(l.room)}</b><small class="note">貨幣帳戶 ${wan(l.cash)} 不會跌，只算基金 ${wan(l.risky)}</small></div>
       <div class="tile"><span>每日利息</span><b>NT$${fmt(l.daily)}</b><small class="note">每月約 NT$${fmt(l.daily * 30.4)}・年利率 ${l.rate}%</small></div>
@@ -503,7 +519,7 @@ function loanHtml(p, l) {
       <div class="tile"><span>回到抗跌 15% 需還款</span><b style="color:${l.repay15 ? 'var(--r)' : 'var(--g)'}">${l.repay15 ? 'NT$' + fmt(l.repay15) : '不用'}</b><small class="note">${l.repay15 ? '用保單外的錢還，不動貨幣帳戶' : '目前已達標'}</small></div>
     </div>
     <div style="overflow-x:auto"><table class="ltab"><thead><tr><th>不繳利息</th><th>借款合計</th><th>維持率</th><th>抗跌</th><th>抗損</th></tr></thead><tbody>
-      ${l.proj.map(x => `<tr><td>${x.m ? x.m + ' 個月後' : '今天'}</td><td>${fmt(x.L)}</td><td style="color:${c(x.ratio, 0.85, 0.75)}">${f1(x.ratio)}</td><td style="color:${cc(x.cushion)}">${f1(x.cushion)}</td><td style="color:${cc(x.room)}">${f1(x.room)}</td></tr>`).join('')}
+      ${l.proj.map(x => `<tr><td>${x.m ? x.m + ' 個月後' : '今天'}</td><td>${fmt(x.L)}</td><td style="color:${lvColor(x.ratio)}">${f1(x.ratio)}</td><td style="color:${cc(x.cushion)}">${f1(x.cushion)}</td><td style="color:${cc(x.room)}">${f1(x.room)}</td></tr>`).join('')}
     </tbody></table></div>
     <p class="note">以日計息（單利，本金 × 年利率 ÷ 365），假設淨值不變、利息不繳。${l.source === 'client' && l.baseDate ? `利息基準日 ${l.baseDate}，到今天已多 ${l.days} 天、NT$${fmt(l.accrued)}。` : ''}保單週年日未繳利息若併入本金，實際會略高。${l.advice ? '再平衡紀錄建議：' + l.advice : ''}</p></div>`;
 }
@@ -583,7 +599,7 @@ function renderLoanList() {
   const rows = POL.filter(p => DATA.loans[p.policy] && DATA.loans[p.policy].source === 'client' && p.loan);
   $('#lmList').innerHTML = rows.length ? rows.sort((a, b) => a.loan.room - b.loan.room).map(p => `<div class="lrow">
       <div><b>${mask(p.client, p.policy)}</b><small>${p.loan.updated ? '更新 ' + p.loan.updated.slice(0, 10) : '基準日 ' + (p.loan.baseDate || '—')}</small></div>
-      <div>NT$${fmt(p.loan.L)}<small>${p.loan.rate}%・每日 ${fmt(p.loan.daily)}</small></div>
+      <div>NT$${fmt(p.loan.L)}<small><span style="${lvStyle(p.loan.ratio)}">水位 ${(p.loan.ratio * 100).toFixed(1)}%</span>・${p.loan.rate}%</small></div>
       <div style="color:${p.loan.cushion < 0.15 ? 'var(--r)' : 'var(--g)'}">抗跌 ${(p.loan.cushion * 100).toFixed(1)}%<small>抗損 ${(p.loan.room * 100).toFixed(1)}%</small></div>
       <button type="button" onclick="$('#lmPolicy').value='${encodeURIComponent(p.policy)}';fillLoan();$('#loanModal').scrollTop=0">修改</button></div>`).join('') : '<p class="note" style="margin:0">還沒有客戶保單在監控</p>';
 }
