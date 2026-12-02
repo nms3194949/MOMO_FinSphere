@@ -231,13 +231,13 @@ async function api(body) {
 function getTk() { try { return localStorage.getItem(TK) || ''; } catch (e) { return ''; } }
 function setTk(t) { try { t ? localStorage.setItem(TK, t) : localStorage.removeItem(TK); } catch (e) {} }
 
-async function boot() {
+async function boot(force) {
   if (/PASTE_/.test(API)) { $('#loading').textContent = '尚未設定 API 網址（部署 PolicyWarroomAPI 後填入）'; return; }
   const t = getTk();
   if (!t) return showLogin();
   $('#loading').hidden = false;
   try {
-    const j = await api({ op: 'data', token: t });
+    const j = await api({ op: 'data', token: t, force: !!force });
     if (!j.ok) { if (j.auth === false) { setTk(''); return showLogin(); } throw new Error(j.error); }
     DATA = j; build(); render();
     $('#login').hidden = true; $('#app').hidden = false; $('#loading').hidden = true;
@@ -336,7 +336,7 @@ function build() {
   const sel = $('#fClient'), cur = sel.value;
   sel.innerHTML = '<option value="">全部客戶</option>' + clients.map(c => `<option value="${c}">${mask(c, c)}</option>`).join('');
   sel.value = cur;
-  $('#asof').textContent = '更新 ' + DATA.asOf;
+  $('#asof').textContent = '更新 ' + DATA.asOf + (DATA.cached ? '' : '（剛算好）');
 }
 const TL = { up: '走勢向上', fade: '高檔轉弱', rebound: '止跌回升', down: '走勢向下' };
 const VM = { swap: ['🔴', '轉換候選'], take: ['🟠', '停利檢查'], wait: ['🟡', '等反彈'], watch: ['🟡', '觀察'], hold: ['🟢', '續抱'], na: ['⚪', '無淨值資料'] };
@@ -650,7 +650,7 @@ $('#detail').addEventListener('click', e => { if (e.target.id === 'detail') clos
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#loanModal').classList.contains('show')) $('#loanModal').classList.remove('show'); else closeDetail(); } });
 $('#btnMask').classList.toggle('on', MASK);
 $('#btnMask').onclick = () => { MASK = !MASK; try { localStorage.setItem('momo_pw_mask', MASK ? '1' : '0'); } catch (e) {} $('#btnMask').classList.toggle('on', MASK); if (DATA) { build(); render(); if ($('#detail').classList.contains('show') && CUR) openDetail(CUR.policy); } };
-$('#btnReload').onclick = () => boot();
+$('#btnReload').onclick = () => { $('#asof').textContent = '重新讀取中…'; boot(true); };
 $('#btnLogout').onclick = async () => { const t = getTk(); setTk(''); try { await api({ op: 'logout', token: t }); } catch (e) {} showLogin(); };
 boot();
 </script>
