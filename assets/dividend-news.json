@@ -1,0 +1,16 @@
+{
+ "success": true,
+ "month": "11月",
+ "items": [
+  {"date": "11/06", "amount": 3982},
+  {"date": "11/10", "amount": 5958},
+  {"date": "11/11", "amount": 37330},
+  {"date": "11/12", "amount": 7221},
+  {"date": "11/20", "amount": 5037},
+  {"date": "11/23", "amount": 6163},
+  {"date": "11/24", "amount": 5897}
+ ],
+ "total": 71588,
+ "ytdTotal": 984394,
+ "year": 2026
+}

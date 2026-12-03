@@ -40,6 +40,10 @@ jobs:
         continue-on-error: true
         run: node scripts/dividend-health.mjs
 
+      - name: 配息入帳紀錄快照
+        continue-on-error: true   # GAS 暫時失敗時沿用上一次的資料
+        run: node scripts/dividend-news.mjs
+
       - name: 準備 MRI 圖卡工具（中文字型＋PNG 轉檔）
         continue-on-error: true   # 失敗時只是不更新 PNG 圖卡，其他照常
         run: |

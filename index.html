@@ -714,33 +714,40 @@
        若 API 之後回傳 ytdTotal（今年累積配息），會自動顯示第二個框。 */
     function loadDividends() {
       var GAS_URL = 'https://script.google.com/macros/s/AKfycbwZigk7WKYouppEKrx6sAS6sepldPt4qnNHGj4JOaizocceyJ5HR9cV78sW0Db5vTBf4w/exec';
-      var body = $('div-list-body');
-      // 最多等 15 秒，避免 GAS 沒回應時一直停在「資料載入中」
+      var body = $('div-list-body'), shown = false;
+      function render(data) {
+        if (!data || !data.success) return false;
+        if (data.month) $('div-month').textContent = data.month;
+        var items = data.items || [];
+        body.innerHTML = items.length
+          ? items.map(function (it) { return '<div class="div-row"><span class="d">' + esc(it.date) + '</span><span class="a">' + fmt(it.amount) + '</span></div>'; }).join('')
+          : '<div class="placeholder">本月尚無入帳紀錄</div>';
+        var total = data.total || items.reduce(function (s, it) { return s + (Number(it.amount) || 0); }, 0);
+        $('div-total').textContent = total ? fmt(total) : '—';
+        body.parentNode.classList.toggle('many', items.length >= 5);
+        var ytd = data.ytdTotal || data.yearTotal;
+        if (ytd) {
+          $('div-ytd').textContent = fmt(ytd);
+          $('div-ytd-label').textContent = (data.year || new Date().getFullYear()) + ' 累積配息';
+          $('div-ytd-box').hidden = false;
+        }
+        return (shown = true);
+      }
+      function fail() {
+        if (shown) return;
+        body.innerHTML = '<div class="placeholder">暫時無法載入，最新紀錄請看 <a class="js-utm" data-href="https://www.instagram.com/momo_82786/" data-loc="dividend" href="https://www.instagram.com/momo_82786/" target="_blank" rel="noopener">Instagram</a></div>';
+        applyUtm();
+      }
+      // ① 先讀每天更新的靜態快照（同網站、立即顯示）
+      var snap = fetch('/MOMO_FinSphere/assets/dividend-news.json', { cache: 'no-cache' })
+        .then(function (r) { return r.json(); }).then(render).catch(function () {});
+      // ② 再向 GAS 要即時資料；最多等 15 秒
       var ctl = window.AbortController ? new AbortController() : null;
       if (ctl) setTimeout(function () { ctl.abort(); }, 15000);
       fetch(GAS_URL + '?api=getDividendNews', ctl ? { signal: ctl.signal } : undefined)
         .then(function (r) { return r.json(); })
-        .then(function (data) {
-          if (!data || !data.success) throw new Error((data && data.error) || 'no data');
-          if (data.month) $('div-month').textContent = data.month;
-          var items = data.items || [];
-          body.innerHTML = items.length
-            ? items.map(function (it) { return '<div class="div-row"><span class="d">' + esc(it.date) + '</span><span class="a">' + fmt(it.amount) + '</span></div>'; }).join('')
-            : '<div class="placeholder">本月尚無入帳紀錄</div>';
-          var total = data.total || items.reduce(function (s, it) { return s + (Number(it.amount) || 0); }, 0);
-          $('div-total').textContent = total ? fmt(total) : '—';
-          body.parentNode.classList.toggle('many', items.length >= 5);
-          var ytd = data.ytdTotal || data.yearTotal;
-          if (ytd) {
-            $('div-ytd').textContent = fmt(ytd);
-            $('div-ytd-label').textContent = (data.year || new Date().getFullYear()) + ' 累積配息';
-            $('div-ytd-box').hidden = false;
-          }
-        })
-        .catch(function () {
-          body.innerHTML = '<div class="placeholder">暫時無法載入，最新紀錄請看 <a class="js-utm" data-href="https://www.instagram.com/momo_82786/" data-loc="dividend" href="https://www.instagram.com/momo_82786/" target="_blank" rel="noopener">Instagram</a></div>';
-          applyUtm();
-        });
+        .then(function (data) { if (!render(data)) throw new Error('no data'); })
+        .catch(function () { snap.then(fail); });
     }
 
 
