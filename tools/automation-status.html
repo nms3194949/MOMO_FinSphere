@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<script src="/MOMO_FinSphere/assets/momo-gate.js"></script>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>自動化健康檢查｜自用</title>
+<meta name="theme-color" content="#0c152a" />
+<link rel="icon" href="/favicon.ico" sizes="48x48" />
+<style>
+  :root {
+    --bg: #f6f1e7; --surface: #fffdf8; --ink: #0c152a; --ink-2: #44506a; --muted: #7a8296;
+    --line: #e4dccb; --gold: #a88a3d; --gold-bg: #f1e8cf; --navy: #0c152a;
+    --ok: #2f9e5b; --warn: #d99a1e; --bad: #d2452f; --off: #8a909c;
+    --sans: -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.6; padding-bottom: env(safe-area-inset-bottom); overflow-x: clip; }
+  a { color: inherit; }
+  .top { background: var(--navy); color: #f6f1e7; padding: 0 16px 24px; }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  .nav { display: flex; justify-content: space-between; align-items: center; height: 56px; }
+  .nav a { color: #c9c2b2; text-decoration: none; font-weight: 700; font-size: 14px; }
+  h1 { font-size: clamp(24px, 4.6vw, 34px); line-height: 1.15; margin: 10px 0 6px; font-weight: 900; }
+  .sub { color: #c9c2b2; margin: 0; font-size: 15px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; }
+  button { font: 700 15px var(--sans); min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--gold); background: var(--gold); color: var(--navy); cursor: pointer; }
+  button.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+  button[disabled] { opacity: .6; cursor: wait; }
+  .stamp { font-size: 14px; color: #c9c2b2; }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+  .tile { background: rgba(246,241,231,.06); border: 1px solid rgba(168,138,61,.35); border-radius: 14px; padding: 12px 14px; }
+  .tile b { display: block; font-size: clamp(28px, 5vw, 40px); line-height: 1; font-weight: 900; }
+  .tile span { font-size: 14px; color: #c9c2b2; display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+  .tile i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  main { padding: 8px 16px 48px; }
+  h2 { font-size: 19px; margin: 26px 0 10px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  h2 small { font-size: 13px; color: var(--muted); font-weight: 400; }
+  .alert { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--bad); border-radius: 12px; padding: 12px 16px; margin-bottom: 10px; }
+  .alert.w { border-left-color: var(--warn); }
+  .alert.i { border-left-color: var(--gold); }
+  .alert strong { display: block; }
+  .alert p { margin: 4px 0 0; color: var(--ink-2); font-size: 15px; }
+  .allgood { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; color: var(--ink-2); }
+  .list { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .row { display: grid; grid-template-columns: 22px minmax(0,1.6fr) minmax(0,1fr) minmax(0,1.6fr); gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); align-items: start; }
+  .row:first-child { border-top: 0; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; margin-top: 6px; background: var(--off); }
+  .ok .dot { background: var(--ok); } .warn .dot { background: var(--warn); } .bad .dot { background: var(--bad); }
+  .load .dot { background: var(--line); }
+  .nm { font-weight: 700; } .nm a { text-decoration: none; border-bottom: 1px dotted var(--gold); }
+  .ds { font-size: 14px; color: var(--muted); }
+  .when { font-weight: 700; white-space: nowrap; } .ago { font-size: 14px; color: var(--muted); white-space: nowrap; }
+  .msg { font-size: 14px; color: var(--ink-2); } .bad .msg, .warn .msg { color: var(--ink); }
+  .tag { display: inline-block; font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 0 8px; margin-left: 6px; color: var(--muted); font-weight: 400; }
+  .setup { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-top: 16px; }
+  .setup input { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 16px; margin: 10px 0; }
+  .note { font-size: 14px; color: var(--muted); margin: 10px 2px 0; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 14px; color: var(--muted); margin-top: 26px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+  @media (max-width: 700px) {
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .row { grid-template-columns: 22px minmax(0,1fr); gap: 4px 10px; }
+    .row > :nth-child(n+3) { grid-column: 2; }
+  }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="nav"><a href="/MOMO_FinSphere/me/">← MOMO專用工具</a><a href="#" id="cfg">設定</a></div>
+  <h1>自動化健康檢查</h1>
+  <p class="sub">GAS 看資料最後更新的日期；排程任務看最近一次的執行紀錄。日期沒跟上，就是那一支沒跑。</p>
+  <div class="bar"><button id="go" type="button">重新檢查</button><span class="stamp" id="stamp">準備中…</span></div>
+  <div class="tiles" id="tiles"></div>
+</div></header>
+
+<main><div class="wrap">
+  <div id="setup" class="setup" hidden>
+    <strong>第一次使用：貼上 MOMO_StatusAPI 的網址</strong>
+    <div class="ds">在 Apps Script 部署成「網頁應用程式」後，複製結尾是 /exec 的網址貼在這裡。這台裝置會記住。</div>
+    <input id="apiInput" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+    <button id="apiSave" type="button">儲存並檢查</button>
+  </div>
+  <div id="page-msg"></div>
+  <h2>需要處理</h2>
+  <div id="alerts"><div class="allgood">檢查中…</div></div>
+  <div id="groups"></div>
+  <div class="legend"><span><i style="background:var(--ok)"></i>正常</span><span><i style="background:var(--warn)"></i>比平常晚，留意</span><span><i style="background:var(--bad)"></i>沒更新或失敗</span><span><i style="background:var(--off)"></i>暫停中／只記錄異動</span></div>
+  <p class="note">交易日資料（淨值、指數）以工作天計算，週末不會誤判。時間一律為台北時間。資料由 MOMO_StatusAPI 讀取，每 2 分鐘最多重算一次。</p>
+</div></main>
+
+<script>
+{
+// 部署好 MOMO_StatusAPI 後，可把網址填在這裡（留空則用這台裝置儲存的網址）
+const API_DEFAULT = '';
+const SHEET = id => `https://docs.google.com/spreadsheets/d/${id}/edit`;
+const ID = { dj:'1hnk0iEVQv9NdXns_PZ0IGdc3WgkbbqoJs0Zw1EvLWl4', ins:'1HbT8NFQc12z9Tx-hlIUyknIle_H-q8HrOsund_DyE9w', lh:'1hgN8Lh_OPlp6p9s494mYcvWChbZOFt-TPCOtoK-UOsY', sea:'1o0CxoDf7QGJV5Dr2YCvUfu1OL6CdGi1Cb4XVWt9IFI4', cm:'1xwXomhVm1sRkPlPt1dKVpMiq6BucwvjP0FldUH-lJx4', vt:'1n4QLO1PMSYCcSNOwdLeMaYpR2TUaucPfVgr-zXZRwRI', sg:'1nkIW6FMzMDP31-Ch8zM56suONL21fwbLZfaO64NqXbw', ks:'12-O21NsZ6m62CMk926GEK5cSPAOL_Y9Tw8SVwrjmF-c', tw:'1h0dc7ZJcpJHXWuvXwaYNBepnSqSN-GD_aVOzvHLMv3A', up:'1FTS5j82ItaQTEv4Zmgsh9J6iHJrW821S0IamM7z3vgQ', hot:'1HyDq5K5ci8z3JgYflv8IEvRaD9q62thsCQh-GNBLEVY', news:'17DkZYUd5LlrFDYQ7pYyCNI6g7NI0pnGs9CNb3MZASMk', wr:'1-sOSE6vlVXoZlGzAmYq9eKLFgbTfFCqa1GinRxhajJM', igr:'1SZfddTKDL6XhYkhEg7jae_afOZwv99mlQD37YK1e3co', crm:'1pbhbXBPITcQce7LB3I4SJkpx-ncPlaHI6qJDWiCcv78', bot:'1uxmA0PK7E-FUCr2IrIj5xp-1c_s1CCu7M7YvKOx6ktc', log:'1Yi1yAGthElX56Vq5jAjkUAdGRjqLZzeJ44ytnuid7S0' };
+const BD = (o, w) => ({ t:'bd', ok:o, warn:w }), H = (o, w) => ({ t:'h', ok:o, warn:w }), D = (o, w) => ({ t:'d', ok:o, warn:w });
+const GROUPS = [
+ ['基金資料庫（moneyDJ爬蟲整合）', [
+  { k:'nav', n:'基金淨值 Database', s:'dj', m:'one', rule:BD(1,2), d:'每天 18–19 點抓 MoneyDJ 淨值' },
+  { k:'mri', n:'MRI 市場共振指數', s:'dj', m:'one', rule:BD(2,3), d:'MRI_Lab，晚一個交易日屬正常' },
+  { k:'qw', n:'全委帳戶淨值', s:'dj', m:'one', rule:BD(2,3), d:'復華／元大全委每日淨值' },
+  { k:'fx', n:'匯率 USDTWD', s:'dj', m:'list', rule:BD(1,2), d:'FX 分頁，回測換算台幣用' } ]],
+ ['平台基金同步', [
+  { k:'yuanta', n:'元大人壽（Latest）', s:'ins', m:'one', rule:H(26,50), d:'每天約 07:30 同步績效與風險' },
+  { k:'chubb', n:'安達人壽（Chubb_Latest）', s:'ins', m:'one', rule:H(26,50), d:'每天約 07:30 同步' },
+  { k:'rise', n:'基金起漲通知', s:'up', m:'one', rule:BD(1,2), d:'起漲雷達分頁' } ]],
+ ['市場與指標', [
+  { k:'lhb', n:'基金龍虎榜', s:'lh', m:'one', rule:BD(1,2), d:'MoneyDJ 龍虎榜五個期間' },
+  { k:'daily', n:'季節性 Daily_Lab', s:'sea', m:'one', rule:H(26,50), d:'momo-blog /daily/ 頁的資料來源' },
+  { k:'quotes', n:'即時報價紀錄', s:'sea', m:'list', rule:BD(1,2), d:'29 檔指數與類股報價' },
+  { k:'cross', n:'跨市場監控', s:'cm', m:'list', rule:BD(1,3), d:'燈號紀錄；週報另寄 Email' },
+  { k:'kalshi', n:'Kalshi 金融預測監控', s:'ks', m:'list', rule:H(3,12), d:'每小時抓一次，Telegram 通知' },
+  { k:'iv', n:'權證隱波紀錄', s:'wr', m:'list', rule:BD(2,4), d:'IVHistory 每日一欄' },
+  { k:'twse', n:'台股監測', s:'tw', m:'ms', rule:BD(1,2), d:'盤中更新，看檔案最後異動時間' } ]],
+ ['內容與社群', [
+  { k:'news', n:'財經新聞整理', s:'news', m:'list', rule:H(26,50), d:'每天約 09:30 新聞評分' },
+  { k:'hot', n:'熱門話題蒐集', s:'hot', m:'list', rule:D(1,2), d:'每日話題、YouTube 發燒' },
+  { k:'viral', n:'新奇資訊紀錄（YouTube 題目）', s:'vt', m:'list', rule:D(3,6), sw:'viralSw', d:'每 3 天產出題目，有開關' },
+  { k:'sgAcct', n:'ShareGo 帳號數據', s:'sg', m:'list', rule:D(1,2), d:'GAS 每天 09:00 寫入' },
+  { k:'sgPost', n:'ShareGo GAS 發文結果', s:'sg', m:'post', d:'最後一筆發文的狀態' } ]],
+ ['備份', [
+  { k:'bkDb', n:'每日備份：基金資料庫', m:'search', rule:H(26,50), d:'每天 08:00 複製一份' },
+  { k:'bkCrm', n:'每日備份：CRM', m:'search', rule:H(26,50), d:'每天 08:00 複製一份' } ]],
+ ['事件觸發（只記錄最後異動，不判斷好壞）', [
+  { k:'igr', n:'IG 自動回應', s:'igr', m:'ms', d:'有人留言、私訊時才會動' },
+  { k:'crm', n:'LineCRM 系統', s:'crm', m:'ms', d:'LINE 關鍵字、換基金提醒' },
+  { k:'bot', n:'基金小幫手資料庫', s:'bot', m:'ms', d:'從保險公司基金同步清單' } ]] ];
+
+const TASKS = [
+ { id:'trig_01YWP1GWkbqdTDvnaWnyS6Hc', n:'IG 新貼文 → 部落格', sch:'每天 09:47、21:47', gap:12, d:'沒有新貼文時會記「略過」，屬正常' },
+ { id:'trig_01H9bUbmTLfiiqBe1pRcQ64a', n:'CRM 網站（客帶客）', sch:'週二、週五 10:43', gap:96, d:'趨勢研究＋新頁面直接上線' },
+ { id:'trig_01QjEuUYx3ffL81boi7GuvS6', n:'理財百科', sch:'週一、週四 14:17', gap:96, d:'寫 1 篇，2 天後 20:30 上架' },
+ { id:'trig_0176Mkp5RndAtoroZnGfBJPj', n:'方格子文章包', sch:'週三、週六 15:23', gap:96, d:'做好文章包交給你手動發' },
+ { id:'trig_01Y4a8twUZRuX9w8KpSCxCgN', n:'ShareGo IG 發文', sch:'週二、四、六 19:47', gap:72, d:'任務成功≠貼文已發，請對照 GAS 發文結果' } ];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const TZ = 8 * 3600e3, p2 = n => String(n).padStart(2, '0'), tp = ms => new Date(ms + TZ);
+function parseTs(v) {
+  if (v == null || v === '') return null;
+  if (typeof v === 'number') return { ms: v, time: true };
+  v = String(v).trim();
+  if (/^\d{13}$/.test(v)) return { ms: +v, time: true };
+  const m = v.match(/(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?/);
+  if (m) return { ms: Date.UTC(+m[1], m[2] - 1, +m[3], (m[4] ? +m[4] : 0) - 8, m[5] ? +m[5] : 0), time: !!m[4] };
+  return null;
+}
+const lastTs = list => { let b = null; (list || []).forEach(x => { const t = parseTs(x); if (t && (!b || t.ms >= b.ms)) b = t; }); return b; };
+function fmt(ts) { const d = tp(ts.ms); return `${d.getUTCMonth() + 1}/${p2(d.getUTCDate())}` + (ts.time ? ` ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}` : ''); }
+function dayNo(ms) { const d = tp(ms); return Math.floor(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) / 864e5); }
+function bdays(ms) { let n = 0; const b = dayNo(Date.now()); for (let x = dayNo(ms) + 1; x <= b; x++) { const w = new Date(x * 864e5).getUTCDay(); if (w && w < 6) n++; } return n; }
+function ago(ts) {
+  if (!ts.time) { const d = dayNo(Date.now()) - dayNo(ts.ms); return d <= 0 ? '今天' : d === 1 ? '昨天' : `${d} 天前`; }
+  const h = (Date.now() - ts.ms) / 36e5;
+  if (h < 1) return `${Math.max(1, Math.round(h * 60))} 分鐘前`;
+  return h < 48 ? `${Math.round(h)} 小時前` : `${Math.round(h / 24)} 天前`;
+}
+function judge(ts, r) {
+  const v = r.t === 'h' ? (Date.now() - ts.ms) / 36e5 : r.t === 'd' ? dayNo(Date.now()) - dayNo(ts.ms) : bdays(ts.ms);
+  return v <= r.ok ? 'ok' : v <= r.warn ? 'warn' : 'bad';
+}
+
+function interpret(c, it, items) {
+  if (!it) return { state:'bad', err:'API 沒有回傳這一項（MOMO_StatusAPI 可能是舊版）' };
+  if (it.err) return { state:'bad', err:it.err };
+  const v = it.v; let ts = null, msg = '';
+  if (c.m === 'one') ts = parseTs(v);
+  else if (c.m === 'list') ts = lastTs(v);
+  else if (c.m === 'ms') ts = parseTs(v);
+  else if (c.m === 'search') { ts = v ? parseTs(v.t) : null; msg = v ? v.title : ''; }
+  else if (c.m === 'post') {
+    let row = null, best = -1;
+    (v || []).forEach(r => { const t = parseTs(r[5]); const m = t ? t.ms : 0; if (m >= best) { best = m; row = r; } });
+    if (!row) return { state:'warn', msg:'還沒有發文紀錄' };
+    const st = String(row[7] || '').trim();
+    const map = { published:['ok','已發出'], 'dry-run':['bad','DRY_RUN 測試模式，貼文沒有發出。到 GAS 指令碼屬性把 DRY_RUN 改成 false'], failed:['bad','發文失敗'], expired:['bad','超過時間沒發出（expired）'] };
+    const [s, txt] = map[st] || ['warn', `狀態：${st || '空白'}`];
+    return { state:s, ts:parseTs(row[6] || row[5]), msg:`${row[0]}｜${txt}` };
+  }
+  if (c.sw) { const sw = items[c.sw]; if (sw && String(sw.v).toUpperCase() === 'FALSE') return { state:'off', ts, msg:'開關「自動產出主題」目前為 FALSE（暫停中）' }; }
+  if (!ts) return { state:'bad', msg:'找不到更新日期' };
+  return { state: c.rule ? judge(ts, c.rule) : 'off', ts, msg };
+}
+
+function taskInfo(t, rows) {
+  const mine = (rows || []).filter(r => r[1] === t.id || r[2] === t.n);
+  let row = null, best = -1;
+  mine.forEach(r => { const x = parseTs(r[0]); if (x && x.ms >= best) { best = x.ms; row = r; } });
+  if (!row) return { state:'off', msg:'還沒有執行紀錄' };
+  const ts = parseTs(row[0]), res = String(row[3] || '').trim();
+  let state = /失敗|錯誤|卡住|hold|暫停/.test(res) ? 'bad' : 'ok';
+  if (state === 'ok' && (Date.now() - ts.ms) / 36e5 > t.gap + 3) state = 'warn';
+  return { state, ts, res: res || '完成', msg: row[4] || '' };
+}
+
+let DATA = null, busy = false;
+const getApi = () => { try { return localStorage.getItem('momo_status_api') || API_DEFAULT; } catch (e) { return API_DEFAULT; } };
+const getKey = () => { try { const t = JSON.parse(localStorage.getItem('momo_gate_v1') || 'null'); return t && t.h || ''; } catch (e) { return ''; } };
+
+function rowHTML(c, r) {
+  const link = c.s ? SHEET(ID[c.s]) : '';
+  const when = r.ts ? `<div class="when">${esc(fmt(r.ts))}</div><div class="ago">${esc(ago(r.ts))}</div>` : `<div class="when">—</div>`;
+  const msg = r.err ? `讀取失敗：${esc(r.err)}` : esc(r.msg || c.d);
+  return `<div class="row ${r.state}"><span class="dot"></span><div><div class="nm">${link ? `<a href="${link}" target="_blank" rel="noopener">${esc(c.n)}</a>` : esc(c.n)}</div><div class="ds">${r.err || r.msg ? esc(c.d) : ''}</div></div><div>${when}</div><div class="msg">${msg}</div></div>`;
+}
+
+function render() {
+  const items = DATA ? DATA.items : {};
+  const cnt = { ok:0, warn:0, bad:0, off:0 }, al = [];
+  const logRows = items.tasks && items.tasks.v;
+  const noLog = !logRows || !logRows.length;
+  let html = `<h2>Claude 排程任務 <small>每次執行完寫一列到「<a href="${SHEET(ID.log)}" target="_blank" rel="noopener">自動化監控</a>」</small></h2><div class="list">`;
+  html += TASKS.map(t => {
+    const r = DATA ? taskInfo(t, logRows) : { state:'load' };
+    if (DATA) { cnt[r.state]++; if (r.state === 'bad' || r.state === 'warn') al.push([r.state, t.n, r.state === 'warn' ? '超過排定時間沒有執行紀錄' : `${r.res}：${r.msg}`]); }
+    const when = r.ts ? `<div class="when">${esc(fmt(r.ts))}</div><div class="ago">${esc(ago(r.ts))}</div>` : `<div class="when">—</div>`;
+    return `<div class="row ${r.state}"><span class="dot"></span><div><div class="nm">${esc(t.n)}</div><div class="ds">${esc(t.sch)}</div></div><div>${when}</div><div class="msg">${r.res ? `<b>${esc(r.res)}</b><br>` : ''}${esc(r.msg || t.d)}</div></div>`;
+  }).join('') + '</div>';
+  if (DATA && noLog) html += `<p class="note">排程任務還沒開始寫紀錄。接上之後，每次執行完會在這裡看到結果。</p>`;
+  GROUPS.forEach(([g, cs]) => {
+    html += `<h2>${esc(g)}</h2><div class="list">` + cs.map(c => {
+      const r = DATA ? interpret(c, items[c.k], items) : { state:'load' };
+      if (DATA) { cnt[r.state]++; if (r.state === 'bad' || r.state === 'warn') al.push([r.state, c.n, r.err ? `讀取失敗：${r.err}` : c.m === 'post' ? r.msg : r.ts ? `最後更新 ${fmt(r.ts)}（${ago(r.ts)}）` : (r.msg || '找不到更新日期')]); }
+      return rowHTML(c, r);
+    }).join('') + '</div>';
+  });
+  $('groups').innerHTML = html;
+  $('tiles').innerHTML = [['ok','正常','var(--ok)'], ['warn','留意','var(--warn)'], ['bad','異常','var(--bad)'], ['off','暫停／僅記錄','var(--off)']]
+    .map(([k, l, c]) => `<div class="tile"><b>${DATA ? cnt[k] : '–'}</b><span><i style="background:${c}"></i>${l}</span></div>`).join('');
+  al.sort((a, b) => (a[0] === 'bad' ? 0 : 1) - (b[0] === 'bad' ? 0 : 1));
+  $('alerts').innerHTML = !DATA ? '<div class="allgood">檢查中…</div>' : al.length
+    ? al.map(([s, n, t]) => `<div class="alert ${s === 'warn' ? 'w' : ''}"><strong>${esc(n)}</strong><p>${esc(t)}</p></div>`).join('')
+    : '<div class="allgood">全部正常，沒有需要處理的項目。</div>';
+}
+
+async function run(refresh) {
+  const api = getApi();
+  if (!api) { $('setup').hidden = false; $('stamp').textContent = '尚未設定 API 網址'; $('alerts').innerHTML = ''; render(); return; }
+  if (busy) return; busy = true;
+  $('go').disabled = true; $('stamp').textContent = '檢查中…（約 10–20 秒）'; $('page-msg').innerHTML = '';
+  try {
+    const r = await fetch(`${api}?k=${encodeURIComponent(getKey())}${refresh ? '&refresh=1' : ''}`);
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error === 'auth' ? '密碼不符：MOMO_StatusAPI 的 GATE_HASH 和自用工具密碼不同' : (j.error || '未知錯誤'));
+    DATA = j;
+    const d = tp(j.generatedAt);
+    $('stamp').textContent = `資料時間 ${d.getUTCMonth() + 1}/${p2(d.getUTCDate())} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`;
+  } catch (e) {
+    $('page-msg').innerHTML = `<div class="alert"><strong>讀不到 MOMO_StatusAPI</strong><p>${esc(e.message || e)}。確認網址正確、部署時「誰可以存取」選了「所有人」。</p></div>`;
+    $('stamp').textContent = '讀取失敗';
+  }
+  busy = false; $('go').disabled = false; render();
+}
+
+$('go').addEventListener('click', () => run(true));
+$('cfg').addEventListener('click', e => { e.preventDefault(); $('setup').hidden = !$('setup').hidden; $('apiInput').value = getApi(); });
+$('apiSave').addEventListener('click', () => {
+  const v = $('apiInput').value.trim();
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(v)) { $('apiInput').focus(); $('page-msg').innerHTML = '<div class="alert w"><strong>網址格式不對</strong><p>要是 https://script.google.com/macros/s/…/exec</p></div>'; return; }
+  try { localStorage.setItem('momo_status_api', v); } catch (e) {}
+  $('setup').hidden = true; run(true);
+});
+render();
+run(false);
+}
+</script>
+</body>
+</html>
