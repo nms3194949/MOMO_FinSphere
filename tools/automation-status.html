@@ -93,7 +93,7 @@
 <script>
 {
 // 部署好 MOMO_StatusAPI 後，可把網址填在這裡（留空則用這台裝置儲存的網址）
-const API_DEFAULT = '';
+const API_DEFAULT = 'https://script.google.com/macros/s/AKfycbyxDKODv9Znxr6eOJPYrfLC3PjYI-3jcFEIEJ_9wMAlqr67FPr2LYxATTbyW6AywFU/exec';
 const SHEET = id => `https://docs.google.com/spreadsheets/d/${id}/edit`;
 const ID = { dj:'1hnk0iEVQv9NdXns_PZ0IGdc3WgkbbqoJs0Zw1EvLWl4', ins:'1HbT8NFQc12z9Tx-hlIUyknIle_H-q8HrOsund_DyE9w', lh:'1hgN8Lh_OPlp6p9s494mYcvWChbZOFt-TPCOtoK-UOsY', sea:'1o0CxoDf7QGJV5Dr2YCvUfu1OL6CdGi1Cb4XVWt9IFI4', cm:'1xwXomhVm1sRkPlPt1dKVpMiq6BucwvjP0FldUH-lJx4', vt:'1n4QLO1PMSYCcSNOwdLeMaYpR2TUaucPfVgr-zXZRwRI', sg:'1nkIW6FMzMDP31-Ch8zM56suONL21fwbLZfaO64NqXbw', ks:'12-O21NsZ6m62CMk926GEK5cSPAOL_Y9Tw8SVwrjmF-c', tw:'1h0dc7ZJcpJHXWuvXwaYNBepnSqSN-GD_aVOzvHLMv3A', up:'1FTS5j82ItaQTEv4Zmgsh9J6iHJrW821S0IamM7z3vgQ', hot:'1HyDq5K5ci8z3JgYflv8IEvRaD9q62thsCQh-GNBLEVY', news:'17DkZYUd5LlrFDYQ7pYyCNI6g7NI0pnGs9CNb3MZASMk', wr:'1-sOSE6vlVXoZlGzAmYq9eKLFgbTfFCqa1GinRxhajJM', igr:'1SZfddTKDL6XhYkhEg7jae_afOZwv99mlQD37YK1e3co', crm:'1pbhbXBPITcQce7LB3I4SJkpx-ncPlaHI6qJDWiCcv78', bot:'1uxmA0PK7E-FUCr2IrIj5xp-1c_s1CCu7M7YvKOx6ktc', log:'1Yi1yAGthElX56Vq5jAjkUAdGRjqLZzeJ44ytnuid7S0' };
 const BD = (o, w) => ({ t:'bd', ok:o, warn:w }), H = (o, w) => ({ t:'h', ok:o, warn:w }), D = (o, w) => ({ t:'d', ok:o, warn:w });
@@ -197,7 +197,7 @@ function taskInfo(t, rows) {
 }
 
 let DATA = null, busy = false;
-const getApi = () => { try { return localStorage.getItem('momo_status_api') || API_DEFAULT; } catch (e) { return API_DEFAULT; } };
+const getApi = () => API_DEFAULT || (() => { try { return localStorage.getItem('momo_status_api') || ''; } catch (e) { return ''; } })();
 const getKey = () => { try { const t = JSON.parse(localStorage.getItem('momo_gate_v1') || 'null'); return t && t.h || ''; } catch (e) { return ''; } };
 
 function rowHTML(c, r) {
