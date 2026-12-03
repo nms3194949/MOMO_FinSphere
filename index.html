@@ -715,7 +715,10 @@
     function loadDividends() {
       var GAS_URL = 'https://script.google.com/macros/s/AKfycbwZigk7WKYouppEKrx6sAS6sepldPt4qnNHGj4JOaizocceyJ5HR9cV78sW0Db5vTBf4w/exec';
       var body = $('div-list-body');
-      fetch(GAS_URL + '?api=getDividendNews')
+      // 最多等 15 秒，避免 GAS 沒回應時一直停在「資料載入中」
+      var ctl = window.AbortController ? new AbortController() : null;
+      if (ctl) setTimeout(function () { ctl.abort(); }, 15000);
+      fetch(GAS_URL + '?api=getDividendNews', ctl ? { signal: ctl.signal } : undefined)
         .then(function (r) { return r.json(); })
         .then(function (data) {
           if (!data || !data.success) throw new Error((data && data.error) || 'no data');
