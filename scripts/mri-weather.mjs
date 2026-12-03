@@ -13,7 +13,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const F = (p) => path.join(ROOT, p);
 const FLOW_URL = 'https://raw.githubusercontent.com/nms3194949/momo-blog/main/src/data/daily.json';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const sg = (x, dp = 1) => (x == null || !isFinite(x) ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(dp));
+const sg = (x, dp = 1) => { if (x == null || !isFinite(x)) return '—'; const r = +x.toFixed(dp); return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(dp); };
 
 const MRI_HI = 60;
 const WX = {
@@ -66,18 +66,24 @@ function quad() {
 
 // ---------- 資金流向：本月至今 − 歷史同期平均 ----------
 function flowBlock() {
-  const A = (flow.assets || []).filter((a) => a.mtd != null && a.histAvg != null);
+  const A = (flow.assets || []).filter((a) => a.mtd != null && a.histAvg != null && a.rank && a.rankOf);
+  A.forEach((a) => { if (a.pctile == null) a.pctile = Math.round((a.rankOf - a.rank + 1) / a.rankOf * 100); });
   const isSector = (a) => /類股$/.test(a.label);
-  const row = (a, max) => {
-    const gap = a.mtd - a.histAvg, wpx = Math.min(50, Math.abs(gap) / max * 50);
+  const row = (a) => {
+    const n = a.rankOf, me = n - a.rank;                       // 0 = 歷年最慢（最左），n-1 = 最快（最右）
     const cls = a.status === '超前' ? 'up' : a.status === '落後' ? 'dn' : 'mid';
-    return `<div class="fl-r"><span class="fl-n">${esc(a.label)}</span><span class="fl-b"><i class="${cls}" style="${gap >= 0 ? 'left:50%' : 'right:50%'};width:${wpx.toFixed(1)}%"></i></span>`
-      + `<span class="fl-v ${cls}">${sg(gap)}</span><span class="fl-s">本月 ${sg(a.mtd)}%｜同期 ${sg(a.histAvg)}%｜第 ${a.rank}/${a.rankOf}</span></div>`;
+    const chip = a.status === '超前' ? '▲ 超前' : a.status === '落後' ? '▼ 落後' : '● 正常';
+    const z = Math.max(1, Math.round(n / 4));
+    const dots = Array.from({ length: n }, (_, i) => `<i class="${i === me ? 'me ' + cls : i < z ? 'zl' : i >= n - z ? 'zh' : ''}"></i>`).join('');
+    const fast = a.rank <= n / 2;
+    const pos = fast ? `第 ${a.rank} 快` : `第 ${n - a.rank + 1} 慢`;
+    return `<div class="fl-c ${cls}"><div class="fl-h"><b>${esc(a.label)}</b><span class="chip ${cls}">${chip}</span></div>`
+      + `<div class="fl-d" role="img" aria-label="${n} 個年份中${pos}"><em>慢</em><span>${dots}</span><em>快</em></div>`
+      + `<p class="fl-t">本月至今 <strong>${sg(a.mtd)}%</strong>，往年同期平均 ${sg(a.histAvg)}%；在 ${n} 個年份中排${pos}（比 ${a.pctile}% 的年份快）。</p></div>`;
   };
   const grp = (title, list) => {
     if (!list.length) return '';
-    const max = Math.max(3, ...list.map((a) => Math.abs(a.mtd - a.histAvg)));
-    return `<h3>${title}</h3><div class="fl">${list.sort((a, b) => (b.mtd - b.histAvg) - (a.mtd - a.histAvg)).map((a) => row(a, max)).join('')}</div>`;
+    return `<h3>${title}</h3><div class="fl">${list.sort((x, y) => y.pctile - x.pctile || (y.mtd - y.histAvg) - (x.mtd - x.histAvg)).map(row).join('')}</div>`;
   };
   const up = A.filter((a) => a.status === '超前').map((a) => a.label), dn = A.filter((a) => a.status === '落後').sort((a, b) => a.rank / a.rankOf - b.rank / b.rankOf).reverse().slice(0, 3).map((a) => a.label);
   const asOf = (A[0] && A[0].asOf) || flow.updated || '';
@@ -85,7 +91,7 @@ function flowBlock() {
   return `<p class="answer-s">${lead}</p>`
     + grp('各國股市與黃金', A.filter((a) => !isSector(a)))
     + grp('美股類股', A.filter(isSector))
-    + `<p class="hint">月初前幾個交易日差距小、變動大，看方向就好。長條是「本月至今報酬 − 過去 ${flow.year_range ? flow.year_range.end - flow.year_range.start + 1 : 25} 年同期平均」（百分點）：往右代表資金流入得比往年同期多，往左代表比往年同期少。綠色為超前、紅色為落後、灰色為正常範圍。完整說明見 <a href="/momo-blog/daily/">每日市場季節性</a>。</p>`;
+    + `<p class="hint">怎麼看：每一排圓點是過去 ${flow.year_range ? flow.year_range.end - flow.year_range.start + 1 : 25} 年加上今年，把「本月至今的漲跌」由慢到快排好，金框大圓點是今年站的位置。越靠右代表資金今年進場得比往年同期積極；落在最右邊 1/4 標「超前」，最左邊 1/4 標「落後」，中間是正常範圍。月初前幾個交易日變動大，看方向就好。完整說明見 <a href="/momo-blog/daily/">每日市場季節性</a>。</p>`;
 }
 
 const btRows = BT.rows.map(([kk, share, f20, mdd, p5]) => `<tr${kk === k ? ' class="now"' : ''}><td>${WX[kk].icon} ${WX[kk].name}</td><td>${share}%</td><td>${sg(f20, 2)}%</td><td>${sg(mdd)}%</td><td>${p5}%</td></tr>`).join('');
@@ -117,18 +123,24 @@ const css = `
     .wx-fig{margin:8px 0 4px}.wx-quad{width:100%;height:auto;display:block}.wx-fig figcaption{font-size:13px;color:#7a8296}
     .bt tr.now td{background:#fbf3e2;font-weight:700}
     .answer-s{background:#fffdf8;border-left:3px solid #a88a3d;padding:10px 14px;border-radius:0}
-    .fl{display:grid;gap:6px;margin:6px 0 14px}.fl-r{display:grid;grid-template-columns:130px 1fr 56px;gap:4px 10px;align-items:center}
-    .fl-n{font-size:14px;color:#0c152a}.fl-b{position:relative;height:12px;background:#f4f0e6;border-radius:6px}.fl-b::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:#c9c1ae}
-    .fl-b i{position:absolute;top:0;bottom:0;border-radius:6px}.fl-b i.up{background:#2f9e5a}.fl-b i.dn{background:#d64545}.fl-b i.mid{background:#9aa0ab}
-    .fl-v{font-size:13px;font-weight:700;text-align:right}.fl-v.up{color:#1f6b3a}.fl-v.dn{color:#a12d2d}.fl-v.mid{color:#4a5163}
-    .fl-s{grid-column:2/4;font-size:12px;color:#7a8296;margin-top:-4px}
-    @media (max-width:640px){.wx-card{grid-template-columns:1fr}.fl-r{grid-template-columns:96px 1fr 48px}}
+    .fl{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin:8px 0 16px}
+    .fl-c{background:#fff;border:1px solid #e6dfcf;border-left:4px solid #c9c1ae;border-radius:10px;padding:10px 12px}.fl-c.up{border-left-color:#2f9e5a}.fl-c.dn{border-left-color:#d64545}
+    .fl-h{display:flex;justify-content:space-between;align-items:center;gap:8px}.fl-h b{font-size:15px;color:#0c152a}
+    .chip{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}.chip.up{background:#e3f4ea;color:#1f6b3a}.chip.dn{background:#fbe5e5;color:#a12d2d}.chip.mid{background:#eeece6;color:#4a5163}
+    .fl-d{display:flex;align-items:center;gap:6px;margin:10px 0 6px}.fl-d em{font-style:normal;font-size:11px;color:#9aa0ab}
+    .fl-d span{flex:1;display:flex;justify-content:space-between;align-items:center;height:18px}
+    .fl-d i{width:6px;height:6px;border-radius:50%;background:#d8d2c4;flex:none}.fl-d i.zl{background:#f0c4c4}.fl-d i.zh{background:#bfe2cc}
+    .fl-d i.me{width:14px;height:14px;border:2px solid #a88a3d;box-shadow:0 0 0 2px #fff}.fl-d i.me.up{background:#2f9e5a}.fl-d i.me.dn{background:#d64545}.fl-d i.me.mid{background:#7a8296}
+    .fl-t{margin:0;font-size:13px;line-height:1.55;color:#4a5163}.fl-t strong{color:#0c152a}
+    @media (max-width:640px){.wx-card{grid-template-columns:1fr}}
 `;
 
 let page = await readFile(F('indicators/mri.html'), 'utf8');
 if (!page.includes('<!-- SNAP:MRIWX:START -->'))
   page = page.replace('<!-- SNAP:MRIPAGE:END -->', '<!-- SNAP:MRIPAGE:END -->\n    <!-- SNAP:MRIWX:START --><!-- SNAP:MRIWX:END -->');
-if (!page.includes('/* MRIWX */')) page = page.replace('</style>', `  /* MRIWX */${css}  </style>`);
+if (!page.includes('/* MRIWX */')) page = page.replace('</style>', `  /* MRIWX */${css}  /* /MRIWX */\n  </style>`);
+else if (page.includes('/* /MRIWX */')) page = page.replace(/\/\* MRIWX \*\/[\s\S]*?\/\* \/MRIWX \*\//, `/* MRIWX */${css}  /* /MRIWX */`);
+else page = page.replace(/\/\* MRIWX \*\/[\s\S]*?(\s*<\/style>)/, `/* MRIWX */${css}  /* /MRIWX */$1`);
 if (!page.includes('href="#wx-t"')) page = page.replace('<a href="#hist-t">歷史走勢</a>', '<a href="#wx-t">市場天氣</a><a href="#flow-t">資金流向</a><a href="#hist-t">歷史走勢</a>');
 page = page.replace(/(<!-- SNAP:MRIWX:START -->)[\s\S]*?(<!-- SNAP:MRIWX:END -->)/, `$1${block}\n    $2`);
 await writeFile(F('indicators/mri.html'), page);
