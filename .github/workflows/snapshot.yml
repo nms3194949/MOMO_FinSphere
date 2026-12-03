@@ -54,6 +54,10 @@ jobs:
         continue-on-error: true   # GAS 還沒加 get_mri 或暫時失敗時，沿用上一次的數據
         run: node scripts/mri.mjs
 
+      - name: 市場天氣＋資金流向（MRI 網頁）
+        continue-on-error: true   # 季節性資料讀不到時沿用上一次
+        run: node scripts/mri-weather.mjs
+
       - name: 有變動才提交
         id: commit
         run: |
