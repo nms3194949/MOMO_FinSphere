@@ -2230,7 +2230,11 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
           interaction: { mode: 'index', intersect: false }, elements: { point: { radius: 0, hoverRadius: 4 } },
           scales: {
             x: { grid: { display: false }, ticks: { color: '#7a8296', maxRotation: 0, autoSkip: false, callback: function (v, i) { const k = this.getLabelForValue(v) || ''; const prev = i > 0 ? (this.getLabelForValue(v - 1) || '') : ''; return k.slice(0, 4) !== prev.slice(0, 4) ? k.slice(0, 4) : ''; } } },
-            y: { grid: { color: '#ece5d6' }, border: { display: false }, ticks: { color: '#7a8296', callback: v => '$' + nf0.format(Math.round(v / 10000)) + '萬' } }
+            y: { grid: { color: '#ece5d6' }, border: { display: false }, ticks: { color: '#7a8296', callback: v => '$' + nf0.format(Math.round(v / 10000)) + '萬' } },
+            // 右軸：跟左軸同一組刻度，換算成相對初始投入的漲跌 %
+            y1: { position: 'right', grid: { drawOnChartArea: false }, border: { display: false },
+                  afterBuildTicks: sc => { const y = sc.chart.scales.y; sc.min = y.min; sc.max = y.max; sc.ticks = y.ticks.map(t => ({ value: t.value })); },
+                  ticks: { color: '#7a8296', callback: v => { const r = (v / (s.p0 || 1) - 1) * 100; return `${r > 0 ? '+' : ''}${r.toFixed(0)}%`; } } }
           },
           plugins: { legend: { display: false }, tooltip: { filter: c => c.raw !== null && c.raw !== undefined, callbacks: { label: c => `${c.dataset.label}：${pmMoney(c.raw)}` } } } }
       });
