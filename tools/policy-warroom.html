@@ -142,6 +142,25 @@
   .fpol a { display: grid; grid-template-columns: minmax(0, 1.4fr) 1fr 1fr auto; gap: 8px; font-size: 13px; padding: 4px 0; align-items: center; }
   .fpol a:hover { color: var(--gold); }
   @media (max-width: 640px) { .fsp { display: none; } .frow { grid-template-columns: 6px minmax(0, 1fr); } }
+
+  /* 市場建議 */
+  .mk-wx { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 4px 16px; align-items: center; border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
+  .mk-wx .ic { font-size: 40px; line-height: 1; grid-row: span 2; }
+  .mk-wx h3 { margin: 0; font-size: 18px; } .mk-wx p { margin: 0; font-size: 13px; }
+  .mk-k { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12.5px; margin-top: 6px; }
+  .mk-k b { font-size: 15px; margin-left: 4px; }
+  .mk-do { grid-column: 1 / -1; margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(0,0,0,.15); font-size: 13.5px; font-weight: 600; }
+  .mk-h { font-size: 15px; margin: 18px 0 8px; display: flex; align-items: baseline; gap: 8px; } .mk-h small { color: var(--muted); font-weight: 400; font-size: 12px; }
+  .mk-th { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
+  .mk-t { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid #cfc8b8; border-radius: 10px; padding: 9px 12px; }
+  .mk-t.pos { border-left-color: var(--g); } .mk-t.neg { border-left-color: var(--r); }
+  .mk-t .hd { display: flex; justify-content: space-between; align-items: center; gap: 6px; } .mk-t .hd b { font-size: 14px; }
+  .mk-t p { margin: 4px 0 0; font-size: 12.5px; color: var(--ink-2); line-height: 1.5; } .mk-t p em { font-style: normal; color: var(--muted); }
+  .s-catch, .s-ride, .s-tail { background: var(--g-bg); color: var(--g); } .s-hot, .s-headw { background: var(--o-bg); color: var(--o); } .s-weak { background: var(--r-bg); color: var(--r); } .s-mid, .s-none { background: #efece5; color: var(--muted); }
+  .mk-l { display: grid; gap: 6px; } .mk-l .it { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; cursor: pointer; }
+  .mk-l .it b { font-size: 14px; } .mk-l .it small { display: block; color: var(--ink-2); font-size: 12.5px; }
+  .mk-l .it .pl { display: none; margin-top: 6px; border-top: 1px solid var(--line); padding-top: 6px; } .mk-l .it.open .pl { display: grid; gap: 3px; }
+  .mk-l .pl a { display: grid; grid-template-columns: minmax(0,1.4fr) 1fr 1fr 1fr; gap: 6px; font-size: 12.5px; }
   .empty { text-align: center; color: var(--muted); padding: 40px 0; }
 </style>
 </head>
@@ -168,7 +187,7 @@
 
   <section id="app" hidden>
     <div class="kpis" id="kpis"></div>
-    <div class="vtab"><button type="button" class="on" data-v="policy">依保單</button><button type="button" data-v="fund">依基金</button></div>
+    <div class="vtab"><button type="button" class="on" data-v="policy">依保單</button><button type="button" data-v="fund">依基金</button><button type="button" data-v="market">市場建議</button></div>
     <div class="bar">
       <select id="fClient"><option value="">全部客戶</option></select>
       <select id="fSort">
@@ -231,6 +250,8 @@ async function api(body) {
 function getTk() { try { return localStorage.getItem(TK) || ''; } catch (e) { return ''; } }
 function setTk(t) { try { t ? localStorage.setItem(TK, t) : localStorage.removeItem(TK); } catch (e) {} }
 
+let MKT = null;
+const MKT_P = loadMkt();
 async function boot(force) {
   if (/PASTE_/.test(API)) { $('#loading').textContent = '尚未設定 API 網址（部署 PolicyWarroomAPI 後填入）'; return; }
   const t = getTk();
@@ -239,7 +260,7 @@ async function boot(force) {
   try {
     const j = await api({ op: 'data', token: t, force: !!force });
     if (!j.ok) { if (j.auth === false) { setTk(''); return showLogin(); } throw new Error(j.error); }
-    DATA = j; build(); render();
+    DATA = j; await MKT_P; build(); render();
     $('#login').hidden = true; $('#app').hidden = false; $('#loading').hidden = true;
   } catch (e) { $('#loading').textContent = '讀取失敗：' + e.message; }
 }
@@ -429,6 +450,7 @@ function render() {
     <div class="kpi"><span>本金報酬</span><b class="${cls(V / Cc - 1)}">${pct(Cc ? V / Cc - 1 : null)}</b></div>
     <div class="kpi"><span>需要處理</span><b style="color:${need ? 'var(--r)' : 'var(--g)'}">${need} 張</b></div>`;
   if (VIEW === 'fund') return renderFunds(rows);
+  if (VIEW === 'market') return renderMarket(rows);
   $('#cnt').textContent = rows.length + ' 張保單';
   let lastC = null;
   $('#plist').innerHTML = rows.map(p => {
@@ -490,7 +512,7 @@ function openDetail(k) {
         <table class="ftab"><thead><tr><th>基金</th><th>市值</th><th>報酬率</th><th>平均成本</th></tr></thead><tbody>
         ${p.funds.slice().sort((a, b) => (b.value || 0) - (a.value || 0)).map(f => `<tr>
           <td>${f.fund}<small>占 ${f.weight ?? '—'}%・${f.theme}・${f.date}</small><div class="wbar"><i style="width:${Math.min(100, f.weight || 0)}%"></i></div>
-            ${f.v ? `<div class="fv"><span class="vchip v-${f.v.k}">${f.v.icon} ${f.v.t}</span>${f.nav ? `<span class="tr">${f.v.trend}</span>${spark(f.nav.spark)}` : ''}</div>` : ''}</td>
+            ${f.v ? `<div class="fv"><span class="vchip v-${f.v.k}">${f.v.icon} ${f.v.t}</span>${mkChip(f)}${f.nav ? `<span class="tr">${f.v.trend}</span>${spark(f.nav.spark)}` : ''}</div>` : ''}</td>
           <td>${fmt(f.value)}<small>成本 ${fmt(f.cost)}</small></td>
           <td class="${isCash(f.fund) ? '' : cls(f.ret)}">${isCash(f.fund) ? '—' : (f.ret >= 0 ? '+' : '') + (f.ret ?? 0).toFixed(2) + '%'}</td>
           <td>${isCash(f.fund) ? '—' : fmt(f.price, 2)}<small>${isCash(f.fund) ? '' : f.units ? fmt(f.units, 2) + ' 單位' : ''}</small></td></tr>`).join('')}
@@ -540,6 +562,7 @@ function analysisHtml(p) {
     ${na.length ? `<p class="note">⚪ 淨值資料庫沒有：${na.map(f => short(f.fund)).join('、')}（只能看成本報酬）</p>` : ''}
     ${inv ? `<div class="tbar">${themes.map(([k, v]) => `<i style="flex:${v};background:${THC[k] || '#bbb'}" title="${k} ${(v / inv * 100).toFixed(0)}%"></i>`).join('')}</div>
       <p class="note" style="margin-top:4px">${themes.map(([k, v]) => `<span style="color:${THC[k] || '#888'}">●</span> ${k} ${(v / inv * 100).toFixed(0)}%`).join('　')}（不含貨幣帳戶）</p>` : ''}
+    ${mkLine(p)}
     <p class="note">判斷方式：用含息淨值看近 1 月、近 3 月動能與 60 日均線，再對照客戶自己的成本。僅供自己檢視，不是投資建議。</p></div>`;
 }
 const THC = { '債券': '#3d6fb3', '多重資產': '#6b8f4e', '科技': '#c2412d', '台股': '#d98a2b', '原物料': '#8a6d24', '其他股票': '#7a5aa6' };
@@ -561,7 +584,7 @@ function renderFunds(rows) {
       <div class="sev sev-${t === 'down' ? 3 : t === 'fade' ? 2 : t === 'rebound' ? 1 : t === 'up' ? 0 : 'n'}"></div>
       <div class="fmain"><b>${g.fund}</b>
         <small>${g.nav ? `${TL[t]}・${trendTxt(g.nav)}` : '淨值資料庫沒有這檔'}</small>
-        <div class="fstat"><span>${g.clients.size} 位客戶・${g.list.length} 張</span><span>合計 ${wan(g.value)}</span><span class="${cls(g.cost ? g.value / g.cost - 1 : null)}">平均 ${pct(g.cost ? g.value / g.cost - 1 : null)}</span>${sw ? `<span class="vchip v-swap">🔴 ${sw} 張轉換候選</span>` : ''}</div></div>
+        <div class="fstat"><span>${g.clients.size} 位客戶・${g.list.length} 張</span><span>合計 ${wan(g.value)}</span><span class="${cls(g.cost ? g.value / g.cost - 1 : null)}">平均 ${pct(g.cost ? g.value / g.cost - 1 : null)}</span>${sw ? `<span class="vchip v-swap">🔴 ${sw} 張轉換候選</span>` : ''}${mkChip({ fund: g.fund, theme: theme(g.fund, g.nav && g.nav.cat) })}</div></div>
       <div class="fsp">${g.nav ? spark(g.nav.spark, 110, 34) : ''}</div>
       <div class="fpol" hidden>${g.list.sort((a, b) => (a.f.ret ?? 0) - (b.f.ret ?? 0)).map(x => `<a data-k="${encodeURIComponent(x.p.policy)}"><span>${mask(x.p.client, x.p.policy)}</span><span>${wan(x.f.value)}</span><span class="${cls(x.f.ret)}">${x.f.ret == null ? '—' : (x.f.ret >= 0 ? '+' : '') + x.f.ret.toFixed(1) + '%'}</span><span class="vchip v-${x.f.v ? x.f.v.k : 'na'}">${x.f.v ? x.f.v.icon + ' ' + x.f.v.t : ''}</span></a>`).join('')}</div>
     </div>`;
@@ -637,14 +660,127 @@ $('#btnLogin').onclick = login;
 $('#pw').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
 ['#fClient', '#fSort'].forEach(s => $(s).addEventListener('change', render));
 $('#fQ').addEventListener('input', render);
+
+// ── 市場建議：MRI × S&P 500 季節性 × 各市場資金流向（讀網站每日快照，不經 GAS） ──
+async function loadMkt() {
+  const get = u => fetch('/MOMO_FinSphere/data/' + u + '?t=' + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null);
+  const [mri, seas, flow] = await Promise.all([get('mri.json'), get('spx-seasonality.json'), get('seasonal-flow.json')]);
+  if (!mri || !flow) return;
+  const A = {}; (flow.assets || []).forEach(a => { A[a.key] = a; });
+  const h = mri.history || [], last = h[h.length - 1] || [mri.as_of, mri.value];
+  const d = new Date(), doy = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 864e5);
+  const ex = seas && seas.ex ? seas.ex[Math.min(365, doy) - 1] : null, win = seas && seas.win ? seas.win[Math.min(365, doy) - 1] : null;
+  const v = last[1], k = ex == null ? null : ex >= 0 ? (v >= 60 ? 'chop' : 'sun') : (v >= 60 ? 'storm' : 'cloud');
+  MKT = { mriDate: last[0], mri: v, ex, win, k, A, flowAsOf: (flow.assets[0] || {}).asOf || '', yr: flow.year_range, vix: A.VIX };
+  Object.values(A).forEach(a => { a.sig = msig(a); });
+}
+const WXI = {
+  sun: ['☀️', '晴', '#e3f1e6', '#1f6b3a', '歷史同期偏強，各類資產沒有一起跌', '可以照計畫加碼，挑訊號偏多的主題'],
+  chop: ['🌬️', '震盪', '#fbe6cc', '#8a4a12', '歷史同期偏強，但資產開始一起動，急跌機率較高', '不追高、分批進場；借款保單抗損低於 15% 的先別加碼'],
+  cloud: ['🌥️', '多雲', '#ecebe6', '#4a4a46', '歷史同期偏弱，但分散配置還有效', '持有為主，只挑「補漲候選」小量布局'],
+  storm: ['⛈️', '雷雨', '#f6d9d9', '#8f1d1d', '歷史同期偏弱，股、債、金又一起跌', '暫停加碼，先檢查借款保單的抗跌與抗損']
+};
+// 季節（月底前歷史表現）× 資金（本月至今 vs 往年同期）
+function msig(a) {
+  if (!a || a.vix || a.restAvg == null) return { k: 'none', t: '—', s: 0 };
+  const tail = a.restAvg >= 0.5 && a.restWin >= 60, head = a.restAvg <= 0 || a.restWin < 50;
+  const st = a.status;
+  const M = tail ? (st === '落後' ? ['catch', '補漲候選', 2] : st === '超前' ? ['ride', '順勢', 1] : ['tail', '季節順風', 1])
+    : head ? (st === '超前' ? ['hot', '留意停利', -1] : st === '落後' ? ['weak', '偏弱', -2] : ['headw', '季節逆風', -1])
+    : ['mid', '中性', 0];
+  return { k: M[0], t: M[1], s: M[2] };
+}
+// 基金 → 對應的市場或類股（順序有意義：台股先於科技）
+const MKMAP = [
+  [/日本|日經/, '日經225', '日本'], [/台灣|臺灣|奔騰|野村優質|野村中小|大壩|元大高科技|加權|高股息|台股|5G/, 'TWII', '台股'],
+  [/健康|生技|醫療/, '醫療保健類股', '醫療'], [/能源|油礦/, '能源類股', '能源'], [/黃金/, 'GOLD', '黃金'],
+  [/天然資源|原物料|礦業/, '原材料類股', '原物料'], [/金融/, '金融類股', '金融'], [/歐洲|德國/, '德國DAX', '歐洲'],
+  [/印度/, '印度NTFY', '印度'], [/韓國/, '韓國KOSPI', '韓國'], [/科技|AI|人工智慧|物聯網|半導體|機器人|數位|創新/, '科技類股', '科技'],
+  [/美國|美股/, 'S&P 500', '美股']
+];
+function mkOf(name, theme) {
+  if (!MKT || isCash(name) || theme === '債券' || theme === '多重資產') return null;
+  for (const [re, key, lab] of MKMAP) if (re.test(name) && MKT.A[key]) return { key, lab, a: MKT.A[key] };
+  if (theme === '其他股票' && MKT.A['S&P 500']) return { key: 'S&P 500', lab: '全球股票（以 S&P 500 代表）', a: MKT.A['S&P 500'] };
+  return null;
+}
+const sg = (x, d = 1) => x == null ? '—' : (x > 0 ? '+' : '') + x.toFixed(d);
+function aTxt(a) {
+  return `本月至今 ${sg(a.mtd, 2)}%，往年同期 ${sg(a.histAvg, 2)}%（${a.rankOf} 年中第 ${a.rank} 快，${a.status}）；歷史上月底前平均 ${sg(a.restAvg, 2)}%、${a.restWin}% 年份上漲`;
+}
+// 季節訊號 × 基金自己的走勢 → 建議
+function mkAdvice(sig, f) {
+  const t = f.nav ? trendOf(f.nav) : null, r = f.ret ?? 0, upish = t === 'up' || t === 'rebound';
+  if (sig.s > 0) return upish ? ['add', '可加碼候選'] : t ? ['wait', '等止跌再加'] : ['add', '可加碼候選（無淨值）'];
+  if (sig.s < 0) return r >= 10 ? ['trim', '停利檢查'] : ['hold', '不加碼'];
+  return ['mid', '中性'];
+}
+function mkLine(p) {
+  if (!MKT) return '';
+  const fs = p.funds.filter(f => !isCash(f.fund)).map(f => [f, mkOf(f.fund, f.theme)]).filter(x => x[1]);
+  if (!fs.length) return '';
+  const W = WXI[MKT.k] || WXI.cloud, pos = fs.some(x => x[1].a.sig.s > 0);
+  const warn = p.loan && p.loan.ratio != null && p.loan.room < 0.15 && pos ? `<p class="note" style="color:var(--r)">⚠️ 有主題季節偏多，但這張抗損只剩 ${(p.loan.room * 100).toFixed(1)}%，加碼前先確認借款水位</p>` : '';
+  return `<div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)"><p class="note" style="margin:0 0 4px">市場天氣 ${W[0]} ${W[1]}（MRI ${MKT.mri.toFixed(0)}）・季節性 × 資金流向：</p>
+    <div class="fv" style="margin:0">${fs.map(([f, m]) => `<span class="vchip s-${m.a.sig.k}" title="${aTxt(m.a)}">${short(f.fund)}｜${m.lab} ${m.a.sig.t}</span>`).join('')}</div>${warn}</div>`;
+}
+function mkChip(f) { const m = mkOf(f.fund, f.theme); return m && m.a.sig.k !== 'mid' ? `<span class="vchip s-${m.a.sig.k}" title="${aTxt(m.a)}">${m.lab}・${m.a.sig.t}</span>` : ''; }
+function renderMarket(rows) {
+  if (!MKT) { $('#cnt').textContent = ''; $('#plist').innerHTML = '<div class="empty">讀不到市場快照（data/mri.json、seasonal-flow.json）</div>'; return; }
+  const W = WXI[MKT.k] || WXI.cloud;
+  const loanLow = rows.filter(p => p.loan && p.loan.ratio != null && p.loan.room < 0.15);
+  // 依主題彙整持有
+  const T = new Map(), F = new Map();
+  rows.forEach(p => p.funds.forEach(f => {
+    const m = mkOf(f.fund, f.theme); if (!m) return;
+    if (!T.has(m.key)) T.set(m.key, { m, value: 0, funds: new Set() });
+    const g = T.get(m.key); g.value += f.value || 0; g.funds.add(f.fund);
+    if (!F.has(f.fund)) F.set(f.fund, { fund: f.fund, m, nav: f.nav, list: [], value: 0 });
+    const x = F.get(f.fund); x.list.push({ p, f }); x.value += f.value || 0;
+  }));
+  const themes = Object.values(MKT.A).filter(a => a.sig.k !== 'none').sort((a, b) => b.sig.s - a.sig.s || b.pctile - a.pctile);
+  const held = k => T.get(k);
+  const tcard = a => {
+    const g = held(a.key), cl = a.sig.s > 0 ? 'pos' : a.sig.s < 0 ? 'neg' : '';
+    return `<div class="mk-t ${cl}"><div class="hd"><b>${a.label}</b><span class="vchip s-${a.sig.k}">${a.sig.t}</span></div><p>${aTxt(a)}</p><p><em>${g ? `持有 ${g.funds.size} 檔・合計 ${wan(g.value)}` : '目前沒有持有對應基金'}</em></p></div>`;
+  };
+  // 基金建議
+  const groups = { add: [], wait: [], trim: [], hold: [] };
+  [...F.values()].forEach(x => {
+    const sig = x.m.a.sig; const adv = mkAdvice(sig, { nav: x.nav, ret: x.list.reduce((m, y) => Math.max(m, y.f.ret ?? -99), -99) });
+    x.adv = adv; x.sig = sig; if (groups[adv[0]]) groups[adv[0]].push(x);
+  });
+  const item = x => {
+    const t = x.nav ? trendOf(x.nav) : null;
+    return `<div class="it"><b>${short(x.fund)}</b> <span class="vchip s-${x.sig.k}">${x.m.lab}・${x.sig.t}</span>
+      <small>${x.nav ? `${TL[t]}：${trendTxt(x.nav)}` : '淨值資料庫沒有這檔'}</small>
+      <small>${x.list.length} 張保單・合計 ${wan(x.value)}${x.list.some(y => y.p.loan && y.p.loan.ratio != null) ? '・含借款保單' : ''}</small>
+      <div class="pl">${x.list.sort((a, b) => (a.f.ret ?? 0) - (b.f.ret ?? 0)).map(y => `<a data-k="${encodeURIComponent(y.p.policy)}"><span>${mask(y.p.client, y.p.policy)}</span><span>${wan(y.f.value)}</span><span class="${cls(y.f.ret)}">${y.f.ret == null ? '—' : sg(y.f.ret) + '%'}</span><span style="${y.p.loan && y.p.loan.ratio != null ? lvStyle(y.p.loan.ratio) : ''}">${y.p.loan && y.p.loan.ratio != null ? '抗損 ' + (y.p.loan.room * 100).toFixed(0) + '%' : ''}</span></a>`).join('')}</div></div>`;
+  };
+  const sec = (title, sub, arr) => arr.length ? `<div class="mk-h">${title}<small>${sub}</small></div><div class="mk-l">${arr.sort((a, b) => b.sig.s - a.sig.s || b.value - a.value).map(item).join('')}</div>` : '';
+  $('#cnt').textContent = `資金流向 ${MKT.flowAsOf}・MRI ${MKT.mriDate}`;
+  $('#plist').innerHTML = `
+    <div class="mk-wx" style="background:${W[2]};color:${W[3]}"><div class="ic">${W[0]}</div><h3>今日市場天氣：${W[1]}</h3><p>${W[4]}</p>
+      <div class="mk-k"><span>MRI 共振<b>${MKT.mri.toFixed(1)}</b>${MKT.mri >= 60 ? '（偏高）' : ''}</span><span>S&P 500 未來 20 日季節性<b>${sg(MKT.ex, 2)}</b> 百分點（${MKT.win}% 年份上漲）</span>${MKT.vix && MKT.vix.level != null ? `<span>VIX<b>${MKT.vix.level.toFixed(1)}</b>（本月歷史平均 ${MKT.vix.histLevel.toFixed(1)}）</span>` : ''}</div>
+      <div class="mk-do">👉 ${W[5]}${loanLow.length && MKT.mri >= 60 ? `；目前有 ${loanLow.length} 張借款保單抗損低於 15%：${loanLow.map(p => mask(p.client, p.policy)).join('、')}` : ''}</div></div>
+    ${sec('🟢 可加碼候選', '主題季節順風／補漲，基金本身走勢向上或止跌', groups.add)}
+    ${sec('🟡 等止跌再加', '主題偏多，但基金還在跌', groups.wait)}
+    ${sec('🟠 停利檢查', '主題季節逆風或已超前，且有保單獲利 ≥10%', groups.trim)}
+    ${sec('⚪ 先不加碼', '主題季節逆風或偏弱', groups.hold)}
+    <div class="mk-h">各市場與類股訊號<small>季節性 = 過去 ${MKT.yr ? MKT.yr.end - MKT.yr.start + 1 : 25} 年同一天到月底；資金 = 本月至今比往年同期快或慢</small></div>
+    <div class="mk-th">${themes.map(tcard).join('')}</div>
+    <p class="note" style="margin-top:12px">判斷方式：月底前歷史平均 ≥ +0.5% 且 ≥ 60% 年份上漲為「季節順風」，平均 ≤ 0 或上漲年份 < 50% 為「逆風」；再看本月至今在歷年中的排位（前 1/4 超前、後 1/4 落後）。順風＋落後＝補漲候選，逆風＋超前＝留意停利。債券、多重資產不套用季節性。月初與月底前幾天樣本短，看方向就好。僅供自己判斷，不是投資建議。</p>`;
+  $('#plist').querySelectorAll('.mk-l .it').forEach(el => el.onclick = e => { if (e.target.closest('a')) return; el.classList.toggle('open'); });
+}
+
 $('#plist').addEventListener('click', e => {
-  const a = e.target.closest('.fpol a'); if (a) return openDetail(decodeURIComponent(a.dataset.k));
+  const a = e.target.closest('.fpol a, .mk-l .pl a'); if (a) return openDetail(decodeURIComponent(a.dataset.k));
   const f = e.target.closest('.frow'); if (f) { const box = f.querySelector('.fpol'); box.hidden = !box.hidden; return; }
   const r = e.target.closest('.prow'); if (r) openDetail(decodeURIComponent(r.dataset.k));
 });
 document.querySelectorAll('.vtab button').forEach(b => b.onclick = () => {
   VIEW = b.dataset.v; document.querySelectorAll('.vtab button').forEach(x => x.classList.toggle('on', x === b));
-  $('#fSort').hidden = VIEW === 'fund'; render();
+  $('#fSort').hidden = VIEW !== 'policy'; render();
 });
 $('#detail').addEventListener('click', e => { if (e.target.id === 'detail') closeDetail(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#loanModal').classList.contains('show')) $('#loanModal').classList.remove('show'); else closeDetail(); } });
