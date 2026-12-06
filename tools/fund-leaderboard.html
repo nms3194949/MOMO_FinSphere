@@ -45,7 +45,7 @@
   @media (max-width:640px) { #box.lb th:nth-child(4), #box.lb td:nth-child(4), #box.lb th:nth-child(7), #box.lb td:nth-child(7) { display:none; } .tk span { width:20px; } }
   .pc { display:inline-block; font-size:11.5px; font-weight:600; padding:0 7px; border-radius:999px; margin:0 3px 2px 0; border:1.5px solid var(--b); background:var(--b); color:#fff; line-height:1.55; }
   .pc.o { background:#fff; color:var(--b); }
-  .p-安達 { --b:#1a1a1a; } .p-元大 { --b:#0a6fd1; } .p-法巴 { --b:#00915a; } .p-安聯 { --b:#003781; }
+  .p-安達 { --b:#6E27C5; } .p-元大 { --b:#0a6fd1; } .p-法巴 { --b:#00915a; } .p-安聯 { --b:#003781; }
 </style>
 </head>
 <body>
@@ -219,7 +219,7 @@ function render() {
     box.innerHTML = `<table><thead><tr>${th('cat', '類別')}${th('tk', '市場趨勢', 'l')}${th('name', '基金（去重）', 'l')}${th('ret', '報酬率')}${th('cls', '上榜級別數')}${th('plat', '平台', 'l')}${th('db', '資料庫')}</tr></thead><tbody>${rs.map(r => `<tr><td>${r['類別']}</td><td style="text-align:left">${tkHtml(r['類別'])}</td>
       <td class="nm">${r['基金（去重）']}<small>${r['採用級別']}・${r['幣別']}</small></td><td class="${cl(num(r['報酬率(%)']))}">${f(num(r['報酬率(%)']))}%</td><td>${r['上榜級別數']}</td><td style="text-align:left">${plat(r) || '<span style="color:#aaa">平台沒有</span>'}</td><td>${r['資料庫代號'] || ''}</td></tr>`).join('')}</tbody></table>`;
     box.querySelectorAll('th[data-ls]').forEach(h => h.onclick = () => { const k = h.dataset.ls; LS = { k, asc: LS.k === k ? !LS.asc : (k === 'cat' || k === 'name') }; render(); });
-    note.textContent = '市場趨勢＝這檔基金所屬類別的方向：▲漲、▼跌、▬持平（±0.2% 內）；日、週用龍虎榜前 10 名平均（會偏高；台灣股票型用 NAV 資料庫算），月、季、半年用全平台基金中位數（較能代表整個市場）。點「市場趨勢」排序時，越長天期權重越大。點欄位標題可排序（再點一次反向）；平台欄依「同級別可買的平台數」排序。只列美元、歐元、新臺幣級別；同一檔基金多個級別只留一個（優先美元→新臺幣→歐元）。平台標籤用各家顏色（安達黑、元大藍、法巴綠、安聯深藍）：實心＝同級別可買，空心＊＝平台有這檔基金的其他級別。';
+    note.textContent = '市場趨勢＝這檔基金所屬類別的方向：▲漲、▼跌、▬持平（±0.2% 內）；日、週用龍虎榜前 10 名平均（會偏高；台灣股票型用 NAV 資料庫算），月、季、半年用全平台基金中位數（較能代表整個市場）。點「市場趨勢」排序時，越長天期權重越大。點欄位標題可排序（再點一次反向）；平台欄依「同級別可買的平台數」排序。只列美元、歐元、新臺幣級別；同一檔基金多個級別只留一個（優先美元→新臺幣→歐元）。平台標籤用各家顏色（安達紫、元大藍、法巴綠、安聯深藍）：實心＝同級別可買，空心＊＝平台有這檔基金的其他級別。';
   }
 }
 </script>
