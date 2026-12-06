@@ -7,6 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>基金龍虎榜｜自用</title>
 <meta name="theme-color" content="#0c152a">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <style>
   :root { --bg:#f6f1e7; --card:#fffdf8; --ink:#0c152a; --mut:#7a8296; --line:#e4dccb; --gold:#a88a3d; --up:#d23b2c; --dn:#1f8a4c; }
@@ -26,19 +27,26 @@
   .note { color:var(--mut); font-size:12.5px; margin:8px 2px; } select { font:inherit; font-size:13.5px; padding:5px 8px; border:1px solid var(--line); border-radius:8px; background:#fff; }
   td.nm { white-space:normal; min-width:220px; text-align:left; } th.l { text-align:left; } td.nm small { display:block; color:var(--mut); font-size:11.5px; }
   @media (max-width:640px) { #box.full th:nth-child(2), #box.full td:nth-child(2), #box.full th:nth-child(5), #box.full td:nth-child(5) { display:none; } td, th { padding:7px 4px; } }
+  .pbtn { font:inherit; font-size:13px; padding:5px 12px; border-radius:999px; border:1px solid var(--line); background:#fff; color:#44506a; cursor:pointer; margin:6px 0 10px 6px; }
+  .pbtn.on { background:#e8f5ec; border-color:#9fd0b0; color:#1f6b3a; font-weight:600; }
+  #chartWrap { position:relative; height:380px; margin-bottom:12px; }
+  .t-up { color:var(--up); font-weight:600; } .t-dn { color:var(--dn); font-weight:600; } .t-flat { color:#999; } .t-na { color:#aaa; font-style:italic; }
+  @media (max-width:640px) { #chartWrap { height:300px; } #box.trend th:nth-child(7), #box.trend td:nth-child(7), #box.trend th:nth-child(9), #box.trend td:nth-child(9) { display:none; } }
 </style>
 </head>
 <body>
 <header><div class="in"><h1>基金龍虎榜<small>自用・去重・全平台分布</small></h1><span class="sp"></span><span class="asof" id="asof"></span><a href="/MOMO_FinSphere/me/">自用工具</a></div></header>
 <main>
-  <div class="tabs" id="tabs"><button class="on" data-t="full">類別完整分布</button><button data-t="lb">龍虎榜（去重）</button></div>
+  <div class="tabs" id="tabs"><button class="on" data-t="trend">板塊趨勢</button><button data-t="full">類別完整分布</button><button data-t="lb">龍虎榜（去重）</button></div>
   <div class="seg" id="per"></div>
   <select id="cat" hidden></select>
+  <button type="button" id="platBtn" class="pbtn" hidden></button>
   <div class="card" id="box">讀取中…</div>
   <p class="note" id="note"></p>
 </main>
 <script>
-let D = null, T = 'full', P = null, SORT = null;
+let D = null, T = 'trend', P = null, SORT = null, CH = null, TS = { k: 'r1w', asc: false };
+let ONLYPLAT = false; try { ONLYPLAT = localStorage.getItem('lb_onlyplat') === '1'; } catch (e) {}
 const num = s => s === '' || s == null ? null : Number(String(s).replace(/,/g, ''));
 const f = (x, d = 2) => x == null || isNaN(x) ? '—' : (x > 0 ? '+' : '') + x.toFixed(d);
 const cl = x => x == null ? '' : x >= 0 ? 'up' : 'dn';
@@ -63,7 +71,7 @@ let INIT = false;
 function init() {
   if (INIT) { D.F = rows(D.full); D.L = rows(D.dedupe); return render(); } INIT = true;
   D.F = rows(D.full); D.L = rows(D.dedupe);
-  document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { T = b.dataset.t; document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b)); P = null; SORT = null; render(); });
+  document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { T = b.dataset.t; TS = { k: 'r1w', asc: false }; document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b)); P = null; SORT = null; render(); });
   document.getElementById('cat').onchange = render;
   render();
 }
@@ -75,7 +83,36 @@ function seg(list) {
 }
 function render() {
   const box = document.getElementById('box'), note = document.getElementById('note'), sel = document.getElementById('cat');
-  box.classList.toggle('full', T === 'full');
+  box.classList.toggle('full', T === 'full'); box.classList.toggle('trend', T === 'trend');
+  const pb = document.getElementById('platBtn'); pb.hidden = T !== 'lb';
+  if (CH && T !== 'trend') { CH.destroy(); CH = null; }
+  if (T === 'trend') {
+    sel.hidden = true; document.getElementById('per').innerHTML = ''; document.getElementById('per').style.display = 'none';
+    const tr = D.trend || [], c = D.chart;
+    const sg = v => typeof v === 'number' ? (v > 0 ? 't-up' : v < 0 ? 't-dn' : 't-flat') : '';
+    const n2 = v => typeof v === 'number' ? v.toFixed(2) : '—';
+    const tc = t => t === '上升' ? 't-up' : t === '下降' ? 't-dn' : t === '持平' ? 't-flat' : 't-na';
+    const ar = t => t === '上升' ? '▲ ' : t === '下降' ? '▼ ' : t === '持平' ? '▬ ' : '';
+    const rows = tr.slice().sort((a, b) => { const k = TS.k; if (k === 'category' || k === 'trend') return (TS.asc ? 1 : -1) * String(b[k]).localeCompare(String(a[k]), 'zh-Hant'); const av = typeof a[k] === 'number' ? a[k] : -1e9, bv = typeof b[k] === 'number' ? b[k] : -1e9; return TS.asc ? av - bv : bv - av; });
+    box.innerHTML = `${c && c.dates && c.dates.length ? '<div id="chartWrap"><canvas id="trendChart"></canvas></div>' : ''}
+      <table><thead><tr><th data-s="category">類別</th><th data-s="r1d">一日</th><th data-s="r1w">一週</th><th data-s="r1m">一月</th><th data-s="r3m">三月</th><th data-s="r6m">六月</th><th data-s="volatility">波動度</th><th data-s="trend">動能方向</th><th data-s="latestDate">日期</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r.category}</td>
+      <td class="${sg(r.r1d)}">${n2(r.r1d)}</td><td class="${sg(r.r1w)}">${n2(r.r1w)}</td><td class="${sg(r.r1m)}">${n2(r.r1m)}</td><td class="${sg(r.r3m)}">${n2(r.r3m)}</td><td class="${sg(r.r6m)}">${n2(r.r6m)}</td>
+      <td style="color:var(--mut)">${n2(r.volatility)}</td><td class="${tc(r.trend)}">${ar(r.trend)}${r.trend}</td><td>${r.latestDate || ''}</td></tr>`).join('') || '<tr><td colspan="9">尚無資料</td></tr>'}</tbody></table>`;
+    box.querySelectorAll('th[data-s]').forEach(th => th.onclick = () => { const k = th.dataset.s; TS = { k, asc: TS.k === k ? !TS.asc : false }; render(); });
+    if (c && c.dates && c.dates.length && window.Chart) {
+      const PAL = ['#a88a3d', '#e07a5f', '#5b8f6b', '#3d5a80', '#d9a441', '#c2412d', '#5a9bc0', '#9c7a72', '#4aa3a8', '#d27c87', '#8a5a6a', '#6d6875', '#457b9d', '#f4a261', '#2a9d8f', '#b5532f', '#264653', '#7aa6c2'];
+      const TOP6 = tr.slice().sort((a, b) => (b.r1w ?? -1e9) - (a.r1w ?? -1e9)).slice(0, 6).map(r => r.category);
+      if (CH) CH.destroy();
+      CH = new Chart(document.getElementById('trendChart'), { type: 'line',
+        data: { labels: c.dates.map(d => d.slice(5)), datasets: Object.keys(c.categories).map((k, i) => ({ hidden: TOP6.indexOf(k) < 0, label: k, data: c.categories[k], borderColor: PAL[i % PAL.length], backgroundColor: 'transparent', borderWidth: 1.6, pointRadius: 0, tension: .25, spanGaps: true })) },
+        options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'nearest', intersect: false },
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } }, tooltip: { callbacks: { label: x => x.dataset.label + '：' + (typeof x.parsed.y === 'number' ? x.parsed.y.toFixed(2) + '%' : '—') } } },
+          scales: { y: { ticks: { callback: v => v + '%' } } } } });
+    }
+    note.textContent = '上圖：各類別龍虎榜前 10 名的「一日報酬」每日變化，看板塊動能起伏；預設只顯示一週報酬前 6 名，點圖例可打開或隱藏其他類別。下表：各期報酬直接取自 MoneyDJ 該週期排行（不是用日報酬推算）；波動度＝近 20 日一日報酬的標準差；動能方向＝近 5 日一日報酬的走向。這裡是前 10 名平均，要看整個類別請切到「類別完整分布」。';
+    return;
+  }
+  document.getElementById('per').style.display = '';
   if (T === 'full') {
     sel.hidden = true;
     seg(['1M', '3M', '6M']);
@@ -94,7 +131,12 @@ function render() {
     seg(order.filter(p => D.L.some(r => r['週期'] === p)));
     const cats = [...new Set(D.L.filter(r => r['週期'] === P).map(r => r['類別']))];
     sel.hidden = false; const cur = sel.value; sel.innerHTML = '<option value="">全部類別</option>' + cats.map(c => `<option>${c}</option>`).join(''); sel.value = cats.indexOf(cur) >= 0 ? cur : '';
-    const rs = D.L.filter(r => r['週期'] === P && (!sel.value || r['類別'] === sel.value));
+    const onPlat = r => ['安達', '元大', '法巴', '安聯'].some(p => r[p]);
+    const all = D.L.filter(r => r['週期'] === P && (!sel.value || r['類別'] === sel.value));
+    const rs = ONLYPLAT ? all.filter(onPlat) : all;
+    pb.classList.toggle('on', ONLYPLAT);
+    pb.textContent = ONLYPLAT ? `✓ 只看平台買得到（${rs.length}/${all.length}）` : `只看平台買得到（隱藏 ${all.length - all.filter(onPlat).length} 檔）`;
+    pb.onclick = () => { ONLYPLAT = !ONLYPLAT; try { localStorage.setItem('lb_onlyplat', ONLYPLAT ? '1' : '0'); } catch (e) {} render(); };
     const plat = r => ['安達', '元大', '法巴', '安聯'].filter(p => r[p]).map(p => `<span class="chip ${r[p] === '✓' ? '' : 'o'}" title="${r[p] === '✓' ? '同級別可買' : '平台有其他級別'}">${p}${r[p] === '✓' ? '' : '*'}</span>`).join('');
     box.innerHTML = `<table><thead><tr><th>類別</th><th class="l">基金（去重）</th><th>報酬率</th><th>上榜級別數</th><th class="l">平台</th><th>資料庫</th></tr></thead><tbody>${rs.map(r => `<tr><td>${r['類別']}</td>
       <td class="nm">${r['基金（去重）']}<small>${r['採用級別']}・${r['幣別']}</small></td><td class="${cl(num(r['報酬率(%)']))}">${f(num(r['報酬率(%)']))}%</td><td>${r['上榜級別數']}</td><td style="text-align:left">${plat(r) || '<span style="color:#aaa">平台沒有</span>'}</td><td>${r['資料庫代號'] || ''}</td></tr>`).join('')}</tbody></table>`;

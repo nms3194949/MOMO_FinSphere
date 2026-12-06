@@ -7,7 +7,7 @@ const res = await fetch(GAS, { redirect: 'follow' });
 const d = await res.json();
 // GAS 還沒加 plus 或分頁還沒產生：不覆蓋，沿用上一次
 if (!d || !d.ok || !(d.full || []).length || !(d.dedupe || []).length) throw new Error('資料不完整，沿用上一次：' + JSON.stringify(d).slice(0, 200));
-const keep = { asOf: d.asOf, dedupe: d.dedupe, catDedupe: d.catDedupe, full: d.full };
+const keep = { asOf: d.asOf, dedupe: d.dedupe, catDedupe: d.catDedupe, full: d.full, chart: d.chart || null, trend: d.trend || [] };
 const text = JSON.stringify(keep) + '\n';
 const old = existsSync(OUT) ? readFileSync(OUT, 'utf8') : '';
 if (old && JSON.stringify({ ...JSON.parse(old), asOf: '' }) === JSON.stringify({ ...keep, asOf: '' })) console.log('龍虎榜資料沒有變動');
