@@ -1,0 +1,792 @@
+{
+ "1101": {
+  "eps_last4": 0.31,
+  "eps_prev4": -0.77,
+  "rev3_yoy_pct": 12.16,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "1233": {
+  "eps_last4": 1.01,
+  "eps_prev4": 0.8,
+  "rev3_yoy_pct": 5.48,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "1234": {
+  "eps_last4": 1.56,
+  "eps_prev4": 1.96,
+  "rev3_yoy_pct": -2.74,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "1418": {
+  "eps_last4": -1.63,
+  "eps_prev4": -0.19,
+  "rev3_yoy_pct": -83.92,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "1464": {
+  "eps_last4": 0.83,
+  "eps_prev4": 0.4,
+  "rev3_yoy_pct": 3.4,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-11",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "1521": {
+  "eps_last4": 1.72,
+  "eps_prev4": 0.63,
+  "rev3_yoy_pct": -3.89,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "1532": {
+  "eps_last4": 0.94,
+  "eps_prev4": 0.21,
+  "rev3_yoy_pct": -15.7,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "1603": {
+  "eps_last4": 3.08,
+  "eps_prev4": 3.67,
+  "rev3_yoy_pct": 36.27,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "1712": {
+  "eps_last4": 2.61,
+  "eps_prev4": 2.63,
+  "rev3_yoy_pct": 5.52,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "1730": {
+  "eps_last4": 4.81,
+  "eps_prev4": 4.43,
+  "rev3_yoy_pct": 1.6,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "2002": {
+  "eps_last4": 0.03,
+  "eps_prev4": -0.25,
+  "rev3_yoy_pct": 23.65,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "2105": {
+  "eps_last4": 1.67,
+  "eps_prev4": 1.57,
+  "rev3_yoy_pct": 9.14,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "2211": {
+  "eps_last4": 7.3,
+  "eps_prev4": 8.45,
+  "rev3_yoy_pct": -4.92,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "2353": {
+  "eps_last4": 2.02,
+  "eps_prev4": 1.37,
+  "rev3_yoy_pct": 25.83,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "2371": {
+  "eps_last4": -4.96,
+  "eps_prev4": 4.11,
+  "rev3_yoy_pct": -11.11,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "2373": {
+  "eps_last4": 3.99,
+  "eps_prev4": 3.84,
+  "rev3_yoy_pct": -1.02,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "2433": {
+  "eps_last4": 3.06,
+  "eps_prev4": 3.07,
+  "rev3_yoy_pct": 1.13,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "2450": {
+  "eps_last4": 1.82,
+  "eps_prev4": 1.59,
+  "rev3_yoy_pct": 15.37,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "2506": {
+  "eps_last4": 0.42,
+  "eps_prev4": -0.24,
+  "rev3_yoy_pct": 131.45,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "2608": {
+  "eps_last4": 1.98,
+  "eps_prev4": 2.11,
+  "rev3_yoy_pct": 57.37,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "2701": {
+  "eps_last4": 0.6,
+  "eps_prev4": 0.5,
+  "rev3_yoy_pct": 0.45,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "2706": {
+  "eps_last4": 0.73,
+  "eps_prev4": 0.57,
+  "rev3_yoy_pct": 2.35,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "2707": {
+  "eps_last4": 14.58,
+  "eps_prev4": 11.11,
+  "rev3_yoy_pct": 8.55,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "2836": {
+  "eps_last4": 0.8,
+  "eps_prev4": 0.63,
+  "rev3_yoy_pct": -5.67,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "3380": {
+  "eps_last4": 0.12,
+  "eps_prev4": -0.53,
+  "rev3_yoy_pct": 27.29,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-11",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "3494": {
+  "eps_last4": -1.43,
+  "eps_prev4": -1.66,
+  "rev3_yoy_pct": 16.03,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "4104": {
+  "eps_last4": 4.97,
+  "eps_prev4": 4.87,
+  "rev3_yoy_pct": 31.67,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "4440": {
+  "eps_last4": 2.18,
+  "eps_prev4": 0.92,
+  "rev3_yoy_pct": -21.24,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "4994": {
+  "eps_last4": 1.2,
+  "eps_prev4": 2.78,
+  "rev3_yoy_pct": -20.29,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-11",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "5388": {
+  "eps_last4": 5.23,
+  "eps_prev4": 4.87,
+  "rev3_yoy_pct": 51.89,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "5521": {
+  "eps_last4": 0.99,
+  "eps_prev4": 0.37,
+  "rev3_yoy_pct": 19.06,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "5533": {
+  "eps_last4": 0.7,
+  "eps_prev4": 0.75,
+  "rev3_yoy_pct": 74.09,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "6201": {
+  "eps_last4": 3.78,
+  "eps_prev4": 7.74,
+  "rev3_yoy_pct": 57.22,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "6671": {
+  "eps_last4": 1.87,
+  "eps_prev4": 2.65,
+  "rev3_yoy_pct": -12.89,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "6790": {
+  "eps_last4": 2.9,
+  "eps_prev4": 2.83,
+  "rev3_yoy_pct": 6.44,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "6807": {
+  "eps_last4": 4.78,
+  "eps_prev4": 6.53,
+  "rev3_yoy_pct": 11.24,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "6936": {
+  "eps_last4": 2.39,
+  "eps_prev4": 1.74,
+  "rev3_yoy_pct": 0.04,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "8341": {
+  "eps_last4": 5.97,
+  "eps_prev4": 4.6,
+  "rev3_yoy_pct": 4.45,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "8463": {
+  "eps_last4": 1.79,
+  "eps_prev4": 2.14,
+  "rev3_yoy_pct": 1.65,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "8908": {
+  "eps_last4": 2.21,
+  "eps_prev4": 2.26,
+  "rev3_yoy_pct": 21.99,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "9904": {
+  "eps_last4": 4.73,
+  "eps_prev4": 3.79,
+  "rev3_yoy_pct": 5.8,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "9908": {
+  "eps_last4": 2.23,
+  "eps_prev4": 1.71,
+  "rev3_yoy_pct": 3.21,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "9930": {
+  "eps_last4": 4.32,
+  "eps_prev4": 5.03,
+  "rev3_yoy_pct": 4.49,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "9931": {
+  "eps_last4": 2.9,
+  "eps_prev4": 2.74,
+  "rev3_yoy_pct": 22.74,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "9937": {
+  "eps_last4": 2.54,
+  "eps_prev4": 2.38,
+  "rev3_yoy_pct": 8.19,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "1580": {
+  "eps_last4": 10.89,
+  "eps_prev4": 12.9,
+  "rev3_yoy_pct": -3.92,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "1788": {
+  "eps_last4": 8.88,
+  "eps_prev4": 7.85,
+  "rev3_yoy_pct": 8.35,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "2063": {
+  "eps_last4": 1.6,
+  "eps_prev4": 1.74,
+  "rev3_yoy_pct": 5.26,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "2752": {
+  "eps_last4": 16.06,
+  "eps_prev4": 15.65,
+  "rev3_yoy_pct": 4.1,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "2756": {
+  "eps_last4": 3.72,
+  "eps_prev4": 3.19,
+  "rev3_yoy_pct": -16.05,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "3085": {
+  "eps_last4": -0.7,
+  "eps_prev4": -0.86,
+  "rev3_yoy_pct": 43.44,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "4107": {
+  "eps_last4": 8.75,
+  "eps_prev4": 7.46,
+  "rev3_yoy_pct": 9.63,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "4111": {
+  "eps_last4": 3.12,
+  "eps_prev4": 2.86,
+  "rev3_yoy_pct": 4.96,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "4126": {
+  "eps_last4": 5.92,
+  "eps_prev4": 5.56,
+  "rev3_yoy_pct": 4.51,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-11",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "4131": {
+  "eps_last4": -0.71,
+  "eps_prev4": -0.51,
+  "rev3_yoy_pct": 15.28,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "4205": {
+  "eps_last4": 4.21,
+  "eps_prev4": 4.44,
+  "rev3_yoy_pct": 1.87,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "4420": {
+  "eps_last4": 1.57,
+  "eps_prev4": 6.05,
+  "rev3_yoy_pct": 14.06,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-11",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "4550": {
+  "eps_last4": 2.19,
+  "eps_prev4": 2.47,
+  "rev3_yoy_pct": 19.74,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "4950": {
+  "eps_last4": 1.1,
+  "eps_prev4": -0.1,
+  "rev3_yoy_pct": 60.87,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "5206": {
+  "eps_last4": 6.48,
+  "eps_prev4": 3.86,
+  "rev3_yoy_pct": 21580.85,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "5278": {
+  "eps_last4": 1.6,
+  "eps_prev4": -3.05,
+  "rev3_yoy_pct": 31.38,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "5312": {
+  "eps_last4": 7.1,
+  "eps_prev4": 6.95,
+  "rev3_yoy_pct": 8.76,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "5604": {
+  "eps_last4": 1.26,
+  "eps_prev4": 0.84,
+  "rev3_yoy_pct": 3.6,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "6198": {
+  "eps_last4": -0.39,
+  "eps_prev4": -0.35,
+  "rev3_yoy_pct": 0.0,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "6264": {
+  "eps_last4": -0.59,
+  "eps_prev4": -0.51,
+  "rev3_yoy_pct": 749.85,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "6596": {
+  "eps_last4": 11.26,
+  "eps_prev4": 18.58,
+  "rev3_yoy_pct": -45.21,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "6629": {
+  "eps_last4": 11.21,
+  "eps_prev4": 7.49,
+  "rev3_yoy_pct": -14.11,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-11",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "6662": {
+  "eps_last4": 1.75,
+  "eps_prev4": 1.75,
+  "rev3_yoy_pct": 13.69,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "6803": {
+  "eps_last4": 18.6,
+  "eps_prev4": 18.04,
+  "rev3_yoy_pct": 5.19,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "6881": {
+  "eps_last4": 20.27,
+  "eps_prev4": 17.31,
+  "rev3_yoy_pct": 0.21,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "6997": {
+  "eps_last4": 2.38,
+  "eps_prev4": 4.08,
+  "rev3_yoy_pct": 28.95,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "7718": {
+  "eps_last4": 5.1,
+  "eps_prev4": 3.64,
+  "rev3_yoy_pct": 11.17,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "7811": {
+  "eps_last4": 7.8,
+  "eps_prev4": 14.62,
+  "rev3_yoy_pct": 2.81,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "8097": {
+  "eps_last4": -1.78,
+  "eps_prev4": -0.68,
+  "rev3_yoy_pct": 149.32,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "8279": {
+  "eps_last4": 7.55,
+  "eps_prev4": 10.78,
+  "rev3_yoy_pct": 0.9,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "8446": {
+  "eps_last4": 8.09,
+  "eps_prev4": 10.43,
+  "rev3_yoy_pct": 52.89,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "8916": {
+  "eps_last4": 2.15,
+  "eps_prev4": 2.9,
+  "rev3_yoy_pct": 2.31,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "8917": {
+  "eps_last4": 2.49,
+  "eps_prev4": 2.13,
+  "rev3_yoy_pct": 4.95,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "9962": {
+  "eps_last4": 0.49,
+  "eps_prev4": -0.12,
+  "rev3_yoy_pct": 39.55,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-06",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ }
+}
