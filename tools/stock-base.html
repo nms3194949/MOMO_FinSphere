@@ -518,10 +518,10 @@
       $('sheet').innerHTML =
         '<div class="sheet-h"><div><h2>' + esc(s.ticker) + ' ' + esc(s.name || '') + '</h2><div style="margin-top:6px">' + badge(s.status) + ' ' + flags(s.risk_flags) + '</div>' +
         (s.watch_note ? '<p class="note">觀察重點：' + esc(s.watch_note) + '</p>' : '') + (s.negative_reason ? '<p class="note">負樣本：' + esc(s.negative_reason) + '</p>' : '') + '</div><button class="x" aria-label="關閉" id="x">×</button></div>' +
-        '<div class="ctrl"><span class="seg" id="seg-tf"><button class="on" data-v="d">日K</button><button data-v="w">週K</button></span>' +
-        '<span class="seg" id="seg-rg"><button data-v="126">半年</button><button class="on" data-v="252">一年</button><button data-v="9999">全部</button></span>' +
+        '<div class="ctrl"><span class="seg" id="seg-tf"><button class="on" data-v="d">日K</button><button data-v="w">週K</button><button data-v="m">月K</button></span>' +
+        '<span class="seg" id="seg-rg"></span>' +
         '<span class="seg" id="seg-px"><button class="on" data-v="adj">還原價</button><button data-v="raw">原始價</button></span>' +
-        '<span class="legend"><span><i style="background:#f2c94c"></i>MA5</span><span><i style="background:#ff9f7a"></i>MA10</span><span><i style="background:#56a8ff"></i>MA20</span><span><i style="background:#3ecf8e"></i>MA60</span><span><i style="background:#b18cff"></i>MA120</span><span><i style="background:#9aa3b5"></i>MA240</span><span><i style="background:#d2b46a"></i>盤整區撐壓</span></span></div>' +
+        '<span class="legend"><span><i style="background:#f2c94c"></i>MA5</span><span><i style="background:#ff9f7a"></i>MA10</span><span><i style="background:#56a8ff"></i>MA20</span><span><i style="background:#3ecf8e"></i>MA60</span><span><i style="background:#b18cff"></i>MA120</span><span><i style="background:#9aa3b5"></i>MA240</span><span><i style="background:#d2b46a"></i>盤整區撐壓</span><span id="ma-note"></span></span></div>' +
         '<div id="chart-main"><div class="empty">' + (s.has_chart ? '圖表載入中…' : '目前沒有這檔的圖表資料（完成正式掃描、且在名單中的個股才有圖表）') + '</div></div>' +
         '<div class="ctrl"><span>均線糾結度歷史：</span><span class="legend"><span><i style="background:#f2c94c"></i>S3（門檻 2%）</span><span><i style="background:#d2b46a"></i>S4（門檻 3%）</span><span><i style="background:#b18cff"></i>S5</span></span></div><div id="chart-spread"></div>' +
         '<div class="grid2">' +
@@ -546,6 +546,12 @@
     function sma(arr, n) { var out = [], sum = 0, cnt = 0, q = []; for (var i = 0; i < arr.length; i++) { var v = arr[i]; q.push(v); if (v != null) { sum += v; cnt++; } if (q.length > n) { var o = q.shift(); if (o != null) { sum -= o; cnt--; } } out.push(q.length === n && cnt === n ? sum / n : null); } return out; }
 
     function series(d, mode, tf) {
+      if (tf === 'm') {
+        var M = d.monthly; if (!M) return [];
+        var raw = mode === 'raw';
+        return M.dates.map(function (t, i) { return { t: t, o: raw ? M.ro[i] : M.o[i], h: raw ? M.rh[i] : M.h[i], l: raw ? M.rl[i] : M.l[i], c: raw ? M.rc[i] : M.c[i], v: M.v[i] }; })
+          .filter(function (r) { return r.c != null && !isNaN(r.c); });
+      }
       var rows = d.dates.map(function (dt, i) {
         var f = mode === 'raw' && d.factor[i] ? d.factor[i] : 1;
         return { t: dt, o: d.o[i] * f, h: d.h[i] * f, l: d.l[i] * f, c: d.c[i] * f, v: d.v[i] };
@@ -563,65 +569,90 @@
       return rows;
     }
 
+    var RANGES = {
+      d: [['126', '半年'], ['252', '一年'], ['all', '全部']],
+      w: [['52', '一年'], ['104', '兩年'], ['all', '全部']],
+      m: [['36', '3 年'], ['60', '5 年'], ['120', '10 年'], ['all', '全部']]
+    };
+    var DEF_RANGE = { d: '252', w: '104', m: '60' };
+
     function drawCharts(d, s) {
       if (!window.LightweightCharts) { $('chart-main').innerHTML = '<div class="empty">圖表元件載入失敗</div>'; return; }
-      var st = { tf: 'd', rg: 252, px: 'adj' };
-      function opts(h) { return { height: h, layout: { background: { color: '#0f1629' }, textColor: '#b9b3a3', fontSize: 11 }, grid: { vertLines: { color: '#1b2440' }, horzLines: { color: '#1b2440' } }, rightPriceScale: { borderColor: '#26314f' }, timeScale: { borderColor: '#26314f' }, crosshair: { mode: 0 }, localization: { locale: 'zh-TW' } }; }
+      var st = { tf: 'd', rg: DEF_RANGE.d, px: 'adj' };
+      var TS = { borderColor: '#26314f', fixLeftEdge: true, fixRightEdge: true, rightOffset: 0, lockVisibleTimeRangeOnResize: true, minBarSpacing: 2 };
+      function opts(h) { return { height: h, layout: { background: { color: '#0f1629' }, textColor: '#b9b3a3', fontSize: 11 }, grid: { vertLines: { color: '#1b2440' }, horzLines: { color: '#1b2440' } }, rightPriceScale: { borderColor: '#26314f' }, timeScale: TS, crosshair: { mode: 0 }, localization: { locale: 'zh-TW' }, handleScale: { axisPressedMouseMove: { time: true, price: false } } }; }
+      function showRange(ch, n, total) {
+        if (n === 'all' || +n >= total) { ch.timeScale().fitContent(); return; }
+        ch.timeScale().setVisibleLogicalRange({ from: total - +n - 0.5, to: total - 0.5 });
+      }
+      function rangeButtons() {
+        $('seg-rg').innerHTML = RANGES[st.tf].map(function (r) { return '<button data-v="' + r[0] + '"' + (r[0] === st.rg ? ' class="on"' : '') + '>' + r[1] + '</button>'; }).join('');
+        seg('seg-rg', 'rg');
+      }
       function draw() {
         charts.forEach(function (c) { try { c.remove(); } catch (e) {} }); charts = [];
         var el = $('chart-main'); el.innerHTML = '';
         var rows = series(d, st.px, st.tf);
+        if (!rows.length) { el.innerHTML = '<div class="empty">這檔還沒有' + (st.tf === 'm' ? '月 K' : '') + '資料，下次每日掃描後就會補上</div>'; return; }
         var cs = rows.map(function (r) { return r.c; });
         var mas = [[5, '#f2c94c'], [10, '#ff9f7a'], [20, '#56a8ff'], [60, '#3ecf8e'], [120, '#b18cff'], [240, '#9aa3b5']].map(function (m) { return { n: m[0], c: m[1], v: sma(cs, m[0]) }; });
-        var show = st.tf === 'w' ? Math.ceil(st.rg / 5) : st.rg;
-        var from = Math.max(0, rows.length - show);
         var ch = LightweightCharts.createChart(el, opts(el.clientHeight || 420)); charts.push(ch);
         var cand = ch.addCandlestickSeries({ upColor: '#ff6b6b', downColor: '#3ecf8e', borderUpColor: '#ff6b6b', borderDownColor: '#3ecf8e', wickUpColor: '#ff6b6b', wickDownColor: '#3ecf8e' });
-        var sl = rows.slice(from);
-        cand.setData(sl.map(function (r) { return { time: r.t, open: r.o, high: r.h, low: r.l, close: r.c }; }));
-        mas.forEach(function (m) { var ls = ch.addLineSeries({ color: m.c, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }); ls.setData(sl.map(function (r, i) { var v = m.v[from + i]; return v == null ? { time: r.t } : { time: r.t, value: v }; })); });
+        cand.setData(rows.map(function (r) { return { time: r.t, open: r.o, high: r.h, low: r.l, close: r.c }; }));
+        mas.forEach(function (m) {
+          var ls = ch.addLineSeries({ color: m.c, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+          ls.setData(rows.map(function (r, i) { var v = m.v[i]; return v == null ? { time: r.t } : { time: r.t, value: v }; }));
+        });
         var vol = ch.addHistogramSeries({ priceScaleId: 'vol', priceFormat: { type: 'volume' }, color: 'rgba(210,180,106,.35)', lastValueVisible: false, priceLineVisible: false });
         ch.priceScale('vol').applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
-        vol.setData(sl.map(function (r) { return { time: r.t, value: r.v || 0 }; }));
+        vol.setData(rows.map(function (r) { return { time: r.t, value: r.v || 0 }; }));
         var v20 = sma(rows.map(function (r) { return r.v; }), 20);
         var vl = ch.addLineSeries({ priceScaleId: 'vol', color: '#d2b46a', lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
-        vl.setData(sl.map(function (r, i) { var v = v20[from + i]; return v == null ? { time: r.t } : { time: r.t, value: v }; }));
-        // 盤整區：以日期區間在當前口徑下重算撐壓（原始價模式同步轉換）
+        vl.setData(rows.map(function (r, i) { var v = v20[i]; return v == null ? { time: r.t } : { time: r.t, value: v }; }));
+        // 盤整區：以日期區間在當前口徑下重算撐壓（原始價模式同步轉換）；月 K 不畫
         var b = d.base;
-        if (b && st.tf === 'd') {
-          var inb = rows.filter(function (r) { return r.t >= b.start_date && r.t <= b.end_date; });
-          if (inb.length) {
-            var res = Math.max.apply(null, inb.map(function (r) { return r.h; })), sup = Math.min.apply(null, inb.map(function (r) { return r.l; }));
-            var endT = rows[rows.length - 1].t;
-            [[res, '壓力'], [sup, '支撐']].forEach(function (x) {
-              var ls = ch.addLineSeries({ color: '#d2b46a', lineWidth: 2, lineStyle: 0, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
-              ls.setData(rows.filter(function (r) { return r.t >= b.start_date && r.t >= sl[0].t; }).map(function (r) { return { time: r.t, value: x[0] }; }));
-              if (b.end_date < endT) ls.applyOptions({ lineStyle: 0 });
+        if (b && st.tf !== 'm') {
+          var dr = series(d, st.px, 'd').filter(function (r) { return r.t >= b.start_date && r.t <= b.end_date; });
+          if (dr.length) {
+            var res = Math.max.apply(null, dr.map(function (r) { return r.h; })), sup = Math.min.apply(null, dr.map(function (r) { return r.l; }));
+            var from = b.start_date; if (st.tf === 'w') { var sd = new Date(b.start_date + 'T00:00:00Z'); sd.setUTCDate(sd.getUTCDate() - (sd.getUTCDay() + 6) % 7); from = sd.toISOString().slice(0, 10); }
+            [res, sup].forEach(function (y) {
+              var ls = ch.addLineSeries({ color: '#d2b46a', lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+              ls.setData(rows.filter(function (r) { return r.t >= from; }).map(function (r) { return { time: r.t, value: y }; }));
             });
           }
         }
         if (st.tf === 'd') {
-          var marks = (d.events || []).filter(function (e) { return e.trade_date >= sl[0].t; }).map(function (e) {
+          var first = rows[0].t;
+          cand.setMarkers((d.events || []).filter(function (e) { return e.trade_date >= first; }).map(function (e) {
             var up = e.event_type === 'BREAKOUT' || e.event_type === 'EXTENDED';
             var bad = e.event_type === 'BREAKDOWN' || e.event_type === 'FALSE_BREAKOUT';
             return { time: e.trade_date, position: up ? 'belowBar' : 'aboveBar', color: up ? '#56a8ff' : bad ? '#ff6b6b' : '#d2b46a', shape: up ? 'arrowUp' : bad ? 'arrowDown' : 'circle', text: (EVT[e.event_type] || ['', e.event_type])[1] };
-          }).sort(function (a, z) { return a.time < z.time ? -1 : 1; });
-          cand.setMarkers(marks);
+          }).sort(function (a, z) { return a.time < z.time ? -1 : 1; }));
         }
-        ch.timeScale().fitContent();
-        // 糾結度歷史
+        showRange(ch, st.rg, rows.length);
+        $('ma-note').textContent = st.tf === 'd' ? '' : '（' + (st.tf === 'w' ? '週' : '月') + ' K 均線以根數計算）';
+        // 糾結度歷史（日線口徑）
         var el2 = $('chart-spread'); el2.innerHTML = '';
         var ch2 = LightweightCharts.createChart(el2, opts(170)); charts.push(ch2);
-        var dfrom = Math.max(0, d.dates.length - st.rg);
         [['s3', '#f2c94c'], ['s4', '#d2b46a'], ['s5', '#b18cff']].forEach(function (x, k) {
           var ls = ch2.addLineSeries({ color: x[1], lineWidth: k === 1 ? 2 : 1, priceLineVisible: false, lastValueVisible: true });
-          ls.setData(d.dates.slice(dfrom).map(function (dt, i) { var v = d[x[0]][dfrom + i]; return v == null ? { time: dt } : { time: dt, value: v }; }));
+          ls.setData(d.dates.map(function (dt, i) { var v = d[x[0]][i]; return v == null ? { time: dt } : { time: dt, value: v }; }));
           if (k === 0) { ls.createPriceLine({ price: 2, color: '#f2c94c', lineStyle: 2, lineWidth: 1, title: '2%' }); ls.createPriceLine({ price: 3, color: '#d2b46a', lineStyle: 2, lineWidth: 1, title: '3%' }); }
         });
-        ch2.timeScale().fitContent();
+        showRange(ch2, st.tf === 'd' ? st.rg : '252', d.dates.length);
       }
-      function seg(id, k) { $(id).querySelectorAll('button').forEach(function (b) { b.onclick = function () { $(id).querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); st[k] = k === 'rg' ? +b.getAttribute('data-v') : b.getAttribute('data-v'); draw(); }; }); }
-      seg('seg-tf', 'tf'); seg('seg-rg', 'rg'); seg('seg-px', 'px');
+      function seg(id, k) {
+        $(id).querySelectorAll('button').forEach(function (b) {
+          b.onclick = function () {
+            $(id).querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+            st[k] = b.getAttribute('data-v');
+            if (k === 'tf') { st.rg = DEF_RANGE[st.tf]; rangeButtons(); }
+            draw();
+          };
+        });
+      }
+      seg('seg-tf', 'tf'); seg('seg-px', 'px'); rangeButtons();
       draw();
     }
 

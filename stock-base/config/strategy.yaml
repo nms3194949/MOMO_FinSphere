@@ -59,4 +59,6 @@ history_keep_days: 260
 events_keep_days: 400
 
 # 圖表
-chart_days: 520                  # 約 2 年，供週 K 與 MA240
+chart_days: 520                  # 日 K 約 2 年（週 K 由日 K 合成）
+history_period: 10y              # Yahoo 下載長度；月 K 用完整長度
+chart_monthly_max: 240           # 月 K 最多輸出幾根（20 年）

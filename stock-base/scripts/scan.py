@@ -115,6 +115,21 @@ def analyze_stock(t, df, cfg, trade_date, official_row, manual, fundamentals=Non
     return core, events, m, df
 
 
+def monthly_bars(df, max_n=240):
+    """月 K：還原價與原始價分別由日線合成（原始價 = 還原價 ÷ 當日還原因子）。"""
+    f = (df["raw_close"] / df["close"]).where(df["close"] > 0)
+    raw = pd.DataFrame({"o": df["open"] * f, "h": df["high"] * f, "l": df["low"] * f, "c": df["raw_close"]})
+    key = df.index.to_period("M")
+    g_adj = df.groupby(key).agg(o=("open", "first"), h=("high", "max"), l=("low", "min"), c=("close", "last"),
+                                v=("volume", "sum"))
+    g_raw = raw.groupby(key).agg(o=("o", "first"), h=("h", "max"), l=("l", "min"), c=("c", "last"))
+    g_adj, g_raw = g_adj.iloc[-max_n:], g_raw.iloc[-max_n:]
+    r = lambda s: [None if pd.isna(x) else round(float(x), 2) for x in s]
+    return {"dates": [str(p) + "-01" for p in g_adj.index], "o": r(g_adj.o), "h": r(g_adj.h), "l": r(g_adj.l),
+            "c": r(g_adj.c), "v": [None if pd.isna(x) else int(x) for x in g_adj.v],
+            "ro": r(g_raw.o), "rh": r(g_raw.h), "rl": r(g_raw.l), "rc": r(g_raw.c)}
+
+
 def chart_payload(t, name, df, m, cfg, rec, events):
     n = int(cfg["chart_days"])
     d = df.iloc[-n:]
@@ -130,6 +145,7 @@ def chart_payload(t, name, df, m, cfg, rec, events):
         "factor": [None if pd.isna(x) else float(x) for x in factor],
         "s3": f2(mm["s3"]), "s4": f2(mm["s4"]), "s5": f2(mm["s5"]),
         "base_days": [None if pd.isna(x) else int(x) for x in mm["base_days"]],
+        "monthly": monthly_bars(df, int(cfg.get("chart_monthly_max", 240))),
         "base": rec.get("base"),
         "events": [e for e in events if e.get("ticker") == t][-30:],
     }
@@ -180,7 +196,7 @@ def main(argv=None):
             if t not in set(universe.ticker):
                 universe = pd.concat([universe, pd.DataFrame([{"ticker": t, "name": w["name"],
                                                                "market": w.get("market", "TWSE")}])])
-        hist = fm.fetch_history(universe)
+        hist = fm.fetch_history(universe, period=str(cfg.get("history_period", "10y")))
         if hist and not trade_date:
             trade_date = max(h.index[-1] for h in hist.values()).strftime("%Y-%m-%d")
             status["messages"].append("官方收盤取得失敗，交易日以 Yahoo 最新日期代替（未驗證）")
