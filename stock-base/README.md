@@ -17,6 +17,7 @@
 | `stock-base/scripts/notify.py` | LINE 重大事件通知（同日不重發） |
 | `stock-base/tests/` | 規格第 9 節驗收測試（合成資料） |
 | `data/stock-base/` | 網站讀取的輸出：`latest.json`、`history/`、`events.json`、`charts/`、`status.json` |
+| `nms3194949/stock-base-data` | 個股圖表（設了 `STOCK_DATA_TOKEN` 後改放這裡，每天 force push 覆蓋、不累積歷史；網頁依 `latest.json` 的 `chart_base` 讀取） |
 | `.github/workflows/stock-base-scan.yml` | 交易日 18:30 掃描、20:30 補跑 |
 
 ## 設計重點

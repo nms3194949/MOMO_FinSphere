@@ -540,7 +540,7 @@
         '<div class="box" style="margin-top:14px"><h3>40/60/120 日區間</h3><div class="tbl-wrap"><table class="mini"><thead><tr><th class="l">視窗</th><th>振幅</th><th>最高</th><th>最低</th><th class="l">期間</th></tr></thead><tbody>' + rgHtml + '</tbody></table></div><p class="note">區間與支撐壓力為還原價口徑；收盤價為實際成交價。</p></div>';
       $('x').onclick = closeModal;
       $('modal').classList.add('on'); document.body.style.overflow = 'hidden'; $('modal').scrollTop = 0;
-      if (s.has_chart) getJSON(BASE + 'charts/' + encodeURIComponent(t) + '.json').then(function (d) { drawCharts(d, s); }).catch(function () { $('chart-main').innerHTML = '<div class="empty">圖表讀取失敗</div>'; });
+      if (s.has_chart) getJSON((S.latest.chart_base || BASE + 'charts/') + encodeURIComponent(t) + '.json').then(function (d) { drawCharts(d, s); }).catch(function () { $('chart-main').innerHTML = '<div class="empty">圖表讀取失敗</div>'; });
     }
 
     function sma(arr, n) { var out = [], sum = 0, cnt = 0, q = []; for (var i = 0; i < arr.length; i++) { var v = arr[i]; q.push(v); if (v != null) { sum += v; cnt++; } if (q.length > n) { var o = q.shift(); if (o != null) { sum -= o; cnt--; } } out.push(q.length === n && cnt === n ? sum / n : null); } return out; }

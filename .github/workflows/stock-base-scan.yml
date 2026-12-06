@@ -6,6 +6,9 @@
 #   FINMIND_TOKEN               FinMind API token（基本面；沒設也能跑，但次數較少）
 #   LINE_CHANNEL_ACCESS_TOKEN   LINE 官方帳號 Messaging API token（重大事件通知）
 #   LINE_TO                     接收通知的 userId
+#   STOCK_DATA_TOKEN            可寫入 nms3194949/stock-base-data 的 fine-grained token。
+#                               有設 → 圖表檔改放獨立資料 repo，每天覆蓋、不累積歷史；
+#                               沒設 → 照舊存在本 repo 的 data/stock-base/charts/
 name: 低檔均線糾結掃描
 
 on:
@@ -46,9 +49,33 @@ jobs:
         run: python -m pytest stock-base/tests -q
 
       - name: 全市場掃描
-        run: python stock-base/scripts/scan.py ${{ inputs.force && '--force' || '' }}
+        run: |
+          EXTRA=""
+          if [ -n "$STOCK_DATA_TOKEN" ]; then
+            EXTRA="--charts-out _data/charts --chart-base https://momowinwin.com/stock-base-data/charts/"
+          fi
+          python stock-base/scripts/scan.py ${{ inputs.force && '--force' || '' }} $EXTRA
         env:
           FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
+          STOCK_DATA_TOKEN: ${{ secrets.STOCK_DATA_TOKEN }}
+
+      - name: 圖表推到獨立資料 repo（覆蓋，只留最新一份）
+        run: |
+          if [ -z "$STOCK_DATA_TOKEN" ] || [ ! -d _data/charts ]; then
+            echo "未設定 STOCK_DATA_TOKEN 或今天沒有產生圖表，略過"; exit 0
+          fi
+          cd _data
+          touch .nojekyll
+          printf '# stock-base-data\n\nMOMO 低檔均線糾結追蹤的個股圖表資料，由 MOMO_FinSphere 的 GitHub Actions 每日覆蓋，不保留歷史。\n' > README.md
+          git init -q -b main
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "圖表 $(TZ=Asia/Taipei date +%F)"
+          git push -q -f "https://x-access-token:${STOCK_DATA_TOKEN}@github.com/nms3194949/stock-base-data.git" main
+          cd .. && rm -rf _data data/stock-base/charts
+        env:
+          STOCK_DATA_TOKEN: ${{ secrets.STOCK_DATA_TOKEN }}
 
       - name: 重大事件通知
         continue-on-error: true

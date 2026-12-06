@@ -157,6 +157,8 @@ def main(argv=None):
     ap.add_argument("--csv-dir")
     ap.add_argument("--trade-date")
     ap.add_argument("--out", default=str(ROOT / "data" / "stock-base"))
+    ap.add_argument("--charts-out", help="圖表輸出資料夾（獨立資料 repo 用）；預設 OUT/charts")
+    ap.add_argument("--chart-base", default="", help="網頁讀圖表的網址前綴；空白 = 同站 ../data/stock-base/charts/")
     ap.add_argument("--no-fundamentals", action="store_true")
     a = ap.parse_args(argv)
 
@@ -334,7 +336,8 @@ def main(argv=None):
         return 0
 
     # 7. 寫出：圖表 → 歷史 → 事件 → latest（最後原子替換）
-    charts_dir = out / "charts"
+    charts_dir = Path(a.charts_out) if a.charts_out else out / "charts"
+    snapshot["chart_base"] = a.chart_base or None
     charts_dir.mkdir(parents=True, exist_ok=True)
     keep = set()
     for s in stocks:
