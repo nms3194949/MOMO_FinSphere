@@ -83,7 +83,7 @@ function render() {
     const k = SORT || 'med'; rs.sort((a, b) => (b[k] ?? -1e9) - (a[k] ?? -1e9));
     const lo = Math.min(...rs.map(r => Math.min(r.p25, r.top ?? r.p25, r.med))), hi = Math.max(...rs.map(r => Math.max(r.p75, r.top ?? r.p75, r.med)));
     const X = v => ((v - lo) / (hi - lo || 1) * 100).toFixed(1) + '%';
-    box.innerHTML = `<table><thead><tr><th>類別</th><th data-k="n">平台檔數</th><th data-k="med">中位數</th><th data-k="up">上漲比例</th><th>P25 ～ P75（金色 = 龍虎榜）</th><th data-k="top">龍虎榜去重平均</th><th data-k="prem">龍虎榜溢價</th></tr></thead><tbody>${rs.map(r => `<tr>
+    box.innerHTML = `<table><thead><tr><th>類別</th><th data-k="n">平台檔數</th><th data-k="med">中位數</th><th data-k="up">上漲比例</th><th>P25 ～ P75（金色 = 龍虎榜）</th><th data-k="top">龍虎榜</th><th data-k="prem">溢價</th></tr></thead><tbody>${rs.map(r => `<tr>
       <td>${r.c}</td><td>${r.n}</td><td class="${cl(r.med)}"><b>${f(r.med)}%</b></td><td>${r.up == null ? '—' : r.up.toFixed(0) + '%'}</td>
       <td><span class="box"><s style="left:${X(0)}"></s><i style="left:${X(r.p25)};width:calc(${X(r.p75)} - ${X(r.p25)})"></i><b style="left:${X(r.med)}"></b>${r.top != null ? `<em style="left:${X(Math.min(hi, r.top))}"></em>` : ''}</span></td>
       <td class="${cl(r.top)}">${r.top == null ? '—' : f(r.top) + '%'}</td><td>${r.prem == null ? '—' : f(r.prem)}</td></tr>`).join('')}</tbody></table>`;
