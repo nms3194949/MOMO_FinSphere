@@ -55,7 +55,7 @@
 <script>
 let D = null, T = 'trend', P = null, SORT = null, CH = null, TS = { k: 'r1w', asc: false };
 let CHMODE = 'top'; try { CHMODE = localStorage.getItem('lb_chmode') || 'top'; } catch (e) {}
-let QP = '1M';
+let QP = '1M', LS = { k: '', asc: false };
 let ONLYPLAT = false; try { ONLYPLAT = localStorage.getItem('lb_onlyplat') === '1'; } catch (e) {}
 const num = s => s === '' || s == null ? null : Number(String(s).replace(/,/g, ''));
 const f = (x, d = 2) => x == null || isNaN(x) ? '—' : (x > 0 ? '+' : '') + x.toFixed(d);
@@ -192,14 +192,19 @@ function render() {
     sel.hidden = false; const cur = sel.value; sel.innerHTML = '<option value="">全部類別</option>' + cats.map(c => `<option>${c}</option>`).join(''); sel.value = cats.indexOf(cur) >= 0 ? cur : '';
     const onPlat = r => ['安達', '元大', '法巴', '安聯'].some(p => r[p]);
     const all = D.L.filter(r => r['週期'] === P && (!sel.value || r['類別'] === sel.value));
-    const rs = ONLYPLAT ? all.filter(onPlat) : all;
+    const rs = (ONLYPLAT ? all.filter(onPlat) : all).slice();
     pb.classList.toggle('on', ONLYPLAT);
     pb.textContent = ONLYPLAT ? `✓ 只看平台買得到（${rs.length}/${all.length}）` : `只看平台買得到（隱藏 ${all.length - all.filter(onPlat).length} 檔）`;
     pb.onclick = () => { ONLYPLAT = !ONLYPLAT; try { localStorage.setItem('lb_onlyplat', ONLYPLAT ? '1' : '0'); } catch (e) {} render(); };
     const plat = r => ['安達', '元大', '法巴', '安聯'].filter(p => r[p]).map(p => `<span class="chip ${r[p] === '✓' ? '' : 'o'}" title="${r[p] === '✓' ? '同級別可買' : '平台有其他級別'}">${p}${r[p] === '✓' ? '' : '*'}</span>`).join('');
-    box.innerHTML = `<table><thead><tr><th>類別</th><th class="l">基金（去重）</th><th>報酬率</th><th>上榜級別數</th><th class="l">平台</th><th>資料庫</th></tr></thead><tbody>${rs.map(r => `<tr><td>${r['類別']}</td>
+    const PL = ['安達', '元大', '法巴', '安聯'];
+    const keyOf = { cat: r => r['類別'], name: r => r['基金（去重）'], ret: r => num(r['報酬率(%)']), cls: r => num(r['上榜級別數']), plat: r => PL.filter(p => r[p] === '✓').length * 10 + PL.filter(p => r[p]).length, db: r => r['資料庫代號'] ? 1 : 0 };
+    if (LS.k) { const g = keyOf[LS.k]; rs.sort((a, b) => { const x = g(a), y = g(b); const d = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'zh-Hant'); return (LS.asc ? d : -d) || num(b['報酬率(%)']) - num(a['報酬率(%)']); }); }
+    const th = (k, t, c = '') => `<th data-ls="${k}" class="${c}" style="cursor:pointer">${t}${LS.k === k ? (LS.asc ? ' ▲' : ' ▼') : ''}</th>`;
+    box.innerHTML = `<table><thead><tr>${th('cat', '類別')}${th('name', '基金（去重）', 'l')}${th('ret', '報酬率')}${th('cls', '上榜級別數')}${th('plat', '平台', 'l')}${th('db', '資料庫')}</tr></thead><tbody>${rs.map(r => `<tr><td>${r['類別']}</td>
       <td class="nm">${r['基金（去重）']}<small>${r['採用級別']}・${r['幣別']}</small></td><td class="${cl(num(r['報酬率(%)']))}">${f(num(r['報酬率(%)']))}%</td><td>${r['上榜級別數']}</td><td style="text-align:left">${plat(r) || '<span style="color:#aaa">平台沒有</span>'}</td><td>${r['資料庫代號'] || ''}</td></tr>`).join('')}</tbody></table>`;
-    note.textContent = '只列美元、歐元、新臺幣級別；同一檔基金多個級別只留一個（優先美元→新臺幣→歐元）。平台標籤：綠色＝同級別可買，金色＊＝平台有這檔基金的其他級別。';
+    box.querySelectorAll('th[data-ls]').forEach(h => h.onclick = () => { const k = h.dataset.ls; LS = { k, asc: LS.k === k ? !LS.asc : (k === 'cat' || k === 'name') }; render(); });
+    note.textContent = '點欄位標題可排序（再點一次反向）；平台欄依「同級別可買的平台數」排序。只列美元、歐元、新臺幣級別；同一檔基金多個級別只留一個（優先美元→新臺幣→歐元）。平台標籤：綠色＝同級別可買，金色＊＝平台有這檔基金的其他級別。';
   }
 }
 </script>
