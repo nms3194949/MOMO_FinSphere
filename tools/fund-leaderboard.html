@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<script src="/MOMO_FinSphere/assets/momo-gate.js"></script>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>基金龍虎榜｜自用</title>
+<meta name="theme-color" content="#0c152a">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<style>
+  :root { --bg:#f6f1e7; --card:#fffdf8; --ink:#0c152a; --mut:#7a8296; --line:#e4dccb; --gold:#a88a3d; --up:#d23b2c; --dn:#1f8a4c; }
+  * { box-sizing:border-box; } body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.6 -apple-system,'PingFang TC','Noto Sans TC','Microsoft JhengHei',sans-serif; }
+  header { background:var(--ink); color:#fff; } header .in { max-width:1100px; margin:0 auto; padding:14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; } header h1 { margin:0; font-size:19px; } header small { color:#d9c27a; margin-left:6px; font-size:12px; font-weight:400; } header .sp { flex:1; } header .asof { font-size:12px; color:#9aa5ba; } header a { font-size:12px; padding:4px 10px; border-radius:999px; border:1px solid #3a4560; color:#cdd5e3; text-decoration:none; }
+  main { max-width:1100px; margin:0 auto; padding:12px 14px 50px; }
+  .tabs, .seg { display:inline-flex; background:#fff; border:1px solid var(--line); border-radius:999px; padding:3px; margin:6px 6px 10px 0; }
+  .tabs button, .seg button { font:inherit; font-size:13.5px; border:0; background:none; padding:5px 14px; border-radius:999px; cursor:pointer; color:#44506a; }
+  .tabs button.on, .seg button.on { background:var(--ink); color:#fff; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; } th { text-align:right; color:var(--mut); font-weight:600; font-size:12px; padding:6px; border-bottom:1px solid var(--line); white-space:nowrap; cursor:pointer; }
+  td { text-align:right; padding:7px 6px; border-bottom:1px solid var(--line); white-space:nowrap; } th:first-child, td:first-child { text-align:left; }
+  .up { color:var(--up); } .dn { color:var(--dn); }
+  .box { position:relative; width:150px; height:14px; background:#efe9dc; border-radius:3px; display:inline-block; vertical-align:middle; }
+  .box i { position:absolute; top:2px; bottom:2px; background:#c9bfa6; border-radius:2px; } .box b { position:absolute; top:0; bottom:0; width:2px; background:var(--ink); } .box em { position:absolute; top:-2px; width:8px; height:18px; margin-left:-4px; background:var(--gold); border-radius:2px; } .box s { position:absolute; top:0; bottom:0; width:1px; background:#aaa; }
+  .chip { display:inline-block; font-size:11.5px; padding:0 7px; border-radius:999px; background:#e8f5ec; color:#1f6b3a; margin-right:3px; } .chip.o { background:#f1e8cf; color:#7a5f17; }
+  .note { color:var(--mut); font-size:12.5px; margin:8px 2px; } select { font:inherit; font-size:13.5px; padding:5px 8px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  td.nm { white-space:normal; min-width:220px; text-align:left; } th.l { text-align:left; } td.nm small { display:block; color:var(--mut); font-size:11.5px; }
+  @media (max-width:640px) { #box.full th:nth-child(2), #box.full td:nth-child(2), #box.full th:nth-child(5), #box.full td:nth-child(5) { display:none; } td, th { padding:7px 4px; } }
+</style>
+</head>
+<body>
+<header><div class="in"><h1>基金龍虎榜<small>自用・去重・全平台分布</small></h1><span class="sp"></span><span class="asof" id="asof"></span><a href="/MOMO_FinSphere/me/">自用工具</a><a href="https://script.google.com/macros/s/AKfycbw1_KrYAH7Posl9hV4_i5zuSMBn8swxaREWUkKr5Uyaf1L9jYEl14QanTRp_4pkerUw/exec" target="_blank" rel="noopener">原始龍虎榜 ↗</a></div></header>
+<main>
+  <div class="tabs" id="tabs"><button class="on" data-t="full">類別完整分布</button><button data-t="lb">龍虎榜（去重）</button></div>
+  <div class="seg" id="per"></div>
+  <select id="cat" hidden></select>
+  <div class="card" id="box">讀取中…</div>
+  <p class="note" id="note"></p>
+</main>
+<script>
+let D = null, T = 'full', P = null, SORT = null;
+const num = s => s === '' || s == null ? null : Number(String(s).replace(/,/g, ''));
+const f = (x, d = 2) => x == null || isNaN(x) ? '—' : (x > 0 ? '+' : '') + x.toFixed(d);
+const cl = x => x == null ? '' : x >= 0 ? 'up' : 'dn';
+const GAS = 'https://script.google.com/macros/s/AKfycbw1_KrYAH7Posl9hV4_i5zuSMBn8swxaREWUkKr5Uyaf1L9jYEl14QanTRp_4pkerUw/exec?plus=1';
+function take(d, live) {
+  if (!d || !(d.full || []).length) return false;
+  D = d; document.getElementById('asof').textContent = (live ? '即時 ' : '快照 ') + (d.asOf || '');
+  init(); return true;
+}
+(async () => {
+  let shown = false;
+  try { const r = await fetch('/MOMO_FinSphere/data/leaderboard-plus.json?t=' + Date.now()); if (r.ok) shown = take(await r.json(), false); } catch (e) {}
+  try {
+    const ac = new AbortController(); setTimeout(() => ac.abort(), 20000);
+    const r = await fetch(GAS, { signal: ac.signal }); const d = await r.json();
+    if (d && d.ok) shown = take(d, true) || shown;
+  } catch (e) {}
+  if (!shown) document.getElementById('box').textContent = '讀不到資料：請確認龍虎榜 GAS 已加上 ?plus=1 並重新部署、且 lbpRunAll 跑過。';
+})();
+function rows(a) { const h = a[0] || []; return a.slice(1).map(r => Object.fromEntries(h.map((k, i) => [k, r[i]]))); }
+let INIT = false;
+function init() {
+  if (INIT) { D.F = rows(D.full); D.L = rows(D.dedupe); return render(); } INIT = true;
+  D.F = rows(D.full); D.L = rows(D.dedupe);
+  document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { T = b.dataset.t; document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b)); P = null; SORT = null; render(); });
+  document.getElementById('cat').onchange = render;
+  render();
+}
+function seg(list) {
+  if (!P || list.indexOf(P) < 0) P = list[0];
+  const el = document.getElementById('per');
+  el.innerHTML = list.map(p => `<button class="${p === P ? 'on' : ''}">${p}</button>`).join('');
+  el.querySelectorAll('button').forEach(b => b.onclick = () => { P = b.textContent; render(); });
+}
+function render() {
+  const box = document.getElementById('box'), note = document.getElementById('note'), sel = document.getElementById('cat');
+  box.classList.toggle('full', T === 'full');
+  if (T === 'full') {
+    sel.hidden = true;
+    seg(['1M', '3M', '6M']);
+    let rs = D.F.filter(r => r['期間'] === P).map(r => ({ c: r['類別'], n: num(r['平台基金檔數']), mean: num(r['平均(%)']), med: num(r['中位數(%)']), up: num(r['上漲比例(%)']), p25: num(r['P25(%)']), p75: num(r['P75(%)']), mx: num(r['最高(%)']), mn: num(r['最低(%)']), top: num(r['龍虎榜去重平均(%)']), prem: num(r['龍虎榜溢價(百分點)']) }));
+    const k = SORT || 'med'; rs.sort((a, b) => (b[k] ?? -1e9) - (a[k] ?? -1e9));
+    const lo = Math.min(...rs.map(r => Math.min(r.p25, r.top ?? r.p25, r.med))), hi = Math.max(...rs.map(r => Math.max(r.p75, r.top ?? r.p75, r.med)));
+    const X = v => ((v - lo) / (hi - lo || 1) * 100).toFixed(1) + '%';
+    box.innerHTML = `<table><thead><tr><th>類別</th><th data-k="n">平台檔數</th><th data-k="med">中位數</th><th data-k="up">上漲比例</th><th>P25 ～ P75（金色 = 龍虎榜）</th><th data-k="top">龍虎榜去重平均</th><th data-k="prem">龍虎榜溢價</th></tr></thead><tbody>${rs.map(r => `<tr>
+      <td>${r.c}</td><td>${r.n}</td><td class="${cl(r.med)}"><b>${f(r.med)}%</b></td><td>${r.up == null ? '—' : r.up.toFixed(0) + '%'}</td>
+      <td><span class="box"><s style="left:${X(0)}"></s><i style="left:${X(r.p25)};width:calc(${X(r.p75)} - ${X(r.p25)})"></i><b style="left:${X(r.med)}"></b>${r.top != null ? `<em style="left:${X(Math.min(hi, r.top))}"></em>` : ''}</span></td>
+      <td class="${cl(r.top)}">${r.top == null ? '—' : f(r.top) + '%'}</td><td>${r.prem == null ? '—' : f(r.prem)}</td></tr>`).join('')}</tbody></table>`;
+    box.querySelectorAll('th[data-k]').forEach(th => th.onclick = () => { SORT = th.dataset.k; render(); });
+    note.textContent = `資料：安達、元大、法巴、安聯平台上全部基金（同一檔多級別只算一次，優先美元→新臺幣→歐元），${(D.F[0] || {})['日期'] || ''}。中位數與上漲比例代表「整個類別」的真實表現；龍虎榜溢價 = 龍虎榜前段平均 − 類別中位數，越大代表龍虎榜被少數幾檔拉高。類別可在試算表「類別對照」分頁手動修正。`;
+  } else {
+    const order = ['一日', '一週', '一個月', '三個月', '六個月'];
+    seg(order.filter(p => D.L.some(r => r['週期'] === p)));
+    const cats = [...new Set(D.L.filter(r => r['週期'] === P).map(r => r['類別']))];
+    sel.hidden = false; const cur = sel.value; sel.innerHTML = '<option value="">全部類別</option>' + cats.map(c => `<option>${c}</option>`).join(''); sel.value = cats.indexOf(cur) >= 0 ? cur : '';
+    const rs = D.L.filter(r => r['週期'] === P && (!sel.value || r['類別'] === sel.value));
+    const plat = r => ['安達', '元大', '法巴', '安聯'].filter(p => r[p]).map(p => `<span class="chip ${r[p] === '✓' ? '' : 'o'}" title="${r[p] === '✓' ? '同級別可買' : '平台有其他級別'}">${p}${r[p] === '✓' ? '' : '*'}</span>`).join('');
+    box.innerHTML = `<table><thead><tr><th>類別</th><th class="l">基金（去重）</th><th>報酬率</th><th>上榜級別數</th><th class="l">平台</th><th>資料庫</th></tr></thead><tbody>${rs.map(r => `<tr><td>${r['類別']}</td>
+      <td class="nm">${r['基金（去重）']}<small>${r['採用級別']}・${r['幣別']}</small></td><td class="${cl(num(r['報酬率(%)']))}">${f(num(r['報酬率(%)']))}%</td><td>${r['上榜級別數']}</td><td style="text-align:left">${plat(r) || '<span style="color:#aaa">平台沒有</span>'}</td><td>${r['資料庫代號'] || ''}</td></tr>`).join('')}</tbody></table>`;
+    note.textContent = '只列美元、歐元、新臺幣級別；同一檔基金多個級別只留一個（優先美元→新臺幣→歐元）。平台標籤：綠色＝同級別可買，金色＊＝平台有這檔基金的其他級別。';
+  }
+}
+</script>
+</body>
+</html>

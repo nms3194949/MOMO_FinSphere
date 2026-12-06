@@ -44,6 +44,10 @@ jobs:
         continue-on-error: true   # GAS 暫時失敗時沿用上一次的資料
         run: node scripts/dividend-news.mjs
 
+      - name: 基金龍虎榜（完整版）快照
+        continue-on-error: true   # GAS 還沒加 ?plus=1 或暫時失敗時沿用上一次
+        run: node scripts/leaderboard-plus.mjs
+
       - name: 準備 MRI 圖卡工具（中文字型＋PNG 轉檔）
         continue-on-error: true   # 失敗時只是不更新 PNG 圖卡，其他照常
         run: |
