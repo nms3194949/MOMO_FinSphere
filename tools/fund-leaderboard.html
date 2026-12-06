@@ -203,6 +203,8 @@ function render() {
     const PL = ['安達', '元大', '法巴', '安聯'];
     // 各類別各期方向：日／週＝龍虎榜前 10 名平均（板塊趨勢），月／季／半年＝全平台基金中位數
     const TR = {}; (D.trend || []).forEach(t => { TR[t.category] = { d: t.r1d, w: t.r1w }; });
+    // 板塊趨勢沒有的類別（例如台灣股票型）：用龍虎榜去重後的類別平均補一日／一週
+    rows(D.catDedupe || []).forEach(r => { const c = r['類別'], k = r['週期'] === '一日' ? 'd' : r['週期'] === '一週' ? 'w' : null; if (!k) return; TR[c] = TR[c] || {}; if (TR[c][k] == null) TR[c][k] = num(r['平均(%)']); });
     const FM = (c, per) => { const r = (D.F || []).find(x => x['類別'] === c && x['期間'] === per); return r ? num(r['中位數(%)']) : null; };
     const tks = c => { const t = TR[c] || {}; return [['日', t.d, '一日：龍虎榜前10名平均'], ['週', t.w, '一週：龍虎榜前10名平均'], ['月', FM(c, '1M'), '1個月：全平台中位數'], ['季', FM(c, '3M'), '3個月：全平台中位數'], ['半', FM(c, '6M'), '6個月：全平台中位數']]; };
     const tkCls = v => v == null ? 'f' : v > 0.2 ? 'u' : v < -0.2 ? 'd' : 'f';
@@ -214,7 +216,7 @@ function render() {
     box.innerHTML = `<table><thead><tr>${th('cat', '類別')}${th('tk', '市場趨勢', 'l')}${th('name', '基金（去重）', 'l')}${th('ret', '報酬率')}${th('cls', '上榜級別數')}${th('plat', '平台', 'l')}${th('db', '資料庫')}</tr></thead><tbody>${rs.map(r => `<tr><td>${r['類別']}</td><td style="text-align:left">${tkHtml(r['類別'])}</td>
       <td class="nm">${r['基金（去重）']}<small>${r['採用級別']}・${r['幣別']}</small></td><td class="${cl(num(r['報酬率(%)']))}">${f(num(r['報酬率(%)']))}%</td><td>${r['上榜級別數']}</td><td style="text-align:left">${plat(r) || '<span style="color:#aaa">平台沒有</span>'}</td><td>${r['資料庫代號'] || ''}</td></tr>`).join('')}</tbody></table>`;
     box.querySelectorAll('th[data-ls]').forEach(h => h.onclick = () => { const k = h.dataset.ls; LS = { k, asc: LS.k === k ? !LS.asc : (k === 'cat' || k === 'name') }; render(); });
-    note.textContent = '市場趨勢＝這檔基金所屬類別的方向：▲漲、▼跌、▬持平（±0.2% 內）；日、週用龍虎榜前 10 名平均（會偏高），月、季、半年用全平台基金中位數（較能代表整個市場）。點「市場趨勢」排序時，越長天期權重越大。點欄位標題可排序（再點一次反向）；平台欄依「同級別可買的平台數」排序。只列美元、歐元、新臺幣級別；同一檔基金多個級別只留一個（優先美元→新臺幣→歐元）。平台標籤：綠色＝同級別可買，金色＊＝平台有這檔基金的其他級別。';
+    note.textContent = '市場趨勢＝這檔基金所屬類別的方向：▲漲、▼跌、▬持平（±0.2% 內）；日、週用龍虎榜前 10 名平均（會偏高；台灣股票型用 NAV 資料庫算），月、季、半年用全平台基金中位數（較能代表整個市場）。點「市場趨勢」排序時，越長天期權重越大。點欄位標題可排序（再點一次反向）；平台欄依「同級別可買的平台數」排序。只列美元、歐元、新臺幣級別；同一檔基金多個級別只留一個（優先美元→新臺幣→歐元）。平台標籤：綠色＝同級別可買，金色＊＝平台有這檔基金的其他級別。';
   }
 }
 </script>
