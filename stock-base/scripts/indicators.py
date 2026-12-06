@@ -430,4 +430,7 @@ def latest_numbers(df: pd.DataFrame, m: pd.DataFrame, cfg: dict) -> dict:
         "low_shift_pct": r2(row["low_shift"]),
         "vol_ratio": r2(row["vol_ratio"]),
         "avg20_lots": r2(row["avg20_lots"], 0),
+        # 20 日平均成交金額（萬元，原始價 × 股數）
+        "avg20_amount_wan": (r2((df["raw_close"] * df["volume"]).iloc[-20:].mean() / 1e4, 0)
+                             if "raw_close" in df and len(df) >= 20 else None),
     }

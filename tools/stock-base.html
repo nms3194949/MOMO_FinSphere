@@ -108,6 +108,15 @@
     .filters input[type=search] { min-width: 180px; flex: 1 1 180px; max-width: 280px; }
     .chip { border: 1px solid var(--line2); background: var(--card); color: var(--ink2); border-radius: 999px; padding: 5px 11px; font: inherit; font-size: 13px; cursor: pointer; }
     .chip.on { border-color: var(--gold); color: var(--gold); background: var(--gold-bg); }
+    .presets { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 12px; }
+    .preset { text-align: left; background: var(--card); border: 1px solid var(--line2); border-radius: 12px; padding: 9px 12px; color: var(--ink); font: inherit; cursor: pointer; }
+    .preset b { display: flex; justify-content: space-between; font-size: 14px; }
+    .preset b em { font-style: normal; color: var(--gold); font-variant-numeric: tabular-nums; }
+    .preset span { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.45; margin-top: 2px; }
+    .preset.on { border-color: var(--gold); background: var(--gold-bg); }
+    .flabel { font-size: 13px; color: var(--muted); }
+    .adv { margin: 0 0 10px; }
+    .adv summary { cursor: pointer; color: var(--ink2); font-size: 13px; margin-bottom: 8px; }
     .filters label { font-size: 13px; color: var(--ink2); display: inline-flex; align-items: center; gap: 6px; }
     .filters .num { width: 70px; }
     .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--bg2); }
@@ -219,15 +228,23 @@
     </section>
 
     <section class="panel" id="p-market">
+      <div class="presets" id="presets"></div>
+      <div class="filters">
+        <span class="flabel">排除</span><span id="f-ex"></span>
+        <label>流動性 <select id="f-liq"><option value="">不限</option><option value="amt500" selected>日均成交≥500萬</option><option value="amt1000">日均成交≥1千萬</option><option value="amt3000">日均成交≥3千萬</option><option value="amt10000">日均成交≥1億</option><option value="lots500">20日均量≥500張</option></select></label>
+      </div>
+      <details class="adv"><summary>進階條件</summary>
       <div class="filters" id="filters">
         <input type="search" id="f-q" placeholder="代號或名稱">
         <span id="f-status"></span>
         <label>盤整≥ <select id="f-bd"><option value="0">不限</option><option value="40">40日</option><option value="60">60日</option><option value="120">120日</option></select></label>
         <label>位階≤ <input class="num" type="number" id="f-pos" placeholder="%" min="0" max="100"></label>
         <label>S4≤ <input class="num" type="number" id="f-s4" placeholder="%" min="0" step="0.5"></label>
-        <label><input type="checkbox" id="f-liq"> 只看流動性≥500張</label>
         <select id="f-ind"><option value="">全部產業</option></select>
+        <button class="chip" id="f-reset" type="button">重設</button>
       </div>
+      </details>
+      <p class="note" id="f-summary" style="margin:0 0 10px"></p>
       <div id="t-market"></div>
     </section>
 
@@ -432,7 +449,7 @@
           '<td>' + (s.base_days != null ? s.base_days + ' 日' : '<span class="na">—</span>') + '<span class="sub">' + ['40', '60', '120'].map(function (n) { return num((s.range_pct || {})[n], 1, '%'); }).join(' / ') + '</span></td>' +
           '<td>' + num(sp.s3, 2) + ' / <b>' + num(sp.s4, 2) + '</b><span class="sub">' + num(sp.s5, 2) + ' / ' + num(sp.s6, 2) + '　10日達標 ' + (s.convergence_days_10 != null ? s.convergence_days_10 : '—') + '</span></td>' +
           '<td>' + num(s.ma60_slope10_pct, 2, '%') + '</td>' +
-          '<td>' + num(s.vol_ratio, 2) + '<span class="sub">' + (s.avg20_lots != null ? Math.round(s.avg20_lots).toLocaleString() + ' 張' : '—') + '</span></td>' +
+          '<td>' + num(s.vol_ratio, 2) + '<span class="sub">' + (s.avg20_lots != null ? Math.round(s.avg20_lots).toLocaleString() + ' 張' : '—') + '</span><span class="sub">' + fmtAmt(amount(s)) + '</span></td>' +
           '<td class="l">' + rangeCell(s) + '</td>' +
           '<td class="l">' + (flags(s.risk_flags) || '<span class="na">—</span>') + '</td>' +
           '<td class="l">' + dyn(s) + '</td></tr>';
@@ -464,22 +481,60 @@
       var cur = $('f-ind').value;
       $('f-ind').innerHTML = '<option value="">全部產業</option>' + Object.keys(inds).sort().map(function (i) { return '<option' + (i === cur ? ' selected' : '') + '>' + esc(i) + '</option>'; }).join('');
     }
-    function renderMarket() {
-      var q = $('f-q').value.trim(), bd = +$('f-bd').value, pos = $('f-pos').value, s4 = $('f-s4').value, liq = $('f-liq').checked, ind = $('f-ind').value;
+    function amount(s) {   // 萬元
+      if (s.avg20_amount_wan != null) return s.avg20_amount_wan;
+      return s.avg20_lots != null && s.close != null ? s.avg20_lots * 1000 * s.close / 1e4 : null;
+    }
+    function fmtAmt(w) { if (w == null || isNaN(w)) return '—'; return w >= 10000 ? '日均 ' + (w / 10000).toFixed(1) + ' 億' : '日均 ' + Math.round(w).toLocaleString() + ' 萬'; }
+    var BROKEN = ['INVALIDATED', 'FALSE_BREAKOUT'];
+    var PRESETS = [
+      ['pick', '⭐ 精選', 'A／B 級＋流動性門檻，排除破壞與虧損', function (s) { return (s.status === 'A' || s.status === 'B') && (s.risk_flags || []).indexOf('eps_negative') < 0; }],
+      ['pass', '🟢 正式符合', '六項正式條件全部通過', function (s) { return !!s.technical_pass; }],
+      ['near', '🎯 差一步', '只差一項正式條件，最值得等', function (s) { return !s.technical_pass && (s.failed_gates || []).length === 1 && BROKEN.indexOf(s.status) < 0 && s.status !== 'DATA_PENDING'; }],
+      ['long', '⏳ 長底 120 日', '盤整滿 120 個交易日且位階 ≤30%', function (s) { return s.base_days >= 120 && s.position252_pct <= 30; }],
+      ['change', '⚡ 今日有變化', '今天有事件或燈號改變', function (s) { return (s.events || []).length > 0 || (s.prev_status && s.prev_status !== s.status); }],
+      ['all', '全部', '不套用快速篩選', function () { return true; }]
+    ];
+    var EXCL = [['broken', '結構破壞／假突破', true], ['loss', '近四季虧損', false], ['anomaly', '資料異常／待補', true]];
+    S.preset = 'pick';
+    S.ex = { broken: true, loss: false, anomaly: true };
+    function baseFilter(s) {
+      var q = $('f-q').value.trim(), bd = +$('f-bd').value, pos = $('f-pos').value, s4 = $('f-s4').value, liq = $('f-liq').value, ind = $('f-ind').value;
       var on = Object.keys(S.statusFilter).filter(function (k) { return S.statusFilter[k]; });
-      var rows = (S.market || []).filter(function (s) {
-        if (q && (s.ticker + s.name).indexOf(q) < 0) return false;
-        if (on.length && on.indexOf(s.status) < 0) return false;
-        if (bd && !(s.base_days >= bd)) return false;
-        if (pos !== '' && !(s.position252_pct <= +pos)) return false;
-        if (s4 !== '' && !(s.spread_pct && s.spread_pct.s4 <= +s4)) return false;
-        if (liq && !(s.avg20_lots >= 500)) return false;
-        if (ind && s.industry !== ind) return false;
-        return true;
-      });
+      var rf = s.risk_flags || [];
+      if (S.ex.broken && BROKEN.indexOf(s.status) >= 0) return false;
+      if (S.ex.loss && rf.indexOf('eps_negative') >= 0) return false;
+      if (S.ex.anomaly && (s.status === 'DATA_PENDING' || rf.indexOf('data_anomaly') >= 0)) return false;
+      if (liq === 'lots500' && !(s.avg20_lots >= 500)) return false;
+      if (liq.indexOf('amt') === 0 && !(amount(s) >= +liq.slice(3))) return false;
+      if (q && (s.ticker + s.name).indexOf(q) < 0) return false;
+      if (on.length && on.indexOf(s.status) < 0) return false;
+      if (bd && !(s.base_days >= bd)) return false;
+      if (pos !== '' && !(s.position252_pct <= +pos)) return false;
+      if (s4 !== '' && !(s.spread_pct && s.spread_pct.s4 <= +s4)) return false;
+      if (ind && s.industry !== ind) return false;
+      return true;
+    }
+    function renderMarket() {
+      var all = S.market || [];
+      var base = all.filter(baseFilter);
+      $('presets').innerHTML = PRESETS.map(function (p) {
+        var n = base.filter(p[3]).length;
+        return '<button class="preset' + (S.preset === p[0] ? ' on' : '') + '" data-p="' + p[0] + '"><b>' + p[1] + '<em>' + n + '</em></b><span>' + p[2] + '</span></button>';
+      }).join('');
+      $('presets').querySelectorAll('button').forEach(function (b) { b.onclick = function () { S.preset = b.getAttribute('data-p'); renderMarket(); }; });
+      $('f-ex').innerHTML = EXCL.map(function (e) { return '<button class="chip' + (S.ex[e[0]] ? ' on' : '') + '" data-x="' + e[0] + '">' + e[1] + '</button>'; }).join(' ');
+      $('f-ex').querySelectorAll('button').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-x'); S.ex[k] = !S.ex[k]; renderMarket(); }; });
+      var pf = PRESETS.filter(function (p) { return p[0] === S.preset; })[0];
+      var rows = base.filter(pf[3]);
+      $('f-summary').textContent = '共 ' + all.length + ' 檔候選，依目前條件顯示 ' + rows.length + ' 檔。' + (S.preset === 'pick' && !rows.length ? '精選暫時沒有符合的個股，可改看「差一步」或放寬流動性。' : '');
       table('t-market', sortRows(rows));
     }
-    ['f-q', 'f-bd', 'f-pos', 's4', 'f-s4', 'f-liq', 'f-ind'].forEach(function (id) { var e = $(id); if (e) e.addEventListener('input', renderMarket); });
+    ['f-q', 'f-bd', 'f-pos', 'f-s4', 'f-liq', 'f-ind'].forEach(function (id) { var e = $(id); if (e) e.addEventListener('input', renderMarket); });
+    $('f-reset').onclick = function () {
+      $('f-q').value = ''; $('f-bd').value = '0'; $('f-pos').value = ''; $('f-s4').value = ''; $('f-ind').value = ''; $('f-liq').value = 'amt500';
+      S.statusFilter = {}; S.ex = { broken: true, loss: false, anomaly: true }; S.preset = 'pick'; buildFilters(S.market || []); renderMarket();
+    };
 
     // ---------- 事件 ----------
     function renderEvents() {
@@ -532,7 +587,7 @@
         '<span>近半年漲跌</span><b>' + num(s.chg120_pct, 1, '%') + '</b><span>盤整視窗 BaseDays</span><b>' + (s.base_days != null ? s.base_days + ' 日' : '—') + '</b>' +
         '<span>S3 / S4 / S5 / S6</span><b>' + num(sp.s3) + ' / ' + num(sp.s4) + ' / ' + num(sp.s5) + ' / ' + num(sp.s6) + '</b><span>近 10 日糾結達標</span><b>' + (s.convergence_days_10 != null ? s.convergence_days_10 + ' 日' : '—') + '</b>' +
         '<span>季線 10 日斜率</span><b>' + num(s.ma60_slope10_pct, 2, '%') + '</b><span>低點位移</span><b>' + num(s.low_shift_pct, 2, '%') + '</b>' +
-        '<span>5日/20日量比</span><b>' + num(s.vol_ratio) + '</b><span>20 日均量</span><b>' + (s.avg20_lots != null ? Math.round(s.avg20_lots).toLocaleString() + ' 張' : '—') + '</b></div></div>' +
+        '<span>5日/20日量比</span><b>' + num(s.vol_ratio) + '</b><span>20 日均量</span><b>' + (s.avg20_lots != null ? Math.round(s.avg20_lots).toLocaleString() + ' 張' : '—') + '</b><span>20 日均成交金額</span><b>' + fmtAmt(amount(s)) + '</b></div></div>' +
         '<div class="box"><h3>盤整區與基本面</h3><div class="kv">' +
         (b ? '<span>盤整區</span><b>' + esc(b.start_date) + '～' + esc(b.end_date) + '</b><span>確認日</span><b>' + esc(b.confirmed_date) + '</b><span>支撐 / 壓力（還原）</span><b>' + num(b.support) + ' / ' + num(b.resistance) + '</b>' + (b.breakout_date ? '<span>突破日</span><b>' + esc(b.breakout_date) + '</b>' : '') + (b.extension_pct != null ? '<span>距壓力</span><b>' + num(b.extension_pct, 1, '%') + '</b>' : '') : '<span>盤整區</span><b class="na">尚未確認</b>') +
         (f ? '<span>近四季 EPS</span><b>' + num(f.eps_last4) + '</b><span>再前四季 EPS</span><b>' + num(f.eps_prev4) + '</b><span>近 3 月營收年增</span><b>' + num(f.rev3_yoy_pct, 1, '%') + '</b><span>資料期間</span><b>' + esc(f.eps_latest_period || '—') + '／' + esc(f.rev_latest_month || '—') + '</b>' : '<span>基本面</span><b class="na">待補</b>') +
