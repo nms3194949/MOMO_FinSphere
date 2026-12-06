@@ -40,6 +40,9 @@
   .lg .box { width:70px; }
   .t-up { color:var(--up); font-weight:600; } .t-dn { color:var(--dn); font-weight:600; } .t-flat { color:#999; } .t-na { color:#aaa; font-style:italic; }
   @media (max-width:640px) { #chartWrap { height:300px; } #quadWrap { height:480px; } #box.trend th:nth-child(7), #box.trend td:nth-child(7), #box.trend th:nth-child(9), #box.trend td:nth-child(9) { display:none; } }
+  .tk { display:inline-flex; gap:3px; } .tk span { display:inline-flex; flex-direction:column; align-items:center; width:24px; font-size:10px; line-height:1.1; color:var(--mut); }
+  .tk b { font-size:13px; line-height:1.2; } .tk .u b { color:var(--up); } .tk .d b { color:var(--dn); } .tk .f b { color:#aaa; }
+  @media (max-width:640px) { #box.lb th:nth-child(4), #box.lb td:nth-child(4), #box.lb th:nth-child(7), #box.lb td:nth-child(7) { display:none; } .tk span { width:20px; } }
 </style>
 </head>
 <body>
@@ -131,7 +134,7 @@ function seg(list) {
 }
 function render() {
   const box = document.getElementById('box'), note = document.getElementById('note'), sel = document.getElementById('cat');
-  box.classList.toggle('full', T === 'full'); box.classList.toggle('trend', T === 'trend');
+  box.classList.toggle('full', T === 'full'); box.classList.toggle('trend', T === 'trend'); box.classList.toggle('lb', T === 'lb');
   const pb = document.getElementById('platBtn'); pb.hidden = T !== 'lb';
   if (CH && T !== 'trend') { CH.destroy(); CH = null; } if (QCH && T !== 'trend') { QCH.destroy(); QCH = null; }
   if (T === 'trend') {
@@ -198,13 +201,20 @@ function render() {
     pb.onclick = () => { ONLYPLAT = !ONLYPLAT; try { localStorage.setItem('lb_onlyplat', ONLYPLAT ? '1' : '0'); } catch (e) {} render(); };
     const plat = r => ['安達', '元大', '法巴', '安聯'].filter(p => r[p]).map(p => `<span class="chip ${r[p] === '✓' ? '' : 'o'}" title="${r[p] === '✓' ? '同級別可買' : '平台有其他級別'}">${p}${r[p] === '✓' ? '' : '*'}</span>`).join('');
     const PL = ['安達', '元大', '法巴', '安聯'];
-    const keyOf = { cat: r => r['類別'], name: r => r['基金（去重）'], ret: r => num(r['報酬率(%)']), cls: r => num(r['上榜級別數']), plat: r => PL.filter(p => r[p] === '✓').length * 10 + PL.filter(p => r[p]).length, db: r => r['資料庫代號'] ? 1 : 0 };
+    // 各類別各期方向：日／週＝龍虎榜前 10 名平均（板塊趨勢），月／季／半年＝全平台基金中位數
+    const TR = {}; (D.trend || []).forEach(t => { TR[t.category] = { d: t.r1d, w: t.r1w }; });
+    const FM = (c, per) => { const r = (D.F || []).find(x => x['類別'] === c && x['期間'] === per); return r ? num(r['中位數(%)']) : null; };
+    const tks = c => { const t = TR[c] || {}; return [['日', t.d, '一日：龍虎榜前10名平均'], ['週', t.w, '一週：龍虎榜前10名平均'], ['月', FM(c, '1M'), '1個月：全平台中位數'], ['季', FM(c, '3M'), '3個月：全平台中位數'], ['半', FM(c, '6M'), '6個月：全平台中位數']]; };
+    const tkCls = v => v == null ? 'f' : v > 0.2 ? 'u' : v < -0.2 ? 'd' : 'f';
+    const tkHtml = c => `<span class="tk">${tks(c).map(([l, v, tip]) => `<span class="${tkCls(v)}" title="${tip} ${v == null ? '—' : f(v) + '%'}"><b>${v == null ? '·' : v > 0.2 ? '▲' : v < -0.2 ? '▼' : '▬'}</b>${l}</span>`).join('')}</span>`;
+    const tkScore = c => tks(c).reduce((s, [, v], i) => s + (v == null ? 0 : (v > 0.2 ? 1 : v < -0.2 ? -1 : 0) * [1, 2, 3, 4, 5][i]), 0);
+    const keyOf = { cat: r => r['類別'], name: r => r['基金（去重）'], ret: r => num(r['報酬率(%)']), cls: r => num(r['上榜級別數']), plat: r => PL.filter(p => r[p] === '✓').length * 10 + PL.filter(p => r[p]).length, db: r => r['資料庫代號'] ? 1 : 0, tk: r => tkScore(r['類別']) };
     if (LS.k) { const g = keyOf[LS.k]; rs.sort((a, b) => { const x = g(a), y = g(b); const d = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'zh-Hant'); return (LS.asc ? d : -d) || num(b['報酬率(%)']) - num(a['報酬率(%)']); }); }
     const th = (k, t, c = '') => `<th data-ls="${k}" class="${c}" style="cursor:pointer">${t}${LS.k === k ? (LS.asc ? ' ▲' : ' ▼') : ''}</th>`;
-    box.innerHTML = `<table><thead><tr>${th('cat', '類別')}${th('name', '基金（去重）', 'l')}${th('ret', '報酬率')}${th('cls', '上榜級別數')}${th('plat', '平台', 'l')}${th('db', '資料庫')}</tr></thead><tbody>${rs.map(r => `<tr><td>${r['類別']}</td>
+    box.innerHTML = `<table><thead><tr>${th('cat', '類別')}${th('tk', '市場趨勢', 'l')}${th('name', '基金（去重）', 'l')}${th('ret', '報酬率')}${th('cls', '上榜級別數')}${th('plat', '平台', 'l')}${th('db', '資料庫')}</tr></thead><tbody>${rs.map(r => `<tr><td>${r['類別']}</td><td style="text-align:left">${tkHtml(r['類別'])}</td>
       <td class="nm">${r['基金（去重）']}<small>${r['採用級別']}・${r['幣別']}</small></td><td class="${cl(num(r['報酬率(%)']))}">${f(num(r['報酬率(%)']))}%</td><td>${r['上榜級別數']}</td><td style="text-align:left">${plat(r) || '<span style="color:#aaa">平台沒有</span>'}</td><td>${r['資料庫代號'] || ''}</td></tr>`).join('')}</tbody></table>`;
     box.querySelectorAll('th[data-ls]').forEach(h => h.onclick = () => { const k = h.dataset.ls; LS = { k, asc: LS.k === k ? !LS.asc : (k === 'cat' || k === 'name') }; render(); });
-    note.textContent = '點欄位標題可排序（再點一次反向）；平台欄依「同級別可買的平台數」排序。只列美元、歐元、新臺幣級別；同一檔基金多個級別只留一個（優先美元→新臺幣→歐元）。平台標籤：綠色＝同級別可買，金色＊＝平台有這檔基金的其他級別。';
+    note.textContent = '市場趨勢＝這檔基金所屬類別的方向：▲漲、▼跌、▬持平（±0.2% 內）；日、週用龍虎榜前 10 名平均（會偏高），月、季、半年用全平台基金中位數（較能代表整個市場）。點「市場趨勢」排序時，越長天期權重越大。點欄位標題可排序（再點一次反向）；平台欄依「同級別可買的平台數」排序。只列美元、歐元、新臺幣級別；同一檔基金多個級別只留一個（優先美元→新臺幣→歐元）。平台標籤：綠色＝同級別可買，金色＊＝平台有這檔基金的其他級別。';
   }
 }
 </script>
