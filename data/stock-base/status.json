@@ -1,0 +1,8 @@
+{
+ "run_at": null,
+ "ok": false,
+ "delayed": false,
+ "messages": [
+  "尚未執行第一次全市場掃描；目前顯示的是前次對話的初始名單（未驗證）"
+ ]
+}

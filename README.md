@@ -19,6 +19,7 @@ MOMO雙贏策略旗下的工具與數據網站：配息現金流試算、景氣�
 | `assets/momo-gate.js` | 自用工具密碼頁（放在自用頁 `<head>` 最前面） |
 | `me/index.html` | 專用工具首頁（有密碼，可加到手機主畫面） |
 | `tools/cycle.html` | 景氣循環儀表板：整合 MCS（短週期）與景氣羅盤（長週期） |
+| `tools/stock-base.html` | 低檔均線糾結追蹤（資料 `data/stock-base/`，掃描程式與參數在 `stock-base/`，每日由 `.github/workflows/stock-base-scan.yml` 更新） |
 
 ## 自用工具
 

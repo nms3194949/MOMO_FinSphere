@@ -1,0 +1,12 @@
+[
+  {"ticker":"9904","name":"寶成","market":"TWSE","seed_priority":"A","manual_watch":true,"note":"低位階，半年線靠攏；確認盤整天數及獲利變化","seed_snapshot":{"date":"2026-12-04","close":24.55,"s3":1.73,"s4":1.73}},
+  {"ticker":"4104","name":"佳醫","market":"TWSE","seed_priority":"A","manual_watch":true,"note":"近半年窄幅；確認長期區間與流動性","seed_snapshot":{"date":"2026-12-04","close":70.10,"s3":0.97,"s4":2.71}},
+  {"ticker":"5388","name":"中磊","market":"TWSE","seed_priority":"B","manual_watch":true,"note":"低位階，等待季線走平、盤整延長","seed_snapshot":{"date":"2026-12-04","close":68.90,"s3":0.84,"s4":3.68}},
+  {"ticker":"2373","name":"震旦行","market":"TWSE","seed_priority":"B","manual_watch":true,"note":"短均線收斂；成交量及修正幅度待確認","seed_snapshot":{"date":"2026-12-04","close":50.30,"s3":0.22,"s4":2.75}},
+  {"ticker":"1101","name":"台泥","market":"TWSE","seed_priority":"B","manual_watch":true,"note":"等待長短均線進一步收斂","seed_snapshot":{"date":"2026-12-04","close":24.70,"s3":3.21,"s4":3.81}},
+  {"ticker":"2105","name":"正新","market":"TWSE","seed_priority":"B","manual_watch":true,"note":"觀察低檔重新築底","seed_snapshot":{"date":"2026-12-04","close":29.10,"s3":1.66,"s4":4.14}},
+  {"ticker":"3380","name":"明泰","market":"TWSE","seed_priority":"C","manual_watch":true,"note":"低位階，季線尚未靠攏","seed_snapshot":{"date":"2026-12-04","close":27.95,"s3":3.81,"s4":9.24}},
+  {"ticker":"2371","name":"大同","market":"TWSE","seed_priority":"C","manual_watch":true,"note":"季線仍遠，確認底部是否成形","seed_snapshot":{"date":"2026-12-04","close":25.00,"s3":null,"s4":null,"s4_note":">=9.73"}},
+  {"ticker":"2002","name":"中鋼","market":"TWSE","seed_priority":"C","manual_watch":true,"note":"等待季線收斂","seed_snapshot":{"date":"2026-12-04","close":17.40,"s3":1.95,"s4":6.81}},
+  {"ticker":"2353","name":"宏碁","market":"TWSE","seed_priority":"C","manual_watch":true,"note":"中期均線仍偏空","seed_snapshot":{"date":"2026-12-04","close":28.30,"s3":2.58,"s4":9.35}}
+]

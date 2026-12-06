@@ -1,0 +1,62 @@
+# MOMO 低檔均線糾結股票追蹤系統｜策略參數 v1.0
+# 門檻為網站 v1 預設，尚未歷史回測，不代表統計上最佳參數。
+# 百分比皆為百分點數值（3 代表 3%）。修改後 strategy_version 請一併更新。
+
+strategy_version: "1.0"
+schema_version: "1.0"
+market: [TWSE, TPEx]
+timezone: Asia/Taipei
+
+min_history_days: 252
+ma_periods: [5, 10, 20, 60, 120, 240]
+
+# 4.1 位階
+low_position_max_pct: 30
+high_drawdown_min_pct: 25
+
+# 4.3 盤整
+base_windows: [120, 60, 40]
+base_range_max_pct: 20
+recent_20_range_max_pct: 10
+no_new_low_lookback: 20
+no_new_low_tolerance_pct: 2
+ma60_slope_lookback: 10
+ma60_slope_abs_max_pct: 1        # 下限 -1%
+ma60_slope_rising_max_pct: 2     # 上限 +2%
+
+# 4.2 均線糾結
+ma_short_spread_max_pct: 2
+ma_four_spread_max_pct: 3
+ma_five_spread_bonus_pct: 3
+convergence_lookback: 10
+convergence_min_days: 7
+
+# 4.4 量能
+volume_ratio_max: 0.7
+min_average_volume_lots: 500
+zero_volume_days_max: 3          # 近 20 日零成交天數達此數 → 資料異常
+
+# 4.5 突破
+breakout_volume_ratio: 1.5
+breakout_buffer_pct: 1
+breakout_max_extension_pct: 5
+false_breakout_days: 3
+event_status_hold_days: 20       # 突破／跌破／假突破狀態保留的交易日數
+replay_days: 450                 # 每次重放最近 N 個交易日重建盤整區與事件（可重現、冪等；需約 3 年歷史）
+
+# 5. 分級
+watch_score_min: 65
+priority_score_min: 80
+c_grade_position_max_pct: 30     # C 級：低位階早期築底
+c_grade_s4_max_pct: 5
+
+# 資料驗證
+min_coverage_pct: 90             # 掃描覆蓋率低於此值 → 不替換 latest，標示延遲
+price_mismatch_warn_pct: 0.5
+price_mismatch_fail_pct: 2
+fundamentals_refresh_days: 7
+history_keep_days: 260
+events_keep_days: 400
+
+# 圖表
+chart_days: 520                  # 約 2 年，供週 K 與 MA240

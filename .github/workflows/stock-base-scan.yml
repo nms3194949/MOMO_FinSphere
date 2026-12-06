@@ -1,0 +1,74 @@
+# MOMO 低檔均線糾結追蹤｜每日全市場掃描
+# 交易日台灣時間 18:30 執行；資料不齊（覆蓋率不足、Yahoo 未更新）時保留前次快照，20:30 再試一次。
+# 同一交易日已有正式快照會自動跳過（冪等），休市日官方收盤日期不變也會跳過。
+#
+# 選用 Secrets（Settings → Secrets and variables → Actions）：
+#   FINMIND_TOKEN               FinMind API token（基本面；沒設也能跑，但次數較少）
+#   LINE_CHANNEL_ACCESS_TOKEN   LINE 官方帳號 Messaging API token（重大事件通知）
+#   LINE_TO                     接收通知的 userId
+name: 低檔均線糾結掃描
+
+on:
+  schedule:
+    - cron: '30 10 * * 1-5'   # UTC 10:30 = 台灣 18:30（GitHub 排程可能延遲）
+    - cron: '30 12 * * 1-5'   # UTC 12:30 = 台灣 20:30 補跑
+  workflow_dispatch:
+    inputs:
+      force:
+        description: '同一交易日強制重算'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stock-base-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: stock-base/requirements.txt
+
+      - name: 安裝套件
+        run: pip install -r stock-base/requirements.txt
+
+      - name: 驗收測試
+        run: python -m pytest stock-base/tests -q
+
+      - name: 全市場掃描
+        run: python stock-base/scripts/scan.py ${{ inputs.force && '--force' || '' }}
+        env:
+          FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
+
+      - name: 重大事件通知
+        continue-on-error: true
+        run: python stock-base/scripts/notify.py
+        env:
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          LINE_TO: ${{ secrets.LINE_TO }}
+
+      - name: 有變動才提交
+        run: |
+          git add -A data/stock-base
+          if git diff --cached --quiet; then
+            echo "資料沒有變動，不提交"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "低檔均線糾結掃描 $(TZ=Asia/Taipei date +%F)"
+          for i in 1 2 3; do
+            git pull --rebase -X theirs origin "${GITHUB_REF_NAME}" && git push && exit 0
+            sleep 10
+          done
+          exit 1

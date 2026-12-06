@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>低檔均線糾結追蹤｜台股底部型態掃描｜MOMO財商智庫</title>
+  <meta name="description" content="每日收盤後掃描全體上市櫃普通股，找出低位階、長時間盤整、均線糾結、波動與量能收斂且尚未起漲的底部型態，並追蹤放量突破、跌破與假突破。型態研究紀錄，不構成投資建議。">
+  <link rel="canonical" href="https://momowinwin.com/MOMO_FinSphere/tools/stock-base.html">
+  <meta name="robots" content="index,follow">
+  <meta name="theme-color" content="#0b1020">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="MOMO財商智庫">
+  <meta property="og:locale" content="zh_TW">
+  <meta property="og:title" content="低檔均線糾結追蹤｜MOMO財商智庫">
+  <meta property="og:description" content="低位階 × 長期盤整 × 均線糾結 × 波動壓縮 × 量縮 × 未起漲，全市場每日掃描。">
+  <meta property="og:url" content="https://momowinwin.com/MOMO_FinSphere/tools/stock-base.html">
+  <meta property="og:image" content="https://momowinwin.com/og-default.png">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "name": "低檔均線糾結追蹤",
+      "url": "https://momowinwin.com/MOMO_FinSphere/tools/stock-base.html",
+      "applicationCategory": "FinanceApplication",
+      "operatingSystem": "Web",
+      "inLanguage": "zh-Hant-TW",
+      "description": "每日掃描台灣上市櫃普通股的低檔盤整與均線糾結型態，並追蹤突破與跌破事件。",
+      "isPartOf": {"@id": "https://momowinwin.com/#website"},
+      "author": {"@id": "https://momowinwin.com/momo-blog/about/#person"},
+      "offers": {"@type": "Offer", "price": "0", "priceCurrency": "TWD"}
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "MOMO雙贏策略", "item": "https://momowinwin.com/"},
+        {"@type": "ListItem", "position": 2, "name": "MOMO財商智庫", "item": "https://momowinwin.com/MOMO_FinSphere/"},
+        {"@type": "ListItem", "position": 3, "name": "所有工具", "item": "https://momowinwin.com/MOMO_FinSphere/tools/"},
+        {"@type": "ListItem", "position": 4, "name": "低檔均線糾結追蹤"}
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {"@type": "Question", "name": "什麼是均線糾結？",
+         "acceptedAnswer": {"@type": "Answer", "text": "多條移動平均線彼此距離很近，代表不同期間的平均成本接近。本頁以最大均線除以最小均線減 1 衡量：MA5/10/20 差距 2% 以內、再加入 MA60 仍在 3% 以內，且近 10 個交易日至少 7 天達標，才算穩定糾結。"}},
+        {"@type": "Question", "name": "為什麼不是所有均線糾結的股票都會被選入？",
+         "acceptedAnswer": {"@type": "Answer", "text": "高檔盤整、急跌中繼、短期 V 型反彈與已大幅突破的股票都不是本策略要找的型態。必須同時符合低位階（52 週位階 30% 以下、自高點回落 25% 以上）、盤整 40 個交易日以上、季線走平、低點未明顯下移等條件。"}},
+        {"@type": "Question", "name": "出現突破訊號代表可以買進嗎？",
+         "acceptedAnswer": {"@type": "Answer", "text": "不代表。本頁是型態篩選與追蹤紀錄，用來縮小觀察範圍；突破幅度超過 5% 會標示已延伸，突破後三日內跌回壓力以下會標示疑似假突破。任何交易決策都需自行評估風險。"}}
+      ]
+    }
+  ]
+}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;800&display=swap">
+  <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js" defer></script>
+  <style>
+    :root {
+      --bg: #0b1020; --bg2: #0f1629; --card: #141c33; --card2: #1a2440; --line: #26314f; --line2: #33405f;
+      --ink: #ece6d6; --ink2: #b9b3a3; --muted: #7f879c;
+      --gold: #d2b46a; --gold2: #a88a3d; --gold-bg: rgba(210,180,106,.12);
+      --green: #3ecf8e; --yellow: #f2c94c; --orange: #f2994a; --blue: #56a8ff; --purple: #b18cff; --red: #ff6b6b; --gray: #9aa3b5;
+      --serif: 'Noto Serif TC', 'Songti TC', serif;
+      --sans: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.7 var(--sans); letter-spacing: .02em; }
+    a { color: var(--gold); }
+    .wrap { max-width: 1280px; margin: 0 auto; padding: 0 16px; }
+    .top { border-bottom: 1px solid var(--line); background: linear-gradient(180deg, #0e1530, var(--bg)); }
+    .top-in { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; }
+    .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 800; text-decoration: none; }
+    .brand img { width: 30px; height: 30px; border-radius: 50%; }
+    .brand small { color: var(--gold); font-weight: 600; }
+    .top nav a { color: var(--ink2); text-decoration: none; font-size: 13px; margin-left: 14px; }
+    .top nav a:hover { color: var(--gold); }
+    h1 { font-family: var(--serif); font-weight: 800; font-size: clamp(26px, 5vw, 38px); line-height: 1.3; margin: 30px 0 6px; }
+    h1 em { font-style: normal; color: var(--gold); }
+    .lead { color: var(--ink2); margin: 0 0 6px; max-width: 860px; }
+    .formula { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 4px; }
+    .formula span { padding: 3px 11px; border: 1px solid var(--gold2); border-radius: 999px; font-size: 13px; color: var(--gold); background: var(--gold-bg); }
+    .banner { margin: 18px 0 0; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--line2); background: var(--card); font-size: 14px; display: flex; gap: 10px; align-items: flex-start; }
+    .banner.warn { border-color: #6d5520; background: #211b0d; color: #f3dfaa; }
+    .banner.bad { border-color: #6b2a2a; background: #241212; color: #ffc9c9; }
+    .banner b { color: inherit; }
+    .meta { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 14px 0 0; color: var(--muted); font-size: 13px; }
+    .meta b { color: var(--ink2); font-weight: 600; }
+    .meta select { background: var(--card); color: var(--ink); border: 1px solid var(--line2); border-radius: 8px; padding: 2px 8px; font: inherit; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px; margin: 18px 0; }
+    .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+    .kpi .v { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.2; }
+    .kpi .k { color: var(--muted); font-size: 12.5px; }
+    .kpi.gold .v { color: var(--gold); }
+    .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-top: 8px; overflow-x: auto; scrollbar-width: none; }
+    .tabs button { background: none; border: 0; color: var(--ink2); font: inherit; font-weight: 700; padding: 10px 14px; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
+    .tabs button.on { color: var(--gold); border-bottom-color: var(--gold); }
+    .tabs button .n { font-size: 12px; color: var(--muted); margin-left: 4px; font-weight: 600; }
+    .panel { display: none; padding: 16px 0 8px; }
+    .panel.on { display: block; }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+    .filters input, .filters select { background: var(--card); color: var(--ink); border: 1px solid var(--line2); border-radius: 10px; padding: 7px 10px; font: inherit; font-size: 14px; }
+    .filters input[type=search] { min-width: 180px; flex: 1 1 180px; max-width: 280px; }
+    .chip { border: 1px solid var(--line2); background: var(--card); color: var(--ink2); border-radius: 999px; padding: 5px 11px; font: inherit; font-size: 13px; cursor: pointer; }
+    .chip.on { border-color: var(--gold); color: var(--gold); background: var(--gold-bg); }
+    .filters label { font-size: 13px; color: var(--ink2); display: inline-flex; align-items: center; gap: 6px; }
+    .filters .num { width: 70px; }
+    .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--bg2); }
+    table { border-collapse: collapse; width: 100%; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; vertical-align: top; }
+    th { position: sticky; top: 0; background: var(--card2); color: var(--ink2); font-weight: 700; font-size: 12.5px; cursor: pointer; user-select: none; }
+    th.l, td.l { text-align: left; }
+    th .ar { color: var(--gold); }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: rgba(210,180,106,.06); }
+    td .sub { display: block; color: var(--muted); font-size: 12px; }
+    .tk { font-weight: 800; color: var(--ink); }
+    .nm { color: var(--ink2); }
+    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 1px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 700; border: 1px solid; }
+    .st-A { color: var(--green); border-color: rgba(62,207,142,.5); background: rgba(62,207,142,.1); }
+    .st-B { color: var(--yellow); border-color: rgba(242,201,76,.5); background: rgba(242,201,76,.1); }
+    .st-C { color: var(--orange); border-color: rgba(242,153,74,.5); background: rgba(242,153,74,.1); }
+    .st-BREAKOUT { color: var(--blue); border-color: rgba(86,168,255,.5); background: rgba(86,168,255,.1); }
+    .st-EXTENDED { color: var(--purple); border-color: rgba(177,140,255,.5); background: rgba(177,140,255,.1); }
+    .st-FALSE_BREAKOUT, .st-INVALIDATED { color: var(--red); border-color: rgba(255,107,107,.5); background: rgba(255,107,107,.1); }
+    .st-DATA_PENDING { color: var(--gray); border-color: rgba(154,163,181,.45); background: rgba(154,163,181,.08); }
+    .st-EXCLUDED { color: #6c7488; border-color: #3a4560; }
+    .flag { display: inline-block; margin: 2px 3px 0 0; padding: 0 7px; border-radius: 6px; font-size: 11.5px; background: #2a2131; color: #ffb3c1; }
+    .flag.i { background: #1f2a3f; color: #9fc3ff; }
+    .ok { color: var(--green); } .ng { color: var(--red); } .na { color: var(--muted); }
+    .pass { color: var(--green); font-weight: 800; }
+    .cards { display: none; gap: 10px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; cursor: pointer; }
+    .card-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .card-g { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 10px; margin-top: 10px; font-size: 13px; }
+    .card-g div span { display: block; color: var(--muted); font-size: 11.5px; }
+    .card-g div b { font-variant-numeric: tabular-nums; }
+    @media (max-width: 760px) { .tbl-wrap { display: none; } .cards { display: grid; } .top nav { display: none; } .kpis { grid-template-columns: repeat(3, 1fr); gap: 8px; } .kpi { padding: 8px 10px; } .kpi .v { font-size: 19px; } .kpi .k { font-size: 11.5px; } }
+    .method .tbl-wrap, .box .tbl-wrap { display: block; }
+    .empty { padding: 30px; text-align: center; color: var(--muted); }
+    .note { color: var(--muted); font-size: 12.5px; margin: 10px 0 0; }
+    .ev-list { display: grid; gap: 8px; }
+    .ev { display: grid; grid-template-columns: 96px 1fr; gap: 10px; padding: 10px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+    .ev .d { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .neg { margin-top: 18px; }
+    .neg h3, .method h2, .method h3 { font-family: var(--serif); }
+    .method { max-width: 900px; }
+    .method h2 { font-size: 22px; margin: 26px 0 8px; color: var(--gold); }
+    .method h3 { font-size: 17px; margin: 18px 0 6px; }
+    .method p, .method li { color: var(--ink2); }
+    .method code { background: var(--card2); padding: 1px 6px; border-radius: 6px; color: var(--ink); font-size: 13px; }
+    .method table td, .method table th { text-align: left; white-space: normal; cursor: default; }
+    .method .tbl-wrap { margin: 8px 0; }
+    .disc { margin: 28px 0 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; color: var(--muted); font-size: 12.5px; background: var(--bg2); }
+    .cta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin: 22px 0 0; padding: 16px 18px; border: 1px solid var(--gold2); border-radius: 14px; background: linear-gradient(120deg, #1a1730, #161d34); }
+    .cta p { margin: 0; color: var(--ink2); }
+    .cta a { background: #06c755; color: #fff; text-decoration: none; font-weight: 800; padding: 9px 18px; border-radius: 999px; }
+    /* 個股詳情 */
+    .modal { position: fixed; inset: 0; background: rgba(4,7,15,.78); display: none; z-index: 100; overflow-y: auto; padding: 24px 12px; }
+    .modal.on { display: block; }
+    .sheet { max-width: 1080px; margin: 0 auto; background: var(--bg2); border: 1px solid var(--line2); border-radius: 18px; padding: 18px; }
+    .sheet-h { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .sheet-h h2 { margin: 0; font-family: var(--serif); font-size: 24px; }
+    .x { background: var(--card); color: var(--ink); border: 1px solid var(--line2); border-radius: 10px; width: 38px; height: 38px; font-size: 20px; cursor: pointer; }
+    .seg { display: inline-flex; border: 1px solid var(--line2); border-radius: 10px; overflow: hidden; }
+    .seg button { background: var(--card); color: var(--ink2); border: 0; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+    .seg button.on { background: var(--gold-bg); color: var(--gold); }
+    .ctrl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0 8px; font-size: 12.5px; color: var(--muted); }
+    .legend span { margin-right: 10px; white-space: nowrap; }
+    .legend i { display: inline-block; width: 12px; height: 3px; vertical-align: middle; margin-right: 4px; }
+    #chart-main { height: 420px; } #chart-spread { height: 170px; margin-top: 8px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+    @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } #chart-main { height: 330px; } }
+    .box { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+    .box h3 { margin: 0 0 8px; font-size: 15px; color: var(--gold); }
+    .kv { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 13.5px; }
+    .kv span { color: var(--muted); } .kv b { font-variant-numeric: tabular-nums; text-align: right; font-weight: 600; }
+    .gate { display: flex; gap: 8px; font-size: 13.5px; padding: 3px 0; }
+    .mini td, .mini th { padding: 5px 8px; font-size: 12.5px; cursor: default; position: static; }
+  </style>
+</head>
+<body data-momo-topbar="off">
+  <header class="top">
+    <div class="wrap top-in">
+      <a class="brand" href="/MOMO_FinSphere/"><img src="/icon-96.png" alt="" width="30" height="30">MOMO財商智庫 <small>· 型態研究</small></a>
+      <nav><a href="/MOMO_FinSphere/tools/">所有工具</a><a href="#method" data-jump="method">方法說明</a><a href="https://lin.ee/sdrEuGA" target="_blank" rel="noopener">官方 LINE</a></nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <h1>低檔<em>均線糾結</em>追蹤</h1>
+    <p class="lead">每個交易日收盤後掃描全體上市櫃普通股，找經過充分修正、長時間橫向整理、均線持續收斂、尚未明顯起漲的底部結構，再追蹤放量突破、跌破與假突破。先篩選底部結構，再等待訊號；不是預測底部，也不是自動交易。</p>
+    <div class="formula"><span>低位階</span><span>長期盤整</span><span>均線糾結</span><span>波動壓縮</span><span>量縮</span><span>未起漲</span></div>
+
+    <div id="banner"></div>
+    <div class="meta" id="meta"></div>
+    <div class="kpis" id="kpis"></div>
+
+    <div class="tabs" role="tablist">
+      <button class="on" data-tab="watch">初始觀察名單<span class="n" id="n-watch"></span></button>
+      <button data-tab="market">全市場候選<span class="n" id="n-market"></span></button>
+      <button data-tab="breakout">突破追蹤<span class="n" id="n-breakout"></span></button>
+      <button data-tab="events">事件紀錄<span class="n" id="n-events"></span></button>
+      <button data-tab="method">方法說明</button>
+    </div>
+
+    <section class="panel on" id="p-watch">
+      <p class="note" style="margin:0 0 10px">10 檔初始觀察名單永遠保留顯示，即使暫時不符合條件；原始 A/B/C 只是人工觀察優先順序，不等於系統分級。</p>
+      <div id="t-watch"></div>
+      <div class="neg">
+        <h3>型態負樣本（用來檢驗系統不會誤選）</h3>
+        <div id="t-neg"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="p-market">
+      <div class="filters" id="filters">
+        <input type="search" id="f-q" placeholder="代號或名稱">
+        <span id="f-status"></span>
+        <label>盤整≥ <select id="f-bd"><option value="0">不限</option><option value="40">40日</option><option value="60">60日</option><option value="120">120日</option></select></label>
+        <label>位階≤ <input class="num" type="number" id="f-pos" placeholder="%" min="0" max="100"></label>
+        <label>S4≤ <input class="num" type="number" id="f-s4" placeholder="%" min="0" step="0.5"></label>
+        <label><input type="checkbox" id="f-liq"> 只看流動性≥500張</label>
+        <select id="f-ind"><option value="">全部產業</option></select>
+      </div>
+      <div id="t-market"></div>
+    </section>
+
+    <section class="panel" id="p-breakout">
+      <p class="note" style="margin:0 0 10px">已突破者另列在這裡，不再充當「低檔未起漲」候選。突破＝收盤高於盤整區壓力 1% 以上且成交量達前 20 日均量 1.5 倍；延伸超過 5% 標示勿追價觀察。</p>
+      <div id="t-breakout"></div>
+    </section>
+
+    <section class="panel" id="p-events">
+      <div class="filters"><span id="ev-type"></span></div>
+      <div class="ev-list" id="ev-list"></div>
+    </section>
+
+    <section class="panel method" id="p-method">
+      <a id="method"></a>
+      <h2>這個工具在找什麼</h2>
+      <p>不是找所有均線糾結的股票，也不等於黃金交叉、超跌反彈或低價股。要找的是：股價已從一年高點明顯回落、在相對低檔橫向整理一段時間、各期均線逐漸靠攏、波動與成交量收斂，而且還沒有明顯起漲的底部結構。高檔盤整、急跌中繼、短期 V 型反彈與已大幅突破的股票都會被排除。</p>
+
+      <h2>六項正式條件（全部符合才算「正式符合」）</h2>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>#</th><th>條件</th><th>計算方式</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>低位階且充分修正</td><td>52 週位階 <code>(收盤−252日最低)/(252日最高−252日最低)</code> ≤ 30%，且自 252 日最高回落 ≥ 25%</td></tr>
+          <tr><td>2</td><td>長時間盤整</td><td>近 40／60／120 個交易日中，最高÷最低−1 ≤ 20% 的最大視窗 ≥ 40 日，且近 20 日振幅 ≤ 10%</td></tr>
+          <tr><td>3</td><td>均線穩定糾結</td><td>S3（MA5/10/20）≤ 2%、S4（再加 MA60）≤ 3%，且近 10 日至少 7 日同時達標</td></tr>
+          <tr><td>4</td><td>不是緩跌</td><td>季線 10 日斜率介於 −1% 到 +2%，且近 20 日低點不低於前 20 日低點 2% 以上</td></tr>
+          <tr><td>5</td><td>還沒起漲、沒跌破</td><td>未確認突破、未跌破已確認盤整區支撐，無停牌或資料異常</td></tr>
+          <tr><td>6</td><td>資料完整</td><td>至少 252 個有效交易日，必要欄位齊全；缺值不補零</td></tr>
+        </tbody>
+      </table></div>
+      <p>均線糾結度 <code>Spread = (最大均線 ÷ 最小均線 − 1) × 100</code>。另顯示 S5（加 MA120）與 S6（加 MA240）觀察半年線、年線是否靠攏，S6 不是必要條件。價格指標一律用還原權值後的價格計算，避免除權息缺口製造假突破或假跌破；畫面上的收盤價是實際未還原價格。</p>
+
+      <h2>100 分評分</h2>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>項目</th><th>滿分</th><th>計分</th></tr></thead>
+        <tbody>
+          <tr><td>盤整時間</td><td>30</td><td>≥120 日 30；≥60 日 25；≥40 日 20</td></tr>
+          <tr><td>股價位階</td><td>25</td><td>位階 ≤15% 15、≤30% 10、≤40% 5；回落 ≥25% 10、≥15% 5</td></tr>
+          <tr><td>均線糾結</td><td>20</td><td>S3 ≤2% 6、≤3% 3；S4 ≤3% 9、≤5% 4；S5 ≤3% 3；穩定糾結 2</td></tr>
+          <tr><td>波動收斂</td><td>10</td><td>近 20 日振幅 ≤8% 10、≤10% 8、≤15% 4</td></tr>
+          <tr><td>基本面</td><td>10</td><td>近四季 EPS 合計為正 4；不低於再前四季 3；近三個月營收年增 ≥0 3</td></tr>
+          <tr><td>成交量萎縮</td><td>5</td><td>5 日均量 ÷ 20 日均量 ≤0.7 5、≤0.9 3、≤1 1</td></tr>
+        </tbody>
+      </table></div>
+      <p>缺資料不會被當成零分或滿分：畫面顯示「已知分數／可得滿分」。基本面還沒取得時只顯示技術分數（滿分 90），完整分級顯示待補，不會自動升 A。</p>
+
+      <h2>燈號</h2>
+      <p><span class="badge st-A">🟢 A</span> 正式條件全過且完整分數 ≥80　<span class="badge st-B">🟡 B</span> 正式條件全過但分數 &lt;80，或尚未全過但低位階且分數 ≥65　<span class="badge st-C">🟠 C</span> 低位階早期築底或人工保留觀察　<span class="badge st-BREAKOUT">🔵 突破</span> 合格底部後放量突破　<span class="badge st-EXTENDED">🟣 已延伸</span> 突破後延伸 &gt;5%，勿追價觀察　<span class="badge st-FALSE_BREAKOUT">🔴 假突破／破壞</span> 突破後 3 日內跌回壓力下，或跌破支撐 1%　<span class="badge st-DATA_PENDING">⚪ 資料待補</span> 必要資料缺漏、過期或未驗證</p>
+
+      <h2>資料與更新</h2>
+      <p>台灣時間交易日約 18:30 執行，先以證交所與櫃買中心當日收盤確認最新完整交易日；休市不產生新訊號。資料不齊時保留前一次有效快照並標示延遲，約 20:30 再試一次。上市櫃普通股清單來自證交所 ISIN 公開資訊（排除 ETF、ETN、權證、特別股）；歷史價量與還原因子來自 Yahoo Finance；基本面為 FinMind 整理之公開資訊觀測站已公告資料，只抓候選股。</p>
+
+      <h3>已知限制</h3>
+      <ul>
+        <li>門檻與權重是 v1 預設值，尚未經歷史回測，不代表統計上最佳參數。</li>
+        <li>盤整天數是「通過測試的最大固定視窗」（40／60／120 日），不是精確的起始日。</li>
+        <li>第三方歷史資料可能延遲或有誤；與官方收盤差異超過 2% 的個股會列為資料待補。</li>
+      </ul>
+    </section>
+
+    <div class="cta"><p>想了解怎麼把「先看結構、再等訊號」的紀律用在自己的資產配置？</p><a href="https://lin.ee/sdrEuGA" target="_blank" rel="noopener">加入官方 LINE 聊聊</a></div>
+    <p class="disc">本頁為型態篩選與研究紀錄，依公開資料以固定規則自動計算，不構成任何有價證券之投資建議、推介或買賣邀約，亦不保證資料正確與即時。名單中的個股僅代表符合或接近技術型態條件，不代表看好或推薦。股票投資有虧損風險，過去走勢不代表未來表現，請自行審慎評估。</p>
+  </main>
+
+  <div class="modal" id="modal" role="dialog" aria-modal="true">
+    <div class="sheet" id="sheet"></div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+    var BASE = '../data/stock-base/';
+    var STATUS = {
+      A: ['🟢', 'A 正式符合'], B: ['🟡', 'B 觀察'], C: ['🟠', 'C 早期築底'], BREAKOUT: ['🔵', '放量突破'],
+      EXTENDED: ['🟣', '已延伸'], FALSE_BREAKOUT: ['🔴', '疑似假突破'], INVALIDATED: ['🔴', '結構破壞'],
+      DATA_PENDING: ['⚪', '資料待補'], EXCLUDED: ['⚫', '不符合']
+    };
+    var RISK = {
+      low_liquidity: '低流動性', fundamentals_pending: '基本面待補', eps_negative: '近四季虧損', data_anomaly: '資料異常',
+      stale_data: '資料過期', suspended_or_no_trade: '停牌/無成交', price_mismatch: '價格不一致', price_mismatch_minor: '價差小幅',
+      recent_rally: '近半年大漲', insufficient_history: '歷史不足', no_data: '無行情', unverified_seed: '未驗證快照'
+    };
+    var EVT = {
+      BASE_CONFIRMED: ['🟢', '新符合正式築底'], UPGRADE_A: ['⭐', '升 A 級'], BASE_60: ['⏳', '盤整達 60 日'], BASE_120: ['⏳', '盤整達 120 日'],
+      BREAKOUT: ['🔵', '放量突破'], EXTENDED: ['🟣', '突破延伸 >5%'], BREAKDOWN: ['🔴', '跌破支撐'], FALSE_BREAKOUT: ['🔴', '疑似假突破']
+    };
+    var GATES = { g1: '低位階且充分修正', g2: '盤整≥40日、近20日振幅≤10%', g3: 'S3≤2%、S4≤3%、近10日≥7日', g4: '季線走平、低點未下移', g5: '未突破、未跌破、無異常', g6: '必要欄位完整' };
+    var S = { latest: null, events: [], status: null, dates: [], sort: null, statusFilter: {}, evType: '' };
+
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function num(v, d, suf) { if (v == null || isNaN(v)) return '<span class="na">—</span>'; return Number(v).toFixed(d == null ? 2 : d) + (suf || ''); }
+    function badge(st) { var s = STATUS[st] || ['', st]; return '<span class="badge st-' + esc(st) + '">' + s[0] + ' ' + esc(s[1]) + '</span>'; }
+    function flags(arr) { return (arr || []).map(function (f) { return '<span class="flag' + (f === 'fundamentals_pending' ? ' i' : '') + '">' + esc(RISK[f] || f) + '</span>'; }).join(''); }
+    function $(id) { return document.getElementById(id); }
+    function getJSON(u) { return fetch(u, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+
+    // ---------- 載入 ----------
+    function load(date) {
+      var url = date ? BASE + 'history/' + date + '.json' : BASE + 'latest.json';
+      return Promise.all([getJSON(url), getJSON(BASE + 'events.json').catch(function () { return { events: [] }; }),
+        getJSON(BASE + 'status.json').catch(function () { return null; }), getJSON(BASE + 'history/index.json').catch(function () { return { dates: [] }; })])
+        .then(function (r) { S.latest = r[0]; S.events = r[1].events || []; S.status = r[2]; S.dates = r[3].dates || []; S.isHistory = !!date; render(); })
+        .catch(function (e) { $('banner').innerHTML = '<div class="banner bad">資料讀取失敗（' + esc(e.message) + '），請稍後重新整理。</div>'; });
+    }
+
+    function render() {
+      var L = S.latest, st = S.status || {};
+      var b = '';
+      if (L.data_status === 'unverified_seed') b = '<div class="banner warn">⚠️ <div><b>尚未完成第一次全市場掃描。</b>目前只顯示初始觀察名單與前次對話的收盤快照（' + esc(L.trade_date) + '，未經來源複核），不是最新正式結果。</div></div>';
+      else if (S.isHistory) b = '<div class="banner warn">🕘 <div>正在檢視 <b>' + esc(L.trade_date) + '</b> 的歷史快照，不是最新行情。</div></div>';
+      else if (st.delayed) b = '<div class="banner warn">⏳ <div><b>今日資料延遲。</b>' + esc((st.messages || []).slice(-1)[0] || '') + '，目前顯示前一次有效快照。</div></div>';
+      else if (L.data_status === 'official_unverified') b = '<div class="banner warn">⚠️ <div>本次官方收盤資料取得失敗，交易日以第三方資料推定，請留意。</div></div>';
+      $('banner').innerHTML = b;
+
+      var opts = '<option value="">最新</option>' + S.dates.map(function (d) { return '<option' + (S.isHistory && d === L.trade_date ? ' selected' : '') + '>' + d + '</option>'; }).join('');
+      $('meta').innerHTML = '<span>交易日 <b>' + esc(L.trade_date || '—') + '</b></span>' +
+        '<span>更新 <b>' + esc(L.updated_at ? L.updated_at.replace('T', ' ').slice(0, 16) : '—') + '</b></span>' +
+        '<span>覆蓋率 <b>' + (L.coverage_effective_pct != null ? L.coverage_effective_pct + '%' : '—') + '</b></span>' +
+        '<span>策略 <b>v' + esc(L.strategy_version) + '</b></span>' +
+        (S.dates.length ? '<span>回看 <select id="date-sel">' + opts + '</select></span>' : '');
+      var ds = $('date-sel'); if (ds) ds.onchange = function () { load(ds.value || null); };
+
+      var sm = L.summary || {};
+      var k = [['掃描檔數', L.scanned_count], ['正式技術符合', sm.technical_pass, 'gold'], ['A', sm.A], ['B', sm.B], ['C', sm.C],
+        ['今日新入選', sm.new_today], ['今日突破', sm.breakout_today], ['今日跌破/假突破', sm.breakdown_today], ['資料待補', sm.DATA_PENDING]];
+      $('kpis').innerHTML = k.map(function (x) { return '<div class="kpi ' + (x[2] || '') + '"><div class="v">' + (x[1] == null ? '—' : x[1]) + '</div><div class="k">' + x[0] + '</div></div>'; }).join('');
+
+      var stocks = L.stocks || [];
+      var watch = stocks.filter(function (s) { return s.manual_watch; });
+      var neg = stocks.filter(function (s) { return s.negative_sample; });
+      var brk = stocks.filter(function (s) { return ['BREAKOUT', 'EXTENDED', 'FALSE_BREAKOUT'].indexOf(s.status) >= 0; });
+      var market = stocks.filter(function (s) { return ['BREAKOUT', 'EXTENDED'].indexOf(s.status) < 0 && !s.negative_sample && (s.status !== 'DATA_PENDING' || !s.manual_watch); });
+      S.market = market;
+      $('n-watch').textContent = watch.length; $('n-market').textContent = market.length; $('n-breakout').textContent = brk.length;
+      $('n-events').textContent = S.events.length;
+      table('t-watch', sortRows(watch), true);
+      table('t-neg', neg, false, true);
+      table('t-breakout', sortRows(brk));
+      buildFilters(market);
+      renderMarket();
+      renderEvents();
+    }
+
+    // ---------- 排序 ----------
+    function key(s, k) {
+      switch (k) {
+        case 'pass': return s.technical_pass ? 1 : 0;
+        case 'bd': return s.base_days; case 'pos': return s.position252_pct; case 's4': return s.spread_pct && s.spread_pct.s4;
+        case 's3': return s.spread_pct && s.spread_pct.s3; case 'score': return s.score != null ? s.score : s.known_score;
+        case 'close': return s.close; case 'vol': return s.vol_ratio; case 'lots': return s.avg20_lots; case 'slope': return s.ma60_slope10_pct;
+        case 'dd': return s.drawdown252_pct; case 'tk': return s.ticker; case 'seed': return s.seed_priority || null; case 'st': return ['A', 'B', 'C', 'BREAKOUT', 'EXTENDED', 'FALSE_BREAKOUT', 'INVALIDATED', 'DATA_PENDING', 'EXCLUDED'].indexOf(s.status);
+      }
+    }
+    function cmp(a, b, k, dir) {
+      var x = key(a, k), y = key(b, k);
+      var xn = x == null || (typeof x === 'number' && isNaN(x)), yn = y == null || (typeof y === 'number' && isNaN(y));
+      if (xn && yn) return 0; if (xn) return 1; if (yn) return -1;   // 缺值置後
+      return (x < y ? -1 : x > y ? 1 : 0) * dir;
+    }
+    function sortRows(rows) {
+      var r = rows.slice();
+      if (S.sort) return r.sort(function (a, b) { return cmp(a, b, S.sort.k, S.sort.dir) || cmp(a, b, 'tk', 1); });
+      // 預設：正式符合 → BaseDays 大→小 → 位階 小→大 → S4 小→大 → 分數 大→小 → 代號
+      return r.sort(function (a, b) { return cmp(a, b, 'pass', -1) || cmp(a, b, 'bd', -1) || cmp(a, b, 'pos', 1) || cmp(a, b, 's4', 1) || cmp(a, b, 'score', -1) || cmp(a, b, 'seed', 1) || cmp(a, b, 'tk', 1); });
+    }
+
+    // ---------- 表格 / 卡片 ----------
+    var COLS = [
+      ['tk', '股票', 'l'], ['st', '狀態', 'l'], ['score', '評分'], ['close', '收盤'], ['pos', '52週位階/回落'], ['bd', '盤整'],
+      ['s4', '均線糾結 S3/S4/S5/S6'], ['slope', '季線斜率'], ['vol', '量能'], ['', '價格區間', 'l'], ['', '風險', 'l'], ['', '動態', 'l']
+    ];
+    function scoreCell(s) {
+      if (s.score != null) return '<b>' + num(s.score, 0) + '</b><span class="sub">/100</span>';
+      if (s.known_score != null) return '<b>' + num(s.known_score, 0) + '</b><span class="sub">/' + num(s.available_max_score, 0) + (s.fundamentals_pending ? ' 基本面待補' : '') + '</span>';
+      return '<span class="na">—</span>';
+    }
+    function rangeCell(s) {
+      if (s.support == null && s.resistance == null) return '<span class="na">—</span>';
+      return '撐 ' + num(s.support) + ' / 壓 ' + num(s.resistance) + (s.extension_pct != null ? '<span class="sub">延伸 ' + num(s.extension_pct, 1, '%') + '</span>' : '') + '<span class="sub">還原價口徑</span>';
+    }
+    function dyn(s) {
+      var out = (s.events || []).map(function (e) { return (EVT[e] || ['', e])[0] + ' ' + esc((EVT[e] || ['', e])[1]); }).join('<br>');
+      if (s.prev_status && s.prev_status !== s.status) out += (out ? '<br>' : '') + '<span class="sub">前日 ' + esc((STATUS[s.prev_status] || ['', s.prev_status])[1]) + '</span>';
+      return out || '<span class="na">—</span>';
+    }
+    function seedNote(s) {
+      var x = s.seed_snapshot; if (!x) return '';
+      return '<span class="sub">快照 ' + esc(x.date) + '：收 ' + num(x.close) + '、S3 ' + num(x.s3, 2, '%') + '、S4 ' + (x.s4 != null ? num(x.s4, 2, '%') : esc(x.s4_note || '—')) + '（未驗證）</span>';
+    }
+    function table(id, rows, showWatch, isNeg) {
+      var el = $(id);
+      if (!rows.length) { el.innerHTML = '<div class="empty">目前沒有符合的個股</div>'; return; }
+      var th = COLS.map(function (c) { var ar = S.sort && S.sort.k === c[0] ? (S.sort.dir > 0 ? ' ▲' : ' ▼') : ''; return '<th class="' + (c[2] || '') + '" data-k="' + c[0] + '">' + c[1] + '<span class="ar">' + ar + '</span></th>'; }).join('');
+      var trs = rows.map(function (s) {
+        var sp = s.spread_pct || {};
+        return '<tr data-t="' + esc(s.ticker) + '">' +
+          '<td class="l"><span class="tk">' + esc(s.ticker) + '</span> <span class="nm">' + esc(s.name) + '</span><span class="sub">' + esc(s.market === 'TPEx' ? '上櫃' : '上市') + (s.industry ? '・' + esc(s.industry) : '') + (showWatch && s.seed_priority ? '・原始 ' + esc(s.seed_priority) : '') + '</span></td>' +
+          '<td class="l">' + badge(s.status) + (s.technical_pass ? '<span class="sub pass">✓ 技術條件全過</span>' : (s.failed_gates && s.failed_gates.length ? '<span class="sub">未過：' + s.failed_gates.map(function (g) { return esc(GATES[g] || g); }).join('、').slice(0, 40) + '</span>' : '')) + (isNeg ? '<span class="sub">' + esc(s.negative_reason) + '</span>' : '') + '</td>' +
+          '<td>' + scoreCell(s) + '</td>' +
+          '<td>' + num(s.close) + (s.source_date ? '<span class="sub">' + esc(s.source_date.slice(5)) + '</span>' : seedNote(s)) + '</td>' +
+          '<td>' + num(s.position252_pct, 1, '%') + '<span class="sub">回落 ' + num(s.drawdown252_pct, 1, '%') + '</span></td>' +
+          '<td>' + (s.base_days != null ? s.base_days + ' 日' : '<span class="na">—</span>') + '<span class="sub">' + ['40', '60', '120'].map(function (n) { return num((s.range_pct || {})[n], 1, '%'); }).join(' / ') + '</span></td>' +
+          '<td>' + num(sp.s3, 2) + ' / <b>' + num(sp.s4, 2) + '</b><span class="sub">' + num(sp.s5, 2) + ' / ' + num(sp.s6, 2) + '　10日達標 ' + (s.convergence_days_10 != null ? s.convergence_days_10 : '—') + '</span></td>' +
+          '<td>' + num(s.ma60_slope10_pct, 2, '%') + '</td>' +
+          '<td>' + num(s.vol_ratio, 2) + '<span class="sub">' + (s.avg20_lots != null ? Math.round(s.avg20_lots).toLocaleString() + ' 張' : '—') + '</span></td>' +
+          '<td class="l">' + rangeCell(s) + '</td>' +
+          '<td class="l">' + (flags(s.risk_flags) || '<span class="na">—</span>') + '</td>' +
+          '<td class="l">' + dyn(s) + '</td></tr>';
+      }).join('');
+      var cards = rows.map(function (s) {
+        var sp = s.spread_pct || {};
+        return '<div class="card" data-t="' + esc(s.ticker) + '"><div class="card-h"><div><span class="tk">' + esc(s.ticker) + '</span> <span class="nm">' + esc(s.name) + '</span></div>' + badge(s.status) + '</div>' +
+          '<div class="card-g"><div><span>評分</span><b>' + (s.score != null ? num(s.score, 0) : (s.known_score != null ? num(s.known_score, 0) + '/' + num(s.available_max_score, 0) : '—')) + '</b></div>' +
+          '<div><span>收盤</span><b>' + num(s.close) + '</b></div><div><span>盤整</span><b>' + (s.base_days != null ? s.base_days + '日' : '—') + '</b></div>' +
+          '<div><span>位階</span><b>' + num(s.position252_pct, 1, '%') + '</b></div><div><span>S3/S4</span><b>' + num(sp.s3, 1) + '/' + num(sp.s4, 1) + '</b></div>' +
+          '<div><span>量比</span><b>' + num(s.vol_ratio, 2) + '</b></div></div>' +
+          (seedNote(s) ? '<div class="note">' + seedNote(s) + '</div>' : '') +
+          ((s.risk_flags || []).length ? '<div style="margin-top:8px">' + flags(s.risk_flags) + '</div>' : '') + '</div>';
+      }).join('');
+      el.innerHTML = '<div class="tbl-wrap"><table><thead><tr>' + th + '</tr></thead><tbody>' + trs + '</tbody></table></div><div class="cards">' + cards + '</div>';
+      el.querySelectorAll('th[data-k]').forEach(function (h) {
+        var k = h.getAttribute('data-k'); if (!k) return;
+        h.onclick = function () { S.sort = S.sort && S.sort.k === k ? { k: k, dir: -S.sort.dir } : { k: k, dir: ['pos', 's4', 's3', 'tk', 'st', 'vol'].indexOf(k) >= 0 ? 1 : -1 }; render(); };
+      });
+      el.querySelectorAll('[data-t]').forEach(function (r) { r.onclick = function () { openDetail(r.getAttribute('data-t')); }; });
+    }
+
+    // ---------- 篩選 ----------
+    function buildFilters(rows) {
+      var sts = ['A', 'B', 'C', 'FALSE_BREAKOUT', 'INVALIDATED', 'DATA_PENDING'];
+      $('f-status').innerHTML = sts.map(function (s) { return '<button class="chip' + (S.statusFilter[s] ? ' on' : '') + '" data-s="' + s + '">' + (STATUS[s][0] + ' ' + STATUS[s][1]) + '</button>'; }).join(' ');
+      $('f-status').querySelectorAll('button').forEach(function (b) { b.onclick = function () { var s = b.getAttribute('data-s'); S.statusFilter[s] = !S.statusFilter[s]; b.classList.toggle('on'); renderMarket(); }; });
+      var inds = {}; rows.forEach(function (s) { if (s.industry) inds[s.industry] = 1; });
+      var cur = $('f-ind').value;
+      $('f-ind').innerHTML = '<option value="">全部產業</option>' + Object.keys(inds).sort().map(function (i) { return '<option' + (i === cur ? ' selected' : '') + '>' + esc(i) + '</option>'; }).join('');
+    }
+    function renderMarket() {
+      var q = $('f-q').value.trim(), bd = +$('f-bd').value, pos = $('f-pos').value, s4 = $('f-s4').value, liq = $('f-liq').checked, ind = $('f-ind').value;
+      var on = Object.keys(S.statusFilter).filter(function (k) { return S.statusFilter[k]; });
+      var rows = (S.market || []).filter(function (s) {
+        if (q && (s.ticker + s.name).indexOf(q) < 0) return false;
+        if (on.length && on.indexOf(s.status) < 0) return false;
+        if (bd && !(s.base_days >= bd)) return false;
+        if (pos !== '' && !(s.position252_pct <= +pos)) return false;
+        if (s4 !== '' && !(s.spread_pct && s.spread_pct.s4 <= +s4)) return false;
+        if (liq && !(s.avg20_lots >= 500)) return false;
+        if (ind && s.industry !== ind) return false;
+        return true;
+      });
+      table('t-market', sortRows(rows));
+    }
+    ['f-q', 'f-bd', 'f-pos', 's4', 'f-s4', 'f-liq', 'f-ind'].forEach(function (id) { var e = $(id); if (e) e.addEventListener('input', renderMarket); });
+
+    // ---------- 事件 ----------
+    function renderEvents() {
+      var types = Object.keys(EVT);
+      $('ev-type').innerHTML = '<button class="chip' + (!S.evType ? ' on' : '') + '" data-e="">全部</button> ' + types.map(function (t) { return '<button class="chip' + (S.evType === t ? ' on' : '') + '" data-e="' + t + '">' + EVT[t][0] + ' ' + EVT[t][1] + '</button>'; }).join(' ');
+      $('ev-type').querySelectorAll('button').forEach(function (b) { b.onclick = function () { S.evType = b.getAttribute('data-e'); renderEvents(); }; });
+      var evs = S.events.filter(function (e) { return !S.evType || e.event_type === S.evType; }).slice(0, 300);
+      $('ev-list').innerHTML = evs.length ? evs.map(function (e) {
+        var x = EVT[e.event_type] || ['', e.event_type];
+        var det = [];
+        if (e.support != null) det.push('撐 ' + e.support); if (e.resistance != null) det.push('壓 ' + e.resistance);
+        if (e.break_vol_ratio != null) det.push('量比 ' + e.break_vol_ratio + ' 倍'); if (e.extension_pct != null) det.push('延伸 ' + e.extension_pct + '%');
+        if (e.base_days != null) det.push('盤整 ' + e.base_days + ' 日');
+        return '<div class="ev" data-t="' + esc(e.ticker) + '"><div class="d">' + esc(e.trade_date) + '</div><div>' + x[0] + ' <b>' + esc(x[1]) + '</b>　<span class="tk">' + esc(e.ticker) + '</span> ' + esc(e.name || '') + '　收 ' + num(e.close) + (det.length ? '<span class="sub" style="display:block;color:var(--muted);font-size:12.5px">' + esc(det.join('・')) + '（還原價口徑）</span>' : '') + '</div></div>';
+      }).join('') : '<div class="empty">尚無事件紀錄。第一次全市場掃描後，系統會重放近期走勢建立盤整區與事件。</div>';
+      $('ev-list').querySelectorAll('[data-t]').forEach(function (r) { r.onclick = function () { openDetail(r.getAttribute('data-t')); }; });
+    }
+
+    // ---------- 個股詳情 ----------
+    var charts = [];
+    function closeModal() { $('modal').classList.remove('on'); charts.forEach(function (c) { try { c.remove(); } catch (e) {} }); charts = []; document.body.style.overflow = ''; }
+    $('modal').addEventListener('click', function (e) { if (e.target.id === 'modal') closeModal(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+
+    function openDetail(t) {
+      var s = (S.latest.stocks || []).filter(function (x) { return x.ticker === t; })[0];
+      if (!s) { var e = S.events.filter(function (x) { return x.ticker === t; })[0]; s = { ticker: t, name: e ? e.name : '', status: 'EXCLUDED' }; }
+      var sp = s.spread_pct || {}, g = s.gates || {}, items = s.score_items || {};
+      var gatesHtml = Object.keys(GATES).map(function (k) { var v = g[k]; return '<div class="gate">' + (v === true ? '<span class="ok">✓</span>' : v === false ? '<span class="ng">✗</span>' : '<span class="na">—</span>') + ' ' + GATES[k] + '</div>'; }).join('');
+      var IT = [['base', '盤整時間', 30], ['position', '位階', 15], ['drawdown', '回落', 10], ['s3', 'S3', 6], ['s4', 'S4', 9], ['s5', 'S5', 3], ['conv', '穩定糾結', 2], ['range20', '波動收斂', 10], ['volume', '量縮', 5], ['eps_positive', 'EPS 為正', 4], ['eps_growth', 'EPS 成長', 3], ['revenue_yoy', '營收年增', 3]];
+      var itemsHtml = IT.map(function (x) { var v = items[x[0]]; return '<span>' + x[1] + '</span><b>' + (v == null ? '<span class="na">缺</span>' : v) + ' / ' + x[2] + '</b>'; }).join('');
+      var rg = s.range || {};
+      var rgHtml = ['20', '40', '60', '120'].map(function (n) { var r = rg[n]; return '<tr><td class="l">' + n + ' 日</td><td>' + (r ? num(r.pct, 1, '%') : '—') + '</td><td>' + (r ? num(r.high) : '—') + '</td><td>' + (r ? num(r.low) : '—') + '</td><td class="l">' + (r ? esc(r.start) + '～' + esc(r.end.slice(5)) : '—') + '</td></tr>'; }).join('');
+      var b = s.base;
+      var f = s.fundamentals;
+      $('sheet').innerHTML =
+        '<div class="sheet-h"><div><h2>' + esc(s.ticker) + ' ' + esc(s.name || '') + '</h2><div style="margin-top:6px">' + badge(s.status) + ' ' + flags(s.risk_flags) + '</div>' +
+        (s.watch_note ? '<p class="note">觀察重點：' + esc(s.watch_note) + '</p>' : '') + (s.negative_reason ? '<p class="note">負樣本：' + esc(s.negative_reason) + '</p>' : '') + '</div><button class="x" aria-label="關閉" id="x">×</button></div>' +
+        '<div class="ctrl"><span class="seg" id="seg-tf"><button class="on" data-v="d">日K</button><button data-v="w">週K</button></span>' +
+        '<span class="seg" id="seg-rg"><button data-v="126">半年</button><button class="on" data-v="252">一年</button><button data-v="9999">全部</button></span>' +
+        '<span class="seg" id="seg-px"><button class="on" data-v="adj">還原價</button><button data-v="raw">原始價</button></span>' +
+        '<span class="legend"><span><i style="background:#f2c94c"></i>MA5</span><span><i style="background:#ff9f7a"></i>MA10</span><span><i style="background:#56a8ff"></i>MA20</span><span><i style="background:#3ecf8e"></i>MA60</span><span><i style="background:#b18cff"></i>MA120</span><span><i style="background:#9aa3b5"></i>MA240</span><span><i style="background:#d2b46a"></i>盤整區撐壓</span></span></div>' +
+        '<div id="chart-main"><div class="empty">' + (s.has_chart ? '圖表載入中…' : '目前沒有這檔的圖表資料（完成正式掃描、且在名單中的個股才有圖表）') + '</div></div>' +
+        '<div class="ctrl"><span>均線糾結度歷史：</span><span class="legend"><span><i style="background:#f2c94c"></i>S3（門檻 2%）</span><span><i style="background:#d2b46a"></i>S4（門檻 3%）</span><span><i style="background:#b18cff"></i>S5</span></span></div><div id="chart-spread"></div>' +
+        '<div class="grid2">' +
+        '<div class="box"><h3>正式條件</h3>' + gatesHtml + '<p class="note">' + (s.technical_pass ? '<span class="pass">技術條件全部通過</span>' : '任一項不符都不能因高分列為正式符合') + '</p></div>' +
+        '<div class="box"><h3>評分分項 ' + (s.score != null ? '（完整 ' + s.score + ' 分）' : s.known_score != null ? '（已知 ' + s.known_score + ' / ' + s.available_max_score + '）' : '') + '</h3><div class="kv">' + itemsHtml + '</div></div>' +
+        '<div class="box"><h3>關鍵指標</h3><div class="kv">' +
+        '<span>收盤（未還原）</span><b>' + num(s.close) + '</b><span>52 週位階</span><b>' + num(s.position252_pct, 1, '%') + '</b><span>自高點回落</span><b>' + num(s.drawdown252_pct, 1, '%') + '</b>' +
+        '<span>近半年漲跌</span><b>' + num(s.chg120_pct, 1, '%') + '</b><span>盤整視窗 BaseDays</span><b>' + (s.base_days != null ? s.base_days + ' 日' : '—') + '</b>' +
+        '<span>S3 / S4 / S5 / S6</span><b>' + num(sp.s3) + ' / ' + num(sp.s4) + ' / ' + num(sp.s5) + ' / ' + num(sp.s6) + '</b><span>近 10 日糾結達標</span><b>' + (s.convergence_days_10 != null ? s.convergence_days_10 + ' 日' : '—') + '</b>' +
+        '<span>季線 10 日斜率</span><b>' + num(s.ma60_slope10_pct, 2, '%') + '</b><span>低點位移</span><b>' + num(s.low_shift_pct, 2, '%') + '</b>' +
+        '<span>5日/20日量比</span><b>' + num(s.vol_ratio) + '</b><span>20 日均量</span><b>' + (s.avg20_lots != null ? Math.round(s.avg20_lots).toLocaleString() + ' 張' : '—') + '</b></div></div>' +
+        '<div class="box"><h3>盤整區與基本面</h3><div class="kv">' +
+        (b ? '<span>盤整區</span><b>' + esc(b.start_date) + '～' + esc(b.end_date) + '</b><span>確認日</span><b>' + esc(b.confirmed_date) + '</b><span>支撐 / 壓力（還原）</span><b>' + num(b.support) + ' / ' + num(b.resistance) + '</b>' + (b.breakout_date ? '<span>突破日</span><b>' + esc(b.breakout_date) + '</b>' : '') + (b.extension_pct != null ? '<span>距壓力</span><b>' + num(b.extension_pct, 1, '%') + '</b>' : '') : '<span>盤整區</span><b class="na">尚未確認</b>') +
+        (f ? '<span>近四季 EPS</span><b>' + num(f.eps_last4) + '</b><span>再前四季 EPS</span><b>' + num(f.eps_prev4) + '</b><span>近 3 月營收年增</span><b>' + num(f.rev3_yoy_pct, 1, '%') + '</b><span>資料期間</span><b>' + esc(f.eps_latest_period || '—') + '／' + esc(f.rev_latest_month || '—') + '</b>' : '<span>基本面</span><b class="na">待補</b>') +
+        '</div></div></div>' +
+        '<div class="box" style="margin-top:14px"><h3>40/60/120 日區間</h3><div class="tbl-wrap"><table class="mini"><thead><tr><th class="l">視窗</th><th>振幅</th><th>最高</th><th>最低</th><th class="l">期間</th></tr></thead><tbody>' + rgHtml + '</tbody></table></div><p class="note">區間與支撐壓力為還原價口徑；收盤價為實際成交價。</p></div>';
+      $('x').onclick = closeModal;
+      $('modal').classList.add('on'); document.body.style.overflow = 'hidden'; $('modal').scrollTop = 0;
+      if (s.has_chart) getJSON(BASE + 'charts/' + encodeURIComponent(t) + '.json').then(function (d) { drawCharts(d, s); }).catch(function () { $('chart-main').innerHTML = '<div class="empty">圖表讀取失敗</div>'; });
+    }
+
+    function sma(arr, n) { var out = [], sum = 0, cnt = 0, q = []; for (var i = 0; i < arr.length; i++) { var v = arr[i]; q.push(v); if (v != null) { sum += v; cnt++; } if (q.length > n) { var o = q.shift(); if (o != null) { sum -= o; cnt--; } } out.push(q.length === n && cnt === n ? sum / n : null); } return out; }
+
+    function series(d, mode, tf) {
+      var rows = d.dates.map(function (dt, i) {
+        var f = mode === 'raw' && d.factor[i] ? d.factor[i] : 1;
+        return { t: dt, o: d.o[i] * f, h: d.h[i] * f, l: d.l[i] * f, c: d.c[i] * f, v: d.v[i] };
+      }).filter(function (r) { return r.c != null && !isNaN(r.c); });
+      if (tf === 'w') {
+        var w = [], cur = null;
+        rows.forEach(function (r) {
+          var dt = new Date(r.t + 'T00:00:00Z'), day = (dt.getUTCDay() + 6) % 7; dt.setUTCDate(dt.getUTCDate() - day);
+          var wk = dt.toISOString().slice(0, 10);
+          if (!cur || cur.t !== wk) { cur = { t: wk, o: r.o, h: r.h, l: r.l, c: r.c, v: r.v || 0 }; w.push(cur); }
+          else { cur.h = Math.max(cur.h, r.h); cur.l = Math.min(cur.l, r.l); cur.c = r.c; cur.v += r.v || 0; }
+        });
+        rows = w;
+      }
+      return rows;
+    }
+
+    function drawCharts(d, s) {
+      if (!window.LightweightCharts) { $('chart-main').innerHTML = '<div class="empty">圖表元件載入失敗</div>'; return; }
+      var st = { tf: 'd', rg: 252, px: 'adj' };
+      function opts(h) { return { height: h, layout: { background: { color: '#0f1629' }, textColor: '#b9b3a3', fontSize: 11 }, grid: { vertLines: { color: '#1b2440' }, horzLines: { color: '#1b2440' } }, rightPriceScale: { borderColor: '#26314f' }, timeScale: { borderColor: '#26314f' }, crosshair: { mode: 0 }, localization: { locale: 'zh-TW' } }; }
+      function draw() {
+        charts.forEach(function (c) { try { c.remove(); } catch (e) {} }); charts = [];
+        var el = $('chart-main'); el.innerHTML = '';
+        var rows = series(d, st.px, st.tf);
+        var cs = rows.map(function (r) { return r.c; });
+        var mas = [[5, '#f2c94c'], [10, '#ff9f7a'], [20, '#56a8ff'], [60, '#3ecf8e'], [120, '#b18cff'], [240, '#9aa3b5']].map(function (m) { return { n: m[0], c: m[1], v: sma(cs, m[0]) }; });
+        var show = st.tf === 'w' ? Math.ceil(st.rg / 5) : st.rg;
+        var from = Math.max(0, rows.length - show);
+        var ch = LightweightCharts.createChart(el, opts(el.clientHeight || 420)); charts.push(ch);
+        var cand = ch.addCandlestickSeries({ upColor: '#ff6b6b', downColor: '#3ecf8e', borderUpColor: '#ff6b6b', borderDownColor: '#3ecf8e', wickUpColor: '#ff6b6b', wickDownColor: '#3ecf8e' });
+        var sl = rows.slice(from);
+        cand.setData(sl.map(function (r) { return { time: r.t, open: r.o, high: r.h, low: r.l, close: r.c }; }));
+        mas.forEach(function (m) { var ls = ch.addLineSeries({ color: m.c, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }); ls.setData(sl.map(function (r, i) { var v = m.v[from + i]; return v == null ? { time: r.t } : { time: r.t, value: v }; })); });
+        var vol = ch.addHistogramSeries({ priceScaleId: 'vol', priceFormat: { type: 'volume' }, color: 'rgba(210,180,106,.35)', lastValueVisible: false, priceLineVisible: false });
+        ch.priceScale('vol').applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+        vol.setData(sl.map(function (r) { return { time: r.t, value: r.v || 0 }; }));
+        var v20 = sma(rows.map(function (r) { return r.v; }), 20);
+        var vl = ch.addLineSeries({ priceScaleId: 'vol', color: '#d2b46a', lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+        vl.setData(sl.map(function (r, i) { var v = v20[from + i]; return v == null ? { time: r.t } : { time: r.t, value: v }; }));
+        // 盤整區：以日期區間在當前口徑下重算撐壓（原始價模式同步轉換）
+        var b = d.base;
+        if (b && st.tf === 'd') {
+          var inb = rows.filter(function (r) { return r.t >= b.start_date && r.t <= b.end_date; });
+          if (inb.length) {
+            var res = Math.max.apply(null, inb.map(function (r) { return r.h; })), sup = Math.min.apply(null, inb.map(function (r) { return r.l; }));
+            var endT = rows[rows.length - 1].t;
+            [[res, '壓力'], [sup, '支撐']].forEach(function (x) {
+              var ls = ch.addLineSeries({ color: '#d2b46a', lineWidth: 2, lineStyle: 0, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+              ls.setData(rows.filter(function (r) { return r.t >= b.start_date && r.t >= sl[0].t; }).map(function (r) { return { time: r.t, value: x[0] }; }));
+              if (b.end_date < endT) ls.applyOptions({ lineStyle: 0 });
+            });
+          }
+        }
+        if (st.tf === 'd') {
+          var marks = (d.events || []).filter(function (e) { return e.trade_date >= sl[0].t; }).map(function (e) {
+            var up = e.event_type === 'BREAKOUT' || e.event_type === 'EXTENDED';
+            var bad = e.event_type === 'BREAKDOWN' || e.event_type === 'FALSE_BREAKOUT';
+            return { time: e.trade_date, position: up ? 'belowBar' : 'aboveBar', color: up ? '#56a8ff' : bad ? '#ff6b6b' : '#d2b46a', shape: up ? 'arrowUp' : bad ? 'arrowDown' : 'circle', text: (EVT[e.event_type] || ['', e.event_type])[1] };
+          }).sort(function (a, z) { return a.time < z.time ? -1 : 1; });
+          cand.setMarkers(marks);
+        }
+        ch.timeScale().fitContent();
+        // 糾結度歷史
+        var el2 = $('chart-spread'); el2.innerHTML = '';
+        var ch2 = LightweightCharts.createChart(el2, opts(170)); charts.push(ch2);
+        var dfrom = Math.max(0, d.dates.length - st.rg);
+        [['s3', '#f2c94c'], ['s4', '#d2b46a'], ['s5', '#b18cff']].forEach(function (x, k) {
+          var ls = ch2.addLineSeries({ color: x[1], lineWidth: k === 1 ? 2 : 1, priceLineVisible: false, lastValueVisible: true });
+          ls.setData(d.dates.slice(dfrom).map(function (dt, i) { var v = d[x[0]][dfrom + i]; return v == null ? { time: dt } : { time: dt, value: v }; }));
+          if (k === 0) { ls.createPriceLine({ price: 2, color: '#f2c94c', lineStyle: 2, lineWidth: 1, title: '2%' }); ls.createPriceLine({ price: 3, color: '#d2b46a', lineStyle: 2, lineWidth: 1, title: '3%' }); }
+        });
+        ch2.timeScale().fitContent();
+      }
+      function seg(id, k) { $(id).querySelectorAll('button').forEach(function (b) { b.onclick = function () { $(id).querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); st[k] = k === 'rg' ? +b.getAttribute('data-v') : b.getAttribute('data-v'); draw(); }; }); }
+      seg('seg-tf', 'tf'); seg('seg-rg', 'rg'); seg('seg-px', 'px');
+      draw();
+    }
+
+    // ---------- 分頁 ----------
+    function tab(name) {
+      document.querySelectorAll('.tabs button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === name); });
+      document.querySelectorAll('.panel').forEach(function (p) { p.classList.toggle('on', p.id === 'p-' + name); });
+    }
+    document.querySelectorAll('.tabs button').forEach(function (b) { b.onclick = function () { tab(b.getAttribute('data-tab')); }; });
+    document.querySelectorAll('[data-jump]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); tab(a.getAttribute('data-jump')); document.querySelector('.tabs').scrollIntoView({ behavior: 'smooth' }); }; });
+    if (location.hash === '#method') tab('method');
+
+    load(null);
+  })();
+  </script>
+  <script defer src="/MOMO_FinSphere/assets/momo-site.js"></script>
+</body>
+</html>
