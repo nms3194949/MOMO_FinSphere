@@ -1,9 +1,14 @@
 {
- "run_at": "2026-12-08T10:23:33+08:00",
+ "run_at": "2026-12-09T06:02:15+08:00",
  "ok": true,
  "delayed": false,
  "messages": [
-  "2026-12-07 已處理，跳過"
+  "[official] TWSE rwd 解析失敗 JSONDecodeError('Expecting value: line 1 column 1 (char 0)')",
+  "[official] 當日收盤 15172 筆，日期 {'TWSE': datetime.date(2026, 12, 8), 'TPEx': datetime.date(2026, 12, 8)}",
+  "[universe] 普通股 1987 檔（上市 1087、上櫃 900）",
+  "[yahoo] 取得歷史 1987/1987 檔"
  ],
- "skipped": true
+ "trade_date": "2026-12-08",
+ "coverage_pct": 100.0,
+ "scanned": 1974
 }

@@ -1008,5 +1008,85 @@
   "ok": true,
   "fetched_at": "2026-12-08",
   "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "1217": {
+  "eps_last4": 0.64,
+  "eps_prev4": 0.27,
+  "rev3_yoy_pct": 8.97,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-08",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "7818": {
+  "eps_last4": 4.24,
+  "eps_prev4": 11.94,
+  "rev3_yoy_pct": 6.54,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-08",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "9929": {
+  "eps_last4": 0.78,
+  "eps_prev4": -0.15,
+  "rev3_yoy_pct": 19.04,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-08",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "4175": {
+  "eps_last4": 3.99,
+  "eps_prev4": 3.86,
+  "rev3_yoy_pct": 2.44,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-08",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "4305": {
+  "eps_last4": 4.12,
+  "eps_prev4": 3.71,
+  "rev3_yoy_pct": -25.17,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-11",
+  "ok": true,
+  "fetched_at": "2026-12-08",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "6101": {
+  "eps_last4": 1.61,
+  "eps_prev4": -0.37,
+  "rev3_yoy_pct": -24.15,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-11",
+  "ok": true,
+  "fetched_at": "2026-12-08",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "6228": {
+  "eps_last4": -0.24,
+  "eps_prev4": -0.9,
+  "rev3_yoy_pct": 30.12,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-11",
+  "ok": true,
+  "fetched_at": "2026-12-08",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "8403": {
+  "eps_last4": 1.48,
+  "eps_prev4": 1.35,
+  "rev3_yoy_pct": 6.11,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-10",
+  "ok": true,
+  "fetched_at": "2026-12-08",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
  }
 }
