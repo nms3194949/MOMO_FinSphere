@@ -1,24 +1,24 @@
 {
   "success": true,
-  "asOf": "2026-12-06",
+  "asOf": "2026-12-07",
   "items": [
     {
       "id": "DGS10",
-      "value": 5.08,
-      "prev": 4.95,
-      "date": "2026-12-03"
+      "value": 5.01,
+      "prev": 4.9,
+      "date": "2026-12-04"
     },
     {
       "id": "T10Y2Y",
       "value": 0.22,
-      "prev": 0.32,
-      "date": "2026-12-04"
+      "prev": 0.35,
+      "date": "2026-12-07"
     },
     {
       "id": "DFEDTARU",
       "value": 4,
       "prev": 3.75,
-      "date": "2026-12-06"
+      "date": "2026-12-07"
     },
     {
       "id": "CPI_YOY",
@@ -40,9 +40,9 @@
     }
   ],
   "mcs": {
-    "score": 63,
+    "score": 59,
     "stage": "Growth",
-    "asOf": "2026-12-03"
+    "asOf": "2026-12-07"
   },
   "compass": {
     "label": "2026 Q4",

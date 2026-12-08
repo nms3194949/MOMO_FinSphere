@@ -6,22 +6,22 @@
   <text x="300" y="395" font-size="40" font-weight="700" fill="#2f9e5a" text-anchor="middle" letter-spacing="4">MRI</text>
   <text x="300" y="540" font-size="128" font-weight="900" fill="#0c152a" text-anchor="middle">17</text>
   <text x="530" y="420" font-size="64" font-weight="900" fill="#2f9e5a">共振偏低</text>
-  <text x="530" y="490" font-size="34" fill="#44506a">6 大資產中 1 項明顯下跌</text>
+  <text x="530" y="490" font-size="34" fill="#44506a">6 大資產中 0 項明顯下跌</text>
   <text x="530" y="545" font-size="28" fill="#7a8296">0～100，越高代表越多資產同步下跌</text>
-  <text x="530" y="600" font-size="28" fill="#7a8296">資料日期 2026-12-03</text>
+  <text x="530" y="600" font-size="28" fill="#7a8296">資料日期 2026-12-04</text>
   <rect x="120" y="760" width="260" height="88" rx="18" fill="#fffdf8" stroke="#e4dccb" stroke-width="2"/>
       <text x="250" y="798" font-size="30" font-weight="700" fill="#44506a" text-anchor="middle">美股</text>
-      <text x="250" y="832" font-size="24" fill="#7a8296" text-anchor="middle">近 5 日 +3.3%</text><rect x="410" y="760" width="260" height="88" rx="18" fill="#fffdf8" stroke="#e4dccb" stroke-width="2"/>
+      <text x="250" y="832" font-size="24" fill="#7a8296" text-anchor="middle">近 5 日 +0.0%</text><rect x="410" y="760" width="260" height="88" rx="18" fill="#fffdf8" stroke="#e4dccb" stroke-width="2"/>
       <text x="540" y="798" font-size="30" font-weight="700" fill="#44506a" text-anchor="middle">台股</text>
-      <text x="540" y="832" font-size="24" fill="#7a8296" text-anchor="middle">近 5 日 +7.3%</text><rect x="700" y="760" width="260" height="88" rx="18" fill="#fffdf8" stroke="#e4dccb" stroke-width="2"/>
+      <text x="540" y="832" font-size="24" fill="#7a8296" text-anchor="middle">近 5 日 +4.1%</text><rect x="700" y="760" width="260" height="88" rx="18" fill="#fffdf8" stroke="#e4dccb" stroke-width="2"/>
       <text x="830" y="798" font-size="30" font-weight="700" fill="#44506a" text-anchor="middle">歐股</text>
-      <text x="830" y="832" font-size="24" fill="#7a8296" text-anchor="middle">近 5 日 +1.8%</text><rect x="120" y="870" width="260" height="88" rx="18" fill="#fffdf8" stroke="#e4dccb" stroke-width="2"/>
+      <text x="830" y="832" font-size="24" fill="#7a8296" text-anchor="middle">近 5 日 +2.0%</text><rect x="120" y="870" width="260" height="88" rx="18" fill="#fffdf8" stroke="#e4dccb" stroke-width="2"/>
       <text x="250" y="908" font-size="30" font-weight="700" fill="#44506a" text-anchor="middle">高收益債</text>
-      <text x="250" y="942" font-size="24" fill="#7a8296" text-anchor="middle">近 5 日 +0.1%</text><rect x="410" y="870" width="260" height="88" rx="18" fill="#fbe2e2" stroke="#d64545" stroke-width="2"/>
+      <text x="250" y="942" font-size="24" fill="#7a8296" text-anchor="middle">近 5 日 +0.0%</text><rect x="410" y="870" width="260" height="88" rx="18" fill="#fbe2e2" stroke="#d64545" stroke-width="2"/>
       <text x="540" y="908" font-size="30" font-weight="700" fill="#a12d2d" text-anchor="middle">美國公債</text>
-      <text x="540" y="942" font-size="24" fill="#a12d2d" text-anchor="middle">近 5 日 -1.3%</text><rect x="700" y="870" width="260" height="88" rx="18" fill="#fffdf8" stroke="#e4dccb" stroke-width="2"/>
+      <text x="540" y="942" font-size="24" fill="#a12d2d" text-anchor="middle">近 5 日 -0.6%</text><rect x="700" y="870" width="260" height="88" rx="18" fill="#fffdf8" stroke="#e4dccb" stroke-width="2"/>
       <text x="830" y="908" font-size="30" font-weight="700" fill="#44506a" text-anchor="middle">黃金</text>
-      <text x="830" y="942" font-size="24" fill="#7a8296" text-anchor="middle">近 5 日 +9.6%</text>
+      <text x="830" y="942" font-size="24" fill="#7a8296" text-anchor="middle">近 5 日 +6.4%</text>
   <line x1="120" y1="990" x2="960" y2="990" stroke="#e4dccb" stroke-width="2"/>
   <text x="120" y="1028" font-size="24" fill="#7a8296">資料來源：MOMO 市場共振指數｜momowinwin.com</text>
   <text x="120" y="1060" font-size="22" fill="#9aa0ab">僅供市場觀察與教育參考，非投資建議；投資一定有風險</text>
