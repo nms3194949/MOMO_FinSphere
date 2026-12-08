@@ -182,6 +182,8 @@ function interpret(c, it, items) {
   if (!it) return { state:'bad', err:'API 沒有回傳這一項（MOMO_StatusAPI 可能是舊版）' };
   if (it.err) return { state:'bad', err:it.err };
   const v = it.v; let ts = null, msg = '';
+  // 基金起漲通知：API 回傳各日期的基金檔數時，分開顯示國內（當天就有淨值）與境外（晚 1–2 天）
+  if (c.k === 'rise' && v && typeof v === 'object' && v.counts) return riseInfo(c, v);
   if (c.m === 'one') ts = parseTs(v);
   else if (c.m === 'list') ts = lastTs(v);
   else if (c.m === 'ms') ts = parseTs(v);
@@ -198,6 +200,22 @@ function interpret(c, it, items) {
   if (c.sw) { const sw = items[c.sw]; if (sw && String(sw.v).toUpperCase() === 'FALSE') return { state:'off', ts, msg:'開關「自動產出主題」目前為 FALSE（暫停中）' }; }
   if (!ts) return { state:'bad', msg:'找不到更新日期' };
   return { state: c.rule ? judge(ts, c.rule) : 'off', ts, msg };
+}
+
+function riseInfo(c, v) {
+  const ds = Object.entries(v.counts).map(([d, n]) => ({ ts: parseTs(d), d, n: +n })).filter(x => x.ts).sort((a, b) => b.ts.ms - a.ts.ms);
+  if (!ds.length) return { state:'bad', msg:'起漲雷達沒有日期' };
+  const total = ds.reduce((s, x) => s + x.n, 0), main = ds.slice().sort((a, b) => b.n - a.n)[0], top = ds[0];
+  const lagMain = bdays(main.ts.ms), lagTop = bdays(top.ts.ms);
+  // 以「最新日期」判斷有沒有在跑；以「多數基金的日期」判斷境外淨值有沒有卡住
+  let state = judge(top.ts, c.rule);
+  if (state === 'ok' && lagMain > 3) state = 'warn';
+  const parts = ds.slice(0, 3).map(x => `${fmt(x.ts)}：${x.n} 檔`);
+  let msg;
+  if (ds.length === 1) msg = `全部 ${total} 檔都已更新到 ${fmt(top.ts)}`;
+  else if (top.d !== main.d) msg = `部分更新：國內基金已到 ${fmt(top.ts)}（${top.n} 檔），境外基金停在 ${fmt(main.ts)}（${main.n} 檔）——MoneyDJ 境外淨值通常晚 1–2 天公布，${lagMain > 3 ? '但已超過 3 個交易日，請檢查基金戰情室的境外淨值爬蟲' : '屬正常，補齊後會自動跟上'}`;
+  else msg = parts.join('｜') + (ds.length > 1 ? '（少數基金淨值較舊）' : '');
+  return { state, ts: top.ts, msg };
 }
 
 function taskInfo(t, rows) {
@@ -242,6 +260,7 @@ function render() {
   GROUPS.forEach(([g, cs]) => {
     html += `<h2>${esc(g)}</h2><div class="list">` + cs.map(c => {
       const r = DATA ? interpret(c, items[c.k], items) : { state:'load' };
+      if (DATA && r.state === 'ok' && /^部分更新/.test(r.msg || '')) al.push(['info', c.n, r.msg]);
       if (DATA) { cnt[r.state]++; if (r.state === 'bad' || r.state === 'warn') al.push([r.state, c.n, r.err ? `讀取失敗：${r.err}` : c.m === 'post' ? r.msg : r.ts ? `最後更新 ${fmt(r.ts)}（${ago(r.ts)}）` : (r.msg || '找不到更新日期')]); }
       return rowHTML(c, r);
     }).join('') + '</div>';
@@ -249,10 +268,11 @@ function render() {
   $('groups').innerHTML = html;
   $('tiles').innerHTML = [['ok','正常','var(--ok)'], ['warn','留意','var(--warn)'], ['bad','異常','var(--bad)'], ['off','暫停／僅記錄','var(--off)']]
     .map(([k, l, c]) => `<div class="tile"><b>${DATA ? cnt[k] : '–'}</b><span><i style="background:${c}"></i>${l}</span></div>`).join('');
-  al.sort((a, b) => (a[0] === 'bad' ? 0 : 1) - (b[0] === 'bad' ? 0 : 1));
+  const rk = x => x === 'bad' ? 0 : x === 'warn' ? 1 : 2; al.sort((a, b) => rk(a[0]) - rk(b[0]));
   $('alerts').innerHTML = !DATA ? '<div class="allgood">檢查中…</div>' : al.length
-    ? al.map(([s, n, t]) => `<div class="alert ${s === 'warn' ? 'w' : ''}"><strong>${esc(n)}</strong><p>${esc(t)}</p></div>`).join('')
+    ? al.map(([s, n, t]) => `<div class="alert ${s === 'warn' ? 'w' : s === 'info' ? 'i' : ''}"><strong>${esc(n)}</strong><p>${esc(t)}</p></div>`).join('')
     : '<div class="allgood">全部正常，沒有需要處理的項目。</div>';
+  if (DATA && al.length && al.every(a => a[0] === 'info')) $('alerts').innerHTML = '<div class="allgood">全部正常，沒有需要處理的項目。</div>' + $('alerts').innerHTML;
 }
 
 async function run(refresh) {
