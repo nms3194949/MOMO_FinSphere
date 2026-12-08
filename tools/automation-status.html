@@ -54,6 +54,14 @@
   .when { font-weight: 700; white-space: nowrap; } .ago { font-size: 14px; color: var(--muted); white-space: nowrap; }
   .msg { font-size: 14px; color: var(--ink-2); } .bad .msg, .warn .msg { color: var(--ink); }
   .tag { display: inline-block; font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 0 8px; margin-left: 6px; color: var(--muted); font-weight: 400; }
+  .tags { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px; }
+  .tags .tag { margin-left: 0; }
+  .tag.m-Opus { border-color: var(--gold); color: var(--navy); background: var(--gold-bg); }
+  .tag.m-Sonnet { border-color: #9fb3d1; color: #2c4670; background: #eaf0f8; }
+  .tag.c-高 { color: var(--bad); border-color: #ecc1b9; } .tag.c-中 { color: #9a6a10; border-color: #ead7ad; } .tag.c-低 { color: var(--ok); border-color: #bfdcc9; }
+  .job { font-size: 14px; color: var(--ink-2); margin-top: 4px; }
+  .sum { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; color: var(--ink-2); margin: -2px 2px 10px; }
+  .sum b { color: var(--ink); font-size: 16px; }
   .setup { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-top: 16px; }
   .setup input { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 16px; margin: 10px 0; }
   .note { font-size: 14px; color: var(--muted); margin: 10px 2px 0; }
@@ -129,12 +137,19 @@ const GROUPS = [
   { k:'crm', n:'LineCRM 系統', s:'crm', m:'ms', d:'LINE 關鍵字、換基金提醒' },
   { k:'bot', n:'基金小幫手資料庫', s:'bot', m:'ms', d:'從保險公司基金同步清單' } ]] ];
 
+// 排程任務清單（2026-12-08 省 token 調整後）。w＝每週次數；cost＝推估 token 消耗等級（高／中／低）
 const TASKS = [
- { id:'trig_01YWP1GWkbqdTDvnaWnyS6Hc', n:'IG 新貼文 → 部落格', sch:'每天 09:47、21:47', gap:12, d:'沒有新貼文時會記「略過」，屬正常' },
- { id:'trig_01H9bUbmTLfiiqBe1pRcQ64a', n:'CRM 網站（客帶客）', sch:'週二、週五 10:43', gap:96, d:'趨勢研究＋新頁面直接上線' },
- { id:'trig_01QjEuUYx3ffL81boi7GuvS6', n:'理財百科', sch:'週一、週四 14:17', gap:96, d:'寫 1 篇，2 天後 20:30 上架' },
- { id:'trig_0176Mkp5RndAtoroZnGfBJPj', n:'方格子文章包', sch:'週三、週六 15:23', gap:96, d:'做好文章包交給你手動發' },
- { id:'trig_01Y4a8twUZRuX9w8KpSCxCgN', n:'ShareGo IG 發文', sch:'週二、四、六 19:47', gap:72, d:'任務成功≠貼文已發，請對照 GAS 發文結果' } ];
+ { id:'trig_01Y4a8twUZRuX9w8KpSCxCgN', n:'ShareGo IG 發文', sch:'週二、四、六 19:47', w:3, model:'Sonnet', cost:'中', gap:72,
+   job:'做 1 則 sharego.club 輪播貼文，交給 GAS 自動發文＋限動；週二加做成效週報與回留言', d:'任務成功≠貼文已發，請對照 GAS 發文結果；GAS 沒回報會在下次補確認' },
+ { id:'trig_01YWP1GWkbqdTDvnaWnyS6Hc', n:'IG 新貼文 → 部落格', sch:'每天 21:47', w:7, model:'Sonnet', cost:'低', gap:24,
+   job:'把 IG 同步到待處理區的新貼文轉成 momo-blog 文章上架，補 IG 自動回覆規則與 LINE 圖卡', d:'沒有新貼文時會記「略過」，屬正常' },
+ { id:'trig_0176Mkp5RndAtoroZnGfBJPj', n:'方格子文章包', sch:'週三、週六 15:23', w:2, model:'Opus', cost:'高', gap:96,
+   job:'挑熱門主題寫 1 篇長文＋封面與內文圖，交給你手動發到方格子', d:'做好文章包交給你手動發' },
+ { id:'trig_01H9bUbmTLfiiqBe1pRcQ64a', n:'CRM 網站（客帶客）', sch:'週二、週五 10:43', w:2, model:'Opus', cost:'中', gap:96,
+   job:'週二做趨勢雷達研究；每次寫 1 篇新頁面（或修正過期頁面），查證後直接上線', d:'自我審核沒過會放 hold 分支等你確認' },
+ { id:'trig_01QjEuUYx3ffL81boi7GuvS6', n:'理財百科', sch:'週一、週四 14:17', w:2, model:'Opus', cost:'低', gap:96,
+   job:'從題目清單寫 1 篇理財百科，排程 2 天後 20:30 上架', d:'題目用完會通知你補題目' } ];
+const TASK_CHANGES = '12/08 省 token 調整：ShareGo、IG→部落格改用 Sonnet；IG→部落格從每天 2 次改 1 次；ShareGo 等 GAS 最多查 2 次；CRM 趨勢雷達只在週二做。';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
@@ -212,13 +227,17 @@ function render() {
   const cnt = { ok:0, warn:0, bad:0, off:0 }, al = [];
   const logRows = items.tasks && items.tasks.v;
   const noLog = !logRows || !logRows.length;
-  let html = `<h2>Claude 排程任務 <small>每次執行完寫一列到「<a href="${SHEET(ID.log)}" target="_blank" rel="noopener">自動化監控</a>」</small></h2><div class="list">`;
-  html += TASKS.map(t => {
+  const wk = TASKS.reduce((s, t) => s + t.w, 0), byModel = m => TASKS.filter(t => t.model === m).reduce((s, t) => s + t.w, 0);
+  let html = `<h2>Claude 排程任務 <small>每次執行完寫一列到「<a href="${SHEET(ID.log)}" target="_blank" rel="noopener">自動化監控</a>」</small></h2>`;
+  html += `<div class="sum"><span><b>${TASKS.length}</b> 個任務</span><span>每週 <b>${wk}</b> 次</span><span>Opus <b>${byModel('Opus')}</b> 次／Sonnet <b>${byModel('Sonnet')}</b> 次</span></div>`;
+  html += `<div class="list">` + TASKS.map(t => {
     const r = DATA ? taskInfo(t, logRows) : { state:'load' };
     if (DATA) { cnt[r.state]++; if (r.state === 'bad' || r.state === 'warn') al.push([r.state, t.n, r.state === 'warn' ? '超過排定時間沒有執行紀錄' : `${r.res}：${r.msg}`]); }
     const when = r.ts ? `<div class="when">${esc(fmt(r.ts))}</div><div class="ago">${esc(ago(r.ts))}</div>` : `<div class="when">—</div>`;
-    return `<div class="row ${r.state}"><span class="dot"></span><div><div class="nm">${esc(t.n)}</div><div class="ds">${esc(t.sch)}</div></div><div>${when}</div><div class="msg">${r.res ? `<b>${esc(r.res)}</b><br>` : ''}${esc(r.msg || t.d)}</div></div>`;
+    const tags = `<span class="tag m-${t.model}">${esc(t.model)}</span><span class="tag">每週 ${t.w} 次</span><span class="tag c-${t.cost}">耗用 ${esc(t.cost)}</span>`;
+    return `<div class="row ${r.state}"><span class="dot"></span><div><div class="nm">${esc(t.n)}</div><div class="ds">${esc(t.sch)}</div><div class="tags">${tags}</div><div class="job">${esc(t.job)}</div></div><div>${when}</div><div class="msg">${r.res ? `<b>${esc(r.res)}</b><br>` : ''}${esc(r.msg || t.d)}</div></div>`;
   }).join('') + '</div>';
+  html += `<p class="note">${esc(TASK_CHANGES)} 耗用等級是依執行時間與流程推估，不是實際 token 數。</p>`;
   if (DATA && noLog) html += `<p class="note">排程任務還沒開始寫紀錄。接上之後，每次執行完會在這裡看到結果。</p>`;
   GROUPS.forEach(([g, cs]) => {
     html += `<h2>${esc(g)}</h2><div class="list">` + cs.map(c => {
