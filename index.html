@@ -210,7 +210,7 @@
     .lead { color: #aab2bf; margin: 0 0 20px; max-width: 620px; font-size: 15px; }
     .hero .btn-gold { background: var(--gold-soft); color: #0c152a; }
     .hero .btn-ghost { border-color: rgba(237,239,245,.55); color: #edeff5; }
-    .hero-line { display: inline-block; margin-left: 4px; font-size: 14px; font-weight: 700; color: #6ee7a8; text-decoration: none; align-self: center; }
+    .hero-line { display: inline-block; margin-left: 4px; font-size: 14px; font-weight: 700; color: var(--gold-soft); text-decoration: none; align-self: center; }
     .hero-line:hover { text-decoration: underline; }
     .btns { display: flex; flex-wrap: wrap; gap: 10px; }
     /* MOMO 市場共振指數（首頁右側儀表卡：亮色卡片，在深藍底上聚焦） */
@@ -339,17 +339,19 @@
     .follow p { color: var(--ink-2); font-size: 15px; margin: 0 0 16px; }
     .follow .btns { justify-content: center; }
 
-    /* 手機底部 LINE 列 */
-    .sticky-bar { display: none; }
+    /* 右下角懸浮 LINE 小圓圈 */
+    .line-fab { position: fixed; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 30; display: flex; align-items: center; gap: 8px; text-decoration: none; transition: transform .25s ease, opacity .25s ease; }
+    .line-fab-dot { width: 54px; height: 54px; border-radius: 50%; background: var(--line-green); display: grid; place-items: center; box-shadow: 0 6px 18px rgba(6,199,85,.35), 0 2px 6px rgba(12,21,42,.18); position: relative; }
+    .line-fab-dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--line-green); animation: fabPing 2.4s ease-out infinite; }
+    @keyframes fabPing { 0% { transform: scale(1); opacity: .6; } 80%, 100% { transform: scale(1.5); opacity: 0; } }
+    .line-fab-tip { background: #0c152a; color: #f6f1e7; font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 999px; white-space: nowrap; box-shadow: 0 4px 12px rgba(12,21,42,.2); opacity: 0; transform: translateX(8px); transition: opacity .3s, transform .3s; pointer-events: none; }
+    .line-fab.tip .line-fab-tip, .line-fab:hover .line-fab-tip { opacity: 1; transform: none; }
+    .line-fab.away { transform: translateX(120px); opacity: 0; pointer-events: none; }
+    @media (prefers-reduced-motion: reduce) { .line-fab-dot::after { animation: none; } }
     @media (max-width: 720px) {
       .div-wrap { grid-template-columns: 1fr; }
       .header-inner { height: auto; padding: 10px 0; flex-direction: column; align-items: flex-start; gap: 6px; }
       .nav { width: 100%; margin: 0 -10px; }
-      .sticky-bar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; gap: 8px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: rgba(255,253,248,.97); border-top: 1px solid var(--line); }
-      .sticky-bar .btn { flex: 1; padding: 10px; }
-      .sticky-bar { transition: transform .25s ease; }
-      .sticky-bar.away { transform: translateY(110%); }
-      body { padding-bottom: 72px; }
       /* 配息區手機版：縮小間距、兩個總計並排，一張截圖就能完整收進來 */
       #dividend { scroll-margin-top: 112px; }
       #dividend .sec-head { margin-bottom: 12px; }
@@ -435,7 +437,7 @@
         <div class="btns">
           <a class="btn btn-gold" href="dividend-calculator.html">開始試算</a>
           <a class="btn btn-ghost" href="./tools/">所有工具</a>
-          <a class="hero-line js-utm" data-href="https://lin.ee/sdrEuGA" data-loc="hero" href="https://lin.ee/sdrEuGA" target="_blank" rel="noopener">加入官方 LINE →</a>
+          <a class="hero-line" href="#dividend">本月配息 →</a>
         </div>
         </div>
         <!-- MOMO 市場共振指數：由每日快照（scripts/mri.mjs）寫入，請勿手動修改 -->
@@ -695,10 +697,10 @@
     </section>
   </main>
 
-  <div class="sticky-bar">
-    <a class="btn btn-line js-utm" data-href="https://lin.ee/sdrEuGA" data-loc="sticky" href="https://lin.ee/sdrEuGA" target="_blank" rel="noopener">加入官方 LINE</a>
-    <a class="btn btn-ghost" href="dividend-calculator.html">配息試算</a>
-  </div>
+  <a class="line-fab js-utm" data-href="https://lin.ee/sdrEuGA" data-loc="fab" href="https://lin.ee/sdrEuGA" target="_blank" rel="noopener" aria-label="加入官方 LINE，問 MOMO">
+    <span class="line-fab-tip">有問題？問 MOMO</span>
+    <span class="line-fab-dot"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="#fff" d="M12 3C6.5 3 2 6.6 2 11.1c0 4 3.6 7.4 8.4 8 .3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5s5.8-3.4 7.9-5.9C21.4 14.6 22 12.9 22 11.1 22 6.6 17.5 3 12 3Zm-3.8 10.6H6.3c-.3 0-.5-.2-.5-.5V9.3c0-.3.2-.5.5-.5s.5.2.5.5v3.3h1.4c.3 0 .5.2.5.5s-.2.5-.5.5Zm2-.5c0 .3-.2.5-.5.5s-.5-.2-.5-.5V9.3c0-.3.2-.5.5-.5s.5.2.5.5v3.8Zm4.6 0c0 .2-.1.4-.3.5h-.2c-.2 0-.3-.1-.4-.2l-2-2.7v2.4c0 .3-.2.5-.5.5s-.5-.2-.5-.5V9.3c0-.2.1-.4.3-.5h.2c.2 0 .3.1.4.2l2 2.7V9.3c0-.3.2-.5.5-.5s.5.2.5.5v3.8Zm3-2.4c.3 0 .5.2.5.5s-.2.5-.5.5h-1.4v.9h1.4c.3 0 .5.2.5.5s-.2.5-.5.5h-1.9c-.3 0-.5-.2-.5-.5V9.3c0-.3.2-.5.5-.5h1.9c.3 0 .5.2.5.5s-.2.5-.5.5h-1.4v.9h1.4Z"/></svg></span>
+  </a>
 
   <script>
   (function () {
@@ -808,9 +810,10 @@
         .catch(function () {});
     }
 
-    // 手機：看配息區時先把底部 LINE 列收起來，截圖才不會被擋住
+    // 看配息區時先把 LINE 小圓圈收起來，截圖才不會被擋住；首次進站短暫顯示提示
     function watchDividend() {
-      var bar = document.querySelector('.sticky-bar'), sec = $('dividend');
+      var bar = document.querySelector('.line-fab'), sec = $('dividend');
+      if (bar) { setTimeout(function () { bar.classList.add('tip'); }, 1500); setTimeout(function () { bar.classList.remove('tip'); }, 6000); }
       if (!bar || !sec || !('IntersectionObserver' in window)) return;
       new IntersectionObserver(function (es) {
         es.forEach(function (e) { bar.classList.toggle('away', e.isIntersecting && e.intersectionRatio > 0.25); });
