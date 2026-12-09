@@ -339,6 +339,8 @@
     .follow p { color: var(--ink-2); font-size: 15px; margin: 0 0 16px; }
     .follow .btns { justify-content: center; }
 
+    /* 手機底部按鈕列 */
+    .sticky-bar { display: none; }
     /* 右下角懸浮 LINE 小圓圈 */
     .line-fab { position: fixed; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 30; display: flex; align-items: center; gap: 8px; text-decoration: none; transition: transform .25s ease, opacity .25s ease; }
     .line-fab-dot { width: 54px; height: 54px; border-radius: 50%; background: var(--line-green); display: grid; place-items: center; box-shadow: 0 6px 18px rgba(6,199,85,.35), 0 2px 6px rgba(12,21,42,.18); position: relative; }
@@ -352,6 +354,11 @@
       .div-wrap { grid-template-columns: 1fr; }
       .header-inner { height: auto; padding: 10px 0; flex-direction: column; align-items: flex-start; gap: 6px; }
       .nav { width: 100%; margin: 0 -10px; }
+      .sticky-bar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; gap: 8px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: rgba(255,253,248,.97); border-top: 1px solid var(--line); transition: transform .25s ease; }
+      .sticky-bar .btn { flex: 1; padding: 10px; }
+      .sticky-bar.away { transform: translateY(110%); }
+      body { padding-bottom: 72px; }
+      .line-fab { bottom: calc(84px + env(safe-area-inset-bottom)); }
       /* 配息區手機版：縮小間距、兩個總計並排，一張截圖就能完整收進來 */
       #dividend { scroll-margin-top: 112px; }
       #dividend .sec-head { margin-bottom: 12px; }
@@ -697,6 +704,11 @@
     </section>
   </main>
 
+  <div class="sticky-bar">
+    <a class="btn btn-gold" href="#dividend">本月配息</a>
+    <a class="btn btn-ghost" href="dividend-calculator.html">配息試算</a>
+  </div>
+
   <a class="line-fab js-utm" data-href="https://lin.ee/sdrEuGA" data-loc="fab" href="https://lin.ee/sdrEuGA" target="_blank" rel="noopener" aria-label="加入官方 LINE，問 MOMO">
     <span class="line-fab-tip">有問題？問 MOMO</span>
     <span class="line-fab-dot"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="#fff" d="M12 3C6.5 3 2 6.6 2 11.1c0 4 3.6 7.4 8.4 8 .3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5s5.8-3.4 7.9-5.9C21.4 14.6 22 12.9 22 11.1 22 6.6 17.5 3 12 3Zm-3.8 10.6H6.3c-.3 0-.5-.2-.5-.5V9.3c0-.3.2-.5.5-.5s.5.2.5.5v3.3h1.4c.3 0 .5.2.5.5s-.2.5-.5.5Zm2-.5c0 .3-.2.5-.5.5s-.5-.2-.5-.5V9.3c0-.3.2-.5.5-.5s.5.2.5.5v3.8Zm4.6 0c0 .2-.1.4-.3.5h-.2c-.2 0-.3-.1-.4-.2l-2-2.7v2.4c0 .3-.2.5-.5.5s-.5-.2-.5-.5V9.3c0-.2.1-.4.3-.5h.2c.2 0 .3.1.4.2l2 2.7V9.3c0-.3.2-.5.5-.5s.5.2.5.5v3.8Zm3-2.4c.3 0 .5.2.5.5s-.2.5-.5.5h-1.4v.9h1.4c.3 0 .5.2.5.5s-.2.5-.5.5h-1.9c-.3 0-.5-.2-.5-.5V9.3c0-.3.2-.5.5-.5h1.9c.3 0 .5.2.5.5s-.2.5-.5.5h-1.4v.9h1.4Z"/></svg></span>
@@ -812,11 +824,11 @@
 
     // 看配息區時先把 LINE 小圓圈收起來，截圖才不會被擋住；首次進站短暫顯示提示
     function watchDividend() {
-      var bar = document.querySelector('.line-fab'), sec = $('dividend');
+      var bar = document.querySelector('.line-fab'), sec = $('dividend'), sb = document.querySelector('.sticky-bar');
       if (bar) { setTimeout(function () { bar.classList.add('tip'); }, 1500); setTimeout(function () { bar.classList.remove('tip'); }, 6000); }
       if (!bar || !sec || !('IntersectionObserver' in window)) return;
       new IntersectionObserver(function (es) {
-        es.forEach(function (e) { bar.classList.toggle('away', e.isIntersecting && e.intersectionRatio > 0.25); });
+        es.forEach(function (e) { var on = e.isIntersecting && e.intersectionRatio > 0.25; bar.classList.toggle('away', on); if (sb) sb.classList.toggle('away', on); });
       }, { threshold: [0, 0.25, 0.5] }).observe(sec);
     }
 
