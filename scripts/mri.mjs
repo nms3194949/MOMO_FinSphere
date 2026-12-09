@@ -179,12 +179,22 @@ function pageBlock(d) {
 // ---------- main ----------
 async function load() {
   if (process.env.MRI_MOCK) return { d: JSON.parse(await readFile(process.env.MRI_MOCK, 'utf8')), live: false };
-  try {
-    const res = await fetch(API, { redirect: 'follow' });
-    const j = await res.json();
-    if (j && j.ok && j.history && j.history.length) return { d: j, live: true };
-    console.warn('MRI API 未回傳資料：' + JSON.stringify(j).slice(0, 200));
-  } catch (e) { console.warn('MRI API 失敗：' + e.message); }
+  // GAS 偶爾回傳錯誤網頁（逾時、同時有其他排程佔用），最多試 3 次，每次間隔 30 秒
+  for (let i = 1; i <= 3; i++) {
+    try {
+      const res = await fetch(API, { redirect: 'follow' });
+      const txt = await res.text();
+      let j = null;
+      try { j = JSON.parse(txt); } catch (_) {
+        const t = (txt.match(/<title>([^<]*)<\/title>/i) || [])[1] || '';
+        const m = txt.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        throw new Error(`HTTP ${res.status} 回傳網頁而非 JSON｜${t}｜${m.slice(0, 200)}`);
+      }
+      if (j && j.ok && j.history && j.history.length) return { d: j, live: true };
+      console.warn(`MRI API 未回傳資料（第 ${i} 次）：` + JSON.stringify(j).slice(0, 200));
+    } catch (e) { console.warn(`MRI API 失敗（第 ${i} 次）：` + e.message); }
+    if (i < 3) await new Promise((r) => setTimeout(r, 30000));
+  }
   const prevFile = existsSync(F('data/mri.json')) ? 'data/mri.json' : 'data/mri-seed.json';
   console.warn('沿用 ' + prevFile);
   return { d: JSON.parse(await readFile(F(prevFile), 'utf8')), live: false };

@@ -1,0 +1,60 @@
+# MOMO財商智庫｜MRI 加班更新
+# 每日數據快照一天只跑一次，而且 GitHub 排程常延遲好幾個小時；
+# GAS 算出新的 MRI（通常台灣時間晚上）後，網站可能要等到隔天下午才更新。
+# 這個工作流程只更新 MRI（首頁卡片、MRI 頁、圖卡 PNG、市場天氣），一天多跑幾次，有新資料才提交。
+# 也可以從 GAS 用 repository_dispatch（event_type: mri-updated）直接叫它跑。
+name: MRI 加班更新
+
+on:
+  schedule:
+    - cron: '7 15 * * *'    # 台灣時間 23:07（GAS 晚上算完 MRI 之後）
+    - cron: '37 1 * * *'    # 台灣時間 09:37
+    - cron: '7 5 * * *'     # 台灣時間 13:07
+  repository_dispatch:
+    types: [mri-updated]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: snapshot            # 跟每日數據快照排隊，不會同時推送互相衝突
+  cancel-in-progress: false
+
+jobs:
+  mri:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 準備 MRI 圖卡工具（中文字型＋PNG 轉檔）
+        continue-on-error: true
+        run: |
+          sudo apt-get install -y -qq fonts-noto-cjk >/dev/null
+          npm install --no-save --silent @resvg/resvg-js
+
+      - name: MOMO 市場共振指數快照
+        continue-on-error: true
+        run: node scripts/mri.mjs
+
+      - name: 市場天氣＋資金流向（MRI 網頁）
+        continue-on-error: true
+        run: node scripts/mri-weather.mjs
+
+      - name: 有變動才提交
+        run: |
+          if git diff --quiet; then
+            echo "MRI 沒有新資料，不提交"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "MRI 更新 $(TZ=Asia/Taipei date '+%F %H:%M')"
+          git pull --rebase -q origin main
+          git push
