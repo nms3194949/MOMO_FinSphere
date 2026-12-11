@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<script src="/MOMO_FinSphere/assets/momo-gate.js"></script>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>台股觸發價重設｜自用</title>
+<meta name="theme-color" content="#0c152a" />
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="觸發價">
+<link rel="icon" href="/favicon.ico" sizes="48x48" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+  :root {
+    --bg: #f6f1e7; --surface: #fffdf8; --ink: #0c152a; --ink-2: #44506a; --muted: #7a8296;
+    --line: #e4dccb; --gold: #a88a3d; --gold-bg: #f1e8cf; --up: #d23b2c; --dn: #1f8a4c;
+    --sans: -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.6; padding-bottom: env(safe-area-inset-bottom); }
+  header.top { background: var(--ink); color: #fff; position: sticky; top: 0; z-index: 5; }
+  header.top .in { max-width: 760px; margin: 0 auto; padding: 14px 14px 12px; }
+  .row1 { display: flex; align-items: center; gap: 10px; }
+  .row1 h1 { font-size: 18px; margin: 0; letter-spacing: 1px; flex: 1; }
+  .row1 h1 small { color: #d9c27a; font-size: 12px; font-weight: 400; margin-left: 6px; }
+  .back { color: #cdd5e3; text-decoration: none; font-size: 13px; }
+  .asof { font-size: 12px; color: #9aa5ba; margin-top: 2px; }
+  .btns { display: flex; gap: 8px; margin-top: 10px; }
+  button { font: inherit; cursor: pointer; border: 0; border-radius: 10px; font-weight: 700; }
+  button:disabled { opacity: .5; cursor: default; }
+  .main { flex: 1; padding: 12px; background: var(--gold); color: #fff; font-size: 16px; }
+  .ghost { padding: 12px 14px; background: transparent; color: #cdd5e3; border: 1px solid #3a4560; font-size: 14px; }
+  #msg { font-size: 13px; margin-top: 8px; min-height: 0; white-space: pre-line; color: #e9dfc4; }
+  #msg:empty { display: none; }
+
+  .wrap { max-width: 760px; margin: 0 auto; padding: 6px 12px 60px; }
+  .seg { display: flex; gap: 6px; margin: 10px 0 4px; flex-wrap: wrap; }
+  .seg button { padding: 5px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--ink-2); font-size: 13px; font-weight: 600; }
+  .seg button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-top: 10px; }
+  .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .name { font-weight: 800; }
+  .code { font-size: 11.5px; color: var(--muted); margin-left: 6px; }
+  .tag { font-size: 10.5px; padding: 1px 7px; border-radius: 6px; margin-left: 6px; font-weight: 700; }
+  .tag.u { background: #fdecea; color: var(--up); }
+  .tag.d { background: #e8f5ec; color: var(--dn); }
+  .price { font-weight: 800; font-size: 19px; font-variant-numeric: tabular-nums; }
+  .price.u { color: var(--up); } .price.d { color: var(--dn); }
+  .bar { height: 5px; background: #ece4d2; border-radius: 3px; position: relative; margin: 12px 0 6px; }
+  .bar .dot { position: absolute; top: -4px; width: 13px; height: 13px; border-radius: 50%; background: var(--ink); border: 2px solid #fff; transform: translateX(-50%); box-shadow: 0 0 0 1px var(--ink); }
+  .bar.out .dot { background: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+  .lim { display: flex; justify-content: space-between; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .new { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12.5px; color: var(--gold); font-variant-numeric: tabular-nums; }
+  .one { padding: 6px 12px; background: var(--ink); color: #fff; font-size: 12.5px; flex: 0 0 auto; }
+  .flash { animation: f 1.4s; } @keyframes f { from { background: #f3e3b0; } to { background: var(--surface); } }
+  .empty { text-align: center; color: var(--muted); padding: 40px 0; }
+
+  #setup { max-width: 420px; margin: 40px auto; }
+  #setup h2 { font-size: 18px; margin: 0 0 6px; }
+  #setup p { color: var(--ink-2); font-size: 13.5px; margin: 0 0 14px; }
+  #setup label { font-size: 13px; font-weight: 700; display: block; margin: 10px 0 4px; }
+  #setup input { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; background: #fff; }
+  #setup .go { width: 100%; margin-top: 16px; padding: 12px; background: var(--ink); color: #fff; font-size: 15px; }
+  #setup .err { color: var(--up); font-size: 13px; margin-top: 8px; min-height: 18px; }
+  .foot { text-align: center; margin-top: 24px; }
+  .foot button { background: none; color: var(--muted); font-weight: 400; font-size: 12.5px; text-decoration: underline; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="in">
+    <div class="row1">
+      <h1>台股觸發價<small>以現價重設</small></h1>
+      <a class="back" href="/MOMO_FinSphere/me/">自用工具 →</a>
+    </div>
+    <div class="asof" id="asof">—</div>
+    <div class="btns" id="topBtns" hidden>
+      <button class="main" id="btnAll">🎯 全部以現價重設</button>
+      <button class="ghost" id="btnReload">重新整理</button>
+    </div>
+    <div id="msg"></div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div id="setup" class="card" hidden>
+    <h2>連線設定</h2>
+    <p>填一次就好，這台裝置會記住。網址是 StockMonitor.gs 的部署網址（結尾 /exec），密鑰是指令碼屬性裡的 WEB_KEY。</p>
+    <label for="inApi">部署網址</label>
+    <input id="inApi" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+    <label for="inKey">密鑰 WEB_KEY</label>
+    <input id="inKey" type="password" placeholder="WEB_KEY" autocomplete="off">
+    <button class="go" id="btnSave">連線</button>
+    <div class="err" id="setupErr"></div>
+  </div>
+
+  <div id="app" hidden>
+    <div class="seg" id="seg">
+      <button data-f="all" class="on">全部</button>
+      <button data-f="hit">已觸發</button>
+      <button data-f="near">接近（2%內）</button>
+    </div>
+    <div id="list"></div>
+    <div class="foot"><button id="btnSetup">更換連線設定</button></div>
+  </div>
+  <div id="loading" class="empty">讀取中…</div>
+</div>
+
+<script>
+const LS_API = 'momo_stock_api', LS_KEY = 'momo_stock_key';
+const $ = s => document.querySelector(s);
+const ls = { get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
+             set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} } };
+const fmt = n => (n === '' || n == null || !isFinite(n)) ? '—' : (+n).toLocaleString('zh-TW', { maximumFractionDigits: 2 });
+
+let DATA = null, FILTER = 'all';
+
+async function api(body) {
+  const r = await fetch(ls.get(LS_API), { method: 'POST', body: JSON.stringify(Object.assign({ key: ls.get(LS_KEY) }, body)) });
+  return r.json();
+}
+
+function msg(s) { $('#msg').textContent = s || ''; }
+function busy(b) { document.querySelectorAll('button').forEach(x => x.disabled = b); }
+
+function showSetup(err) {
+  $('#loading').hidden = true; $('#app').hidden = true; $('#topBtns').hidden = true;
+  $('#setup').hidden = false; $('#setupErr').textContent = err || '';
+  $('#inApi').value = ls.get(LS_API);
+}
+
+async function boot() {
+  if (!ls.get(LS_API) || !ls.get(LS_KEY)) return showSetup();
+  $('#loading').hidden = false; $('#loading').textContent = '讀取中…';
+  try {
+    const j = await api({ op: 'list' });
+    if (!j.ok) { if (j.auth === false) { ls.set(LS_KEY, ''); return showSetup(j.error); } throw new Error(j.error); }
+    DATA = j; render();
+    $('#setup').hidden = true; $('#loading').hidden = true; $('#app').hidden = false; $('#topBtns').hidden = false;
+  } catch (e) {
+    $('#loading').textContent = '讀取失敗：' + e.message;
+    if (!DATA) showSetup('連不上：' + e.message + '（確認網址正確、GAS 已部署新版本）');
+  }
+}
+
+function state(r) {
+  const p = +r.price, u = +r.up, d = +r.down;
+  if (u && p >= u) return 'u';
+  if (d && p <= d) return 'd';
+  return '';
+}
+function near(r) {
+  const p = +r.price, u = +r.up, d = +r.down;
+  return (u && p < u && (u - p) / p <= 0.02) || (d && p > d && (p - d) / p <= 0.02);
+}
+
+function render(flash) {
+  $('#asof').textContent = '現價更新 ' + (DATA.time || '—') + '｜規則：個股 ±' + (DATA.pctStock * 100) + '%、大盤 ±' + (DATA.pctIndex * 100) + '%';
+  let rows = DATA.rows;
+  if (FILTER === 'hit') rows = rows.filter(r => state(r));
+  if (FILTER === 'near') rows = rows.filter(near);
+  if (!rows.length) { $('#list').innerHTML = '<div class="empty">沒有符合的股票</div>'; return; }
+  $('#list').innerHTML = rows.map(r => {
+    const p = +r.price, u = +r.up, d = +r.down, st = state(r);
+    const pos = u > d ? (p - d) / (u - d) * 100 : 50;
+    const out = pos < 0 || pos > 100;
+    const tag = st === 'u' ? '<span class="tag u">已突破</span>' : st === 'd' ? '<span class="tag d">已跌破</span>' : '';
+    const fl = flash && flash.includes(r.code) ? ' flash' : '';
+    return '<div class="card' + fl + '">' +
+      '<div class="top"><div><span class="name">' + esc(r.name) + '</span><span class="code">' + esc(r.code) + ' · ' + esc(r.mode || 'BOTH') + '</span>' + tag + '</div>' +
+      '<div class="price ' + st + '">' + fmt(p) + '</div></div>' +
+      '<div class="bar' + (out ? ' out' : '') + '"><div class="dot" style="left:' + Math.max(0, Math.min(100, pos)) + '%"></div></div>' +
+      '<div class="lim"><span>跌破 ' + fmt(d) + '</span><span>突破 ' + fmt(u) + '</span></div>' +
+      '<div class="new"><span>重設後：' + fmt(r.newDown) + ' ～ ' + fmt(r.newUp) + '</span>' +
+      '<button class="one" data-code="' + esc(r.code) + '">重設此檔</button></div></div>';
+  }).join('');
+}
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+async function rebase(codes) {
+  if (!codes.length && !confirm('全部股票的觸發價改成現價 ±' + (DATA.pctStock * 100) + '%（大盤 ±' + (DATA.pctIndex * 100) + '%）？\n會先重新抓價，報價異常的會自動略過。')) return;
+  busy(true); msg('抓價並重設中…');
+  try {
+    const j = await api({ op: 'rebase', codes });
+    if (!j.ok) throw new Error(j.error);
+    DATA = j.data; render(j.done.map(d => d.id));
+    let s = '✅ 已重設 ' + j.done.length + ' 檔';
+    if (j.skipped.length) s += '\n⚠️ 略過：' + j.skipped.map(x => x.name + '（' + x.reason + '）').join('、');
+    msg(s);
+  } catch (e) { msg('❌ ' + e.message); }
+  busy(false);
+}
+
+$('#btnSave').onclick = () => {
+  const a = $('#inApi').value.trim(), k = $('#inKey').value.trim();
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(a)) { $('#setupErr').textContent = '網址格式不對，要以 /exec 結尾'; return; }
+  if (!k) { $('#setupErr').textContent = '請輸入密鑰'; return; }
+  ls.set(LS_API, a); ls.set(LS_KEY, k); $('#inKey').value = ''; boot();
+};
+$('#btnSetup').onclick = () => showSetup();
+$('#btnReload').onclick = () => { msg(''); boot(); };
+$('#btnAll').onclick = () => rebase([]);
+$('#list').onclick = e => { const b = e.target.closest('.one'); if (b) rebase([b.dataset.code]); };
+$('#seg').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  FILTER = b.dataset.f; document.querySelectorAll('#seg button').forEach(x => x.classList.toggle('on', x === b));
+  if (DATA) render();
+};
+boot();
+</script>
+</body>
+</html>
