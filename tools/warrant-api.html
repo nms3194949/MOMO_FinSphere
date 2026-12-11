@@ -724,20 +724,33 @@ async function loadData(force=false){
   $('#sp1Mob').style.display='inline-block';$('#btnTextMob').textContent=force?'更新中...':'載入中...';
   try{
     const now=Date.now();
-    let json=null,usedCache=false,saved=false;
+    let json=null,usedCache=false,saved=false,staleNote='';
     if(!force&&cacheValid()){
       json=await readCache();
       if(json&&!json.error)usedCache=true;else json=null;
     }
     if(!json){
-      const res=await fetch(GAS_URL);const txt=await res.text();json=JSON.parse(txt);
-      if(!json.error){
+      let txt=null,fetchErr=null;
+      try{const res=await fetch(GAS_URL);txt=await res.text();json=JSON.parse(txt);if(json.error)fetchErr=json.error;}
+      catch(e){fetchErr=e.message;json=null;}
+      if(fetchErr){
+        // 抓不到新資料（例如元大網站維護）：改用這台裝置上次存的資料，不跳錯誤
+        const old=await readCache();
+        if(old&&!old.error){
+          json=old;usedCache=true;
+          const reason=/warrantwin|無法開啟網址/.test(fetchErr)?'元大權證網暫時連不上':'資料來源暫時連不上';
+          staleNote=`⚠ ${reason}，先顯示上次載入的資料`;
+        }else throw new Error(fetchErr);
+      }else{
         saved=await saveCache(txt);
-        if(saved){lsSet(CACHE_TS,now.toString());lsSet(CACHE_EXP_AT,calcExpiry(now).toString());}
+        // GAS 回傳的是備份資料時，只暫存 10 分鐘，讓元大恢復後能盡快拿到新資料
+        const expAt=json.stale?now+10*60*1000:calcExpiry(now);
+        if(saved){lsSet(CACHE_TS,now.toString());lsSet(CACHE_EXP_AT,expAt.toString());}
         else{lsDel(CACHE_EXP_AT);lsSet(CACHE_TS,now.toString());}  // 沒存成功就不標記暫存，下次會重抓
       }
     }
     if(json.error)throw new Error(json.error);
+    if(json.stale&&!staleNote)staleNote=`⚠ 元大權證網暫時連不上，顯示 ${json.stale.at||'先前'} 的備份資料`;
     STOCK_MAP=json.map||{};
     STOCK_PRICES=json.prices||{};
     IVH=json.ivhist||null;   // { d1, d3, iv: { 權證代號: [前一交易日隱波, 3日前隱波] } }
@@ -748,19 +761,21 @@ async function loadData(force=false){
     calcIVRank();
     calcBreakeven();
     const tsShow=parseInt(lsGet(CACHE_TS)||now);
-    const ft=new Date(tsShow).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});
+    const tsDate=new Date(tsShow),tsToday=tsDate.toDateString()===new Date().toDateString();
+    const ft=(tsToday?'':(tsDate.getMonth()+1)+'/'+tsDate.getDate()+' ')+tsDate.toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});
     const expAt=parseInt(lsGet(CACHE_EXP_AT)||'NaN');
     let expNote='';
     if(!isNaN(expAt)&&expAt>Date.now()){
       const ed=new Date(expAt),sameDay=ed.toDateString()===new Date().toDateString();
       expNote=`，暫存至${sameDay?'':(ed.getMonth()+1)+'/'+ed.getDate()+' '}${ed.toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false})}`;
     }else if(!usedCache){expNote='，此裝置無法暫存';}
+    if(staleNote)expNote='';
     const priceCount=Object.keys(STOCK_PRICES).length;
     const priceNote=priceCount>0?` <span style="color:var(--green);font-size:11px">📈 ${priceCount}支股價</span>`:' <span style="color:var(--amber);font-size:11px">⚠ 無股價資料</span>';
-    $('#topStatus').innerHTML=`<span class="count-badge">${RAW.length.toLocaleString()}</span> 筆 <span style="color:${usedCache?'var(--green)':'var(--gold-soft)'}">　${usedCache?'⚡ 暫存':'🔄 最新'} (${ft}${expNote})</span>${priceNote}`;
+    $('#topStatus').innerHTML=`<span class="count-badge">${RAW.length.toLocaleString()}</span> 筆 <span style="color:${usedCache?'var(--green)':'var(--gold-soft)'}">　${usedCache?'⚡ 暫存':'🔄 最新'} (${ft}${expNote})</span>${priceNote}${staleNote?` <div style="color:var(--amber);font-size:12px;margin-top:2px">${staleNote}</div>`:''}`;
     renderAll();
     if(force) fetchLive(true); else scheduleLive();
-  }catch(e){alert('載入失敗：'+e.message);}
+  }catch(e){alert(/warrantwin|無法開啟網址/.test(e.message)?'元大權證網暫時連不上（可能正在維護），請稍後再試。\n\n原始訊息：'+e.message:'載入失敗：'+e.message);}
   finally{$('#btnFetch').disabled=false;$('#btnForce').disabled=false;$('#sp1').style.display='none';$('#btnText').textContent='載入權證資料';
     $('#btnFetchMob').disabled=false;$('#btnForceMob').disabled=false;$('#sp1Mob').style.display='none';$('#btnTextMob').textContent='載入資料';}
 }
