@@ -1426,9 +1426,18 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
     function buildHistory(p0){
       const all = [...new Set([...state.momo, ...state.bench])];
       if (!all.length || !state.rawData.length) return null;
-      // 所有成分基金都已有淨值的日期（使用前值補值，避免假日不同步丟資料）
-      let rows = state.rawData.filter(r => all.every(n => r.filled[n] !== null));
+      // 共同起點：A、B 成分「加上 C 比較基金」都已有淨值的日期才納入，
+      // X 軸由資料最短的那支決定，所有線同一天起算，走勢才可比（使用前值補值，避免假日不同步丟資料）
+      const withCmp = [...new Set([...all, ...state.cmp])];
+      let rows = state.rawData.filter(r => withCmp.every(n => r.filled[n] !== null));
+      state.cmpLimited = rows.length >= 2;
+      if (!state.cmpLimited) rows = state.rawData.filter(r => all.every(n => r.filled[n] !== null));   // C 與 A／B 沒有重疊期間時，退回只看 A／B
       if (rows.length < 2) return null;
+      state.commonStart = rows[0].key;
+      state.shortest = withCmp.reduce((best, n) => {   // 起點最晚＝資料最短的基金
+        const first = state.rawData.find(r => r.filled[n] !== null);
+        return first && (!best || first.key > best.key) ? { name: n, key: first.key } : best;
+      }, null);
       rows = sliceByEntryWindow(rows);
 
       const series = type => {
@@ -1534,7 +1543,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
         const byKey = new Map(state.rawData.map(r => [r.key, r]));
         labels = s.labels; rows = labels.slice(0, s.histLen).map(k => byKey.get(k) || null);
       } else {  // 只選 C：依進場區間取任一檔有淨值的日期
-        rows = sliceByEntryWindow(state.rawData.filter(r => names.some(n => r.filled[n] !== null)));
+        rows = sliceByEntryWindow(state.rawData.filter(r => names.every(n => r.filled[n] !== null)));   // 共同起點：資料最短的那支決定 X 軸
         if (rows.length < 2) return null;
         labels = rows.map(r => r.key);
       }
@@ -1631,7 +1640,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       if (state.momo.length)  yields.push(`A ${num('momo-div').toFixed(2)}%`);
       if (state.bench.length) yields.push(`B ${num('bench-div').toFixed(2)}%`);
       const parts = [
-        `回測區間：${s.labels[0]} ～ ${s.labels[s.histLen - 1]}（${$('entry-window-label').textContent}）`,
+        `回測區間：${s.labels[0]} ～ ${s.labels[s.histLen - 1]}（${$('entry-window-label').textContent}${state.shortest && state.shortest.key === s.labels[0] ? `，起點受限於資料最短的「${shortName(state.shortest.name)}」` : ''}）`,
         `初始本金 ${money(s.p0)}`,
         `累積配息依${state.yieldMode === 'now' ? '現價配息率' : '原本配息率'}估算（${yields.join('／')}），非實際配息紀錄`
       ];
