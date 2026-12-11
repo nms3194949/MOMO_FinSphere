@@ -275,6 +275,9 @@
     .pm-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
     .pm-brand { font-size: 13px; letter-spacing: .22em; color: #a88a3d; font-weight: 800; }
     .pm-close { border: 1px solid #e4dccb; background: #fffdf8; color: #44506a; border-radius: 999px; padding: 7px 16px; font-size: 13px; cursor: pointer; }
+    .pm-acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .pm-shot { border-color: #d2c696; background: #f1e8cf; color: #8a6d24; font-weight: 800; }
+    .pm-shot:disabled { opacity: .6; cursor: wait; }
     .pm-lead { margin: 22px 0 4px; font-size: 18px; color: #44506a; }
     .pm-big { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
     .pm-big strong { font-size: clamp(44px, 6.4vw, 76px); font-weight: 900; letter-spacing: -.01em; line-height: 1.05; font-variant-numeric: tabular-nums; }
@@ -2183,6 +2186,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
     let pmChart = null;
     function pmMoney(v){ return '$' + nf0.format(Math.round(v || 0)); }
     function pmCount(el, to, ms = 900){
+      el.dataset.final = (to < 0 ? '−' : '') + pmMoney(Math.abs(to));
       const t0 = performance.now();
       const step = t => { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = (to < 0 ? '−' : '') + pmMoney(Math.abs(to) * e); if (k < 1) requestAnimationFrame(step); };
       requestAnimationFrame(step);
@@ -2239,6 +2243,38 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
           plugins: { legend: { display: false }, tooltip: { filter: c => c.raw !== null && c.raw !== undefined, callbacks: { label: c => `${c.dataset.label}：${pmMoney(c.raw)}` } } } }
       });
     }
+
+    // 展示模式截圖：等數字跑完、圖表定格，再把整個展示畫面存成 PNG（手機可直接分享）
+    async function shotPresent(){
+      const btn = $('pm-shot'), wrap = document.querySelector('#present .pm-wrap'), pres = $('present');
+      if (!wrap || btn.disabled) return;
+      const old = btn.textContent; btn.disabled = true; btn.textContent = '截圖中…';
+      try {
+        const big = $('pm-big'); if (big.dataset.final) big.textContent = big.dataset.final;
+        if (pmChart) { pmChart.options.animation = false; pmChart.update('none'); }
+        if (document.fonts && document.fonts.ready) await document.fonts.ready;
+        pres.scrollTop = 0;
+        await new Promise(r => requestAnimationFrame(() => setTimeout(r, 80)));
+        const canvas = await html2canvas(wrap, {
+          backgroundColor: '#f6f1e7', scale: Math.min(2, Math.max(1.5, window.devicePixelRatio || 1)),
+          useCORS: true, scrollX: 0, scrollY: 0, windowWidth: Math.max(wrap.scrollWidth, 1180)
+        });
+        const name = `MOMO_配置策略推演_${dateKey(new Date())}.png`;
+        const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+        const file = blob && typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
+        if (file && navigator.canShare && navigator.canShare({ files: [file] }) && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) {
+          await navigator.share({ files: [file], title: 'MOMO雙贏策略｜配置策略推演' }).catch(() => {});
+        } else {
+          const a = document.createElement('a'); a.download = name; a.href = blob ? URL.createObjectURL(blob) : canvas.toDataURL('image/png'); a.click();
+          if (blob) setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        }
+      } catch (err) {
+        console.error(err); alert('截圖失敗，請重新整理後再試。');
+      } finally {
+        if (pmChart) pmChart.options.animation = { duration: 900 };
+        btn.disabled = false; btn.textContent = old;
+      }
+    }
     function openPresent(){ $('present').classList.add('on'); document.body.style.overflow = 'hidden'; renderPresent(); }
     function closePresent(){ $('present').classList.remove('on'); document.body.style.overflow = ''; }
 
@@ -2269,6 +2305,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       $('load-status').addEventListener('click', () => { if (!$('btn-load').disabled) fetchAllData(); });
       $('btn-apply').addEventListener('click', applySelection);
       $('btn-present').addEventListener('click', openPresent);
+      $('pm-shot').addEventListener('click', shotPresent);
       $('pm-close').addEventListener('click', closePresent);
       document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('present').classList.contains('on')) closePresent(); });
       // 收合區塊打開時，重畫裡面的圖（收合時寬度為 0）
@@ -2354,7 +2391,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
   <!-- ═══════════ 展示模式（給客戶看：只留結論、走勢、重點數字） ═══════════ -->
   <div id="present" role="dialog" aria-modal="true" aria-label="配置策略推演展示模式">
     <div class="pm-wrap">
-      <div class="pm-top"><span class="pm-brand">MOMO雙贏策略｜配置策略推演</span><button class="pm-close" id="pm-close" type="button">✕ 離開展示（Esc）</button></div>
+      <div class="pm-top"><span class="pm-brand">MOMO雙贏策略｜配置策略推演</span><span class="pm-acts" data-html2canvas-ignore="true"><button class="pm-close pm-shot" id="pm-shot" type="button" title="把目前展示畫面存成圖片">📸 截圖</button><button class="pm-close" id="pm-close" type="button">✕ 離開展示（Esc）</button></span></div>
       <p class="pm-lead" id="pm-lead"></p>
       <div class="pm-big"><strong id="pm-big">$0</strong><span class="pm-chip" id="pm-chip"></span></div>
       <div class="pm-grid">
