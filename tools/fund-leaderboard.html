@@ -86,7 +86,7 @@ let QCH = null;
 function drawQuad() {
   const el = document.getElementById('quad'); if (!el || !window.Chart) return;
   const F = D.F || rows(D.full || []);
-  const xp = QP === '1M' ? '3M' : '6M', yp = QP === '1M' ? '1M' : '3M';
+  const xp = QP === '1M' ? '3M' : '6M', yp = QP === '1M' ? '1M' : '3M', xL = xp === '3M' ? 3 : 6, yL = yp === '1M' ? 1 : 3, sm = el.clientWidth < 500;
   const get = (c, p, k) => { const r = F.find(r => r['類別'] === c && r['期間'] === p); return r ? num(r[k]) : null; };
   const cats = [...new Set(F.map(r => r['類別']))];
   const pts = cats.map(c => ({ c, x: get(c, xp, '中位數(%)'), y: get(c, yp, '中位數(%)'), up: get(c, yp, '上漲比例(%)'), n: get(c, yp, '平台基金檔數') })).filter(p => p.x != null && p.y != null);
@@ -117,8 +117,10 @@ function drawQuad() {
   if (QCH) QCH.destroy();
   QCH = new Chart(el, { type: 'bubble', plugins: [quadBg, labels],
     data: { datasets: [{ data: pts.map(p => ({ x: p.x, y: p.y, r: 5 + (p.up || 0) / 100 * 12 })), backgroundColor: pts.map(p => col(p) + 'cc'), borderColor: pts.map(col), borderWidth: 1 }] },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: x => { const p = pts[x.dataIndex]; return `${p.c}：近${xp === '3M' ? '3' : '6'}月 ${f(p.x)}%、近${yp === '1M' ? '1' : '3'}月 ${f(p.y)}%、上漲比例 ${p.up == null ? '—' : p.up.toFixed(0)}%（${p.n} 檔）`; } } } },
-      scales: { x: { title: { display: true, text: `近 ${xp === '3M' ? 3 : 6} 個月中位數（%）` }, grace: '8%' }, y: { title: { display: true, text: `近 ${yp === '1M' ? 1 : 3} 個月中位數（%）` }, grace: '10%' } } } });
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: x => { const p = pts[x.dataIndex]; const sg = v => (v > 0 ? '漲 +' : v < 0 ? '跌 ' : '') + f(v) + '%'; return [`${p.c}`, `過去 ${xL} 個月：${sg(p.x)}`, `過去 ${yL} 個月：${sg(p.y)}`, `類別內上漲的基金：${p.up == null ? '—' : p.up.toFixed(0)}%（共 ${p.n} 檔）`]; } } } },
+      scales: {
+        x: { title: { display: true, text: sm ? `橫軸：過去 ${xL} 個月漲跌幅　漲多 →` : `← 跌比較多　　橫軸：過去 ${xL} 個月的漲跌幅（中位數）　　漲比較多 →`, color: '#5a5446', font: { size: 12, weight: '600' } }, grace: '8%', ticks: { callback: v => (v > 0 ? '+' : '') + v + '%' }, grid: { color: c => c.tick.value === 0 ? '#8c8370' : 'rgba(0,0,0,.06)', lineWidth: c => c.tick.value === 0 ? 1.5 : 1 } },
+        y: { title: { display: true, text: sm ? `縱軸：過去 ${yL} 個月漲跌幅　漲多 →` : `縱軸：過去 ${yL} 個月的漲跌幅（中位數）　漲比較多 →`, color: '#5a5446', font: { size: 12, weight: '600' } }, grace: '10%', ticks: { callback: v => (v > 0 ? '+' : '') + v + '%' }, grid: { color: c => c.tick.value === 0 ? '#8c8370' : 'rgba(0,0,0,.06)', lineWidth: c => c.tick.value === 0 ? 1.5 : 1 } } } } });
 }
 function rows(a) { const h = a[0] || []; return a.slice(1).map(r => Object.fromEntries(h.map((k, i) => [k, r[i]]))); }
 let INIT = false;
@@ -152,10 +154,10 @@ function render() {
       <table><thead><tr><th data-s="category">類別</th><th data-s="r1d">一日</th><th data-s="r1w">一週</th><th data-s="r1m">一月</th><th data-s="r3m">三月</th><th data-s="r6m">六月</th><th data-s="volatility">波動度</th><th data-s="trend">動能方向</th><th data-s="latestDate">日期</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r.category}</td>
       <td class="${sg(r.r1d)}">${n2(r.r1d)}</td><td class="${sg(r.r1w)}">${n2(r.r1w)}</td><td class="${sg(r.r1m)}">${n2(r.r1m)}</td><td class="${sg(r.r3m)}">${n2(r.r3m)}</td><td class="${sg(r.r6m)}">${n2(r.r6m)}</td>
       <td style="color:var(--mut)">${n2(r.volatility)}</td><td class="${tc(r.trend)}">${ar(r.trend)}${r.trend}</td><td>${r.latestDate || ''}</td></tr>`).join('') || '<tr><td colspan="9">尚無資料</td></tr>'}</tbody></table>
-      <div class="qwrap"><h3>板塊輪動象限</h3><p>用安達、元大、法巴、安聯平台上「全部基金」的中位數（不是龍虎榜前 10 名）。${QP === '1M' ? '橫軸＝近 3 個月、縱軸＝近 1 個月' : '橫軸＝近 6 個月、縱軸＝近 3 個月'}；圓圈越大＝類別裡上漲的基金比例越高。</p>
-      <div class="cbar">短期用：<button data-q="1M" class="${QP === '1M' ? 'on' : ''}">近 1 個月</button><button data-q="6M" class="${QP === '6M' ? 'on' : ''}">中長期：橫 6 個月 × 縱 3 個月</button></div>
+      <div class="qwrap"><h3>板塊輪動象限</h3><p>兩個軸都是<b>漲跌幅（報酬率）</b>，不是波動度：<b>越右邊＝${QP === '1M' ? '過去 3 個月' : '過去 6 個月'}漲越多</b>，<b>越上面＝${QP === '1M' ? '最近 1 個月' : '過去 3 個月'}漲越多</b>。深色實線是 0%（線的右邊、上面是賺，左邊、下面是賠）。圓圈越大＝類別裡上漲的基金越多。數字用安達、元大、法巴、安聯平台上「全部基金」的中位數，不是只看龍虎榜前 10 名。</p>
+      <div class="cbar">比較區間：<button data-q="1M" class="${QP === '1M' ? 'on' : ''}">短線（最近 1 個月 vs 3 個月）</button><button data-q="6M" class="${QP === '6M' ? 'on' : ''}">中線（3 個月 vs 6 個月）</button></div>
       <div id="quadWrap"><canvas id="quad"></canvas></div>
-      <p style="margin-top:8px">右上 <b style="color:#c2412d">強勢延續</b>：中期、短期都比較好。左上 <b style="color:#b8650f">止跌反彈</b>：中期弱、最近轉強，可以觀察是否轉向。右下 <b style="color:#8a6d00">漲多轉弱</b>：中期強、最近降溫，注意追高。左下 <b style="color:#1f8a4c">弱勢</b>：兩者都弱。十字線是所有類別的中位數，所以象限代表「相對其他類別」的強弱。</p></div>`;
+      <p style="margin-top:8px">右上 <b style="color:#c2412d">強勢延續</b>：之前漲得多、最近也漲得多。左上 <b style="color:#b8650f">止跌反彈</b>：之前跌比較多、最近開始回漲，可以觀察是否轉向。右下 <b style="color:#8a6d00">漲多轉弱</b>：之前漲得多、最近漲不動，注意追高。左下 <b style="color:#1f8a4c">弱勢</b>：之前和最近都比較差。虛線十字是所有類別的「中間值」，所以四個區塊是跟其他類別比的相對強弱；就算在左下，也可能還是賺錢，要看有沒有在 0% 實線的右邊。</p></div>`;
     box.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { CHMODE = b.dataset.m; try { localStorage.setItem('lb_chmode', CHMODE); } catch (e) {} render(); });
     box.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { QP = b.dataset.q; render(); });
     box.querySelectorAll('th[data-s]').forEach(th => th.onclick = () => { const k = th.dataset.s; TS = { k, asc: TS.k === k ? !TS.asc : false }; render(); });
