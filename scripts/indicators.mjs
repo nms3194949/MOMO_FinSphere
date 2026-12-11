@@ -131,7 +131,10 @@ export const INDICATORS = [
         }, id: 'DFEDTARU' },
         { th: 'CPI 年增率', fmt: (v, row, x) => {
           const c = monthEnd(x.CPI_YOY, row.month);
-          return c == null ? '尚未公布' : `${f(c, 1)}%`;
+          if (c != null) return `${f(c, 1)}%`;
+          // 比最新一筆 CPI 還新 → 尚未公布；更早卻沒有 → 官方缺資料（例：基期 2025/10 未發布）
+          const last = x.CPI_YOY ? x.CPI_YOY.latest.date.slice(0, 7) : '';
+          return !last || row.month > last ? '尚未公布' : '無法計算';
         }, id: 'DFEDTARU' },
       ],
     },
@@ -233,7 +236,7 @@ function cpiYoy(obs) {
 }
 
 async function fetchSeries(id, key) {
-  const days = id === 'CPIAUCSL' ? 800 : 400;
+  const days = id === 'CPIAUCSL' ? 1200 : 400; // CPI 多抓：要算年增率，而且官方偶有缺月（例：2025/10 政府停擺未發布）
   const start = new Date(Date.now() - days * DAY).toISOString().slice(0, 10);
   const url = `https://api.stlouisfed.org/fred/series/observations?series_id=${id}&api_key=${key}&file_type=json&observation_start=${start}`;
   const res = await fetch(url);
@@ -358,7 +361,7 @@ export async function runIndicators({ file, replaceBetween, setDateModified, key
       for (const id of ind.fetch) {
         try {
           const obs = await get(id);
-          if (id === 'CPIAUCSL') { const yoy = cpiYoy(obs); if (yoy.length >= 13) x.CPI_YOY = analyse(yoy); continue; }
+          if (id === 'CPIAUCSL') { const yoy = cpiYoy(obs); if (yoy.length >= 2) x.CPI_YOY = analyse(yoy); continue; }
           if (id === 'UNRATE') { if (obs.length >= 2) { const a = analyse(obs); a.d1m = obs[obs.length - 1].v - obs[obs.length - 2].v; x.UNRATE = a; } continue; }
           if (obs.length >= 30) x[id] = analyse(obs);
         } catch (err) {
