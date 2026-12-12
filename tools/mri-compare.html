@@ -72,10 +72,13 @@
 <main class="wrap">
   <div id="msg"></div>
 
-  <h2>兩版走勢 <small>60／80／95 為燈號分界</small></h2>
+  <h2>兩版走勢 <small>線＝移動平均（近 1 年 5 日、近 3 年 20 日、更長 60 日）；點＝當天 MRI ≥95（紅：指數版、金：基金版）；虛線＝60／80／95 燈號分界</small></h2>
   <div class="box">
     <div class="seg" id="rng">
       <button data-r="365">近 1 年</button><button data-r="1095" class="on">近 3 年</button><button data-r="2015">2015 起（兩版並排）</button><button data-r="all">全部（2002 起）</button>
+    </div>
+    <div class="seg" id="mode">
+      <button data-m="ma" class="on"><span id="maN">20</span> 日平均＋極端日</button><button data-m="raw">每日原始值</button>
     </div>
     <div class="chartbox"><canvas id="ch"></canvas></div>
   </div>
@@ -125,7 +128,7 @@ const cell = c => {
 const rows = r => ((r.table && r.table.rows) || []).map(x => (x.c || []).map(cell));
 const cols = r => ((r.table && r.table.cols) || []).map(c => String(c.label || '').trim());
 
-let ALL = [], chart = null;
+let ALL = [], chart = null, RANGE = '1095', MODE = 'ma';
 
 async function load() {
   try {
@@ -142,6 +145,9 @@ async function load() {
     ALL = R.filter(r => r[iD] && r[iM] != null).map(r => ({ d: String(r[iD]).slice(0, 10), m: Number(r[iM]), f: fund[String(r[iD]).slice(0, 10)] ?? (r[iF] !== '' && r[iF] != null ? Number(r[iF]) : null), row: r }))
       .sort((a, b) => a.d < b.d ? -1 : 1);
     if (!ALL.length) throw new Error('MRI_Index_Lab 沒有資料，請先在「市場季節性分析_MRI」執行 mrixBuild');
+    // 移動平均（基金版只用有值的日子）：依期間自動選 5／20／60 日
+    const ma = (key, out, n) => { const w = []; ALL.forEach(x => { if (x[key] != null) { w.push(x[key]); if (w.length > n) w.shift(); } x[out] = x[key] != null && w.length >= Math.min(5, n) ? w.reduce((a, b) => a + b, 0) / w.length : null; }); };
+    [5, 20, 60].forEach(n => { ma('m', 'm' + n, n); ma('f', 'f' + n, n); });
 
     // 今日卡片
     const last = ALL[ALL.length - 1], b = bk(last.m);
@@ -161,7 +167,7 @@ async function load() {
     }).join('') + `<p class="note">參與下跌 ${dCols.filter(([, i]) => Number(last.row[i]) >= 1).length} 類｜資料日 ${last.d}</p>`;
 
     renderSummary(rows(sum));
-    draw('1095');
+    draw();
   } catch (e) {
     $('msg').innerHTML = `<div class="err"><b>讀取失敗：</b>${esc(e.message)}。確認試算表「長週期交易平均」仍是「知道連結的人可檢視」。</div>`;
   }
@@ -201,37 +207,46 @@ function renderSummary(S) {
   ].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
 }
 
-function draw(r) {
-  document.querySelectorAll('#rng button').forEach(b => b.classList.toggle('on', b.dataset.r === r));
+function draw() {
+  document.querySelectorAll('#rng button').forEach(b => b.classList.toggle('on', b.dataset.r === RANGE));
+  document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.m === MODE));
   const lastD = ALL[ALL.length - 1].d;
   let from = '0000';
-  if (r === '2015') from = '2015-08-01';
-  else if (r !== 'all') { const t = new Date(lastD); t.setDate(t.getDate() - Number(r)); from = t.toISOString().slice(0, 10); }
+  if (RANGE === '2015') from = '2015-08-01';
+  else if (RANGE !== 'all') { const t = new Date(lastD); t.setDate(t.getDate() - Number(RANGE)); from = t.toISOString().slice(0, 10); }
   const pts = ALL.filter(x => x.d >= from);
-  const band = (y, c) => ({ type: 'line', data: pts.map(() => y), borderColor: c, borderWidth: 1, borderDash: [4, 4], pointRadius: 0, label: '', fill: false });
-  const data = {
-    labels: pts.map(x => x.d),
-    datasets: [
-      { label: '指數版', data: pts.map(x => x.m), borderColor: css('--navy'), borderWidth: 1.4, pointRadius: 0, tension: 0 },
-      { label: '基金版', data: pts.map(x => x.f), borderColor: css('--gold'), borderWidth: 1.4, pointRadius: 0, tension: 0, spanGaps: true },
-      band(95, css('--b4')), band(80, css('--b3')), band(60, css('--b2'))
-    ]
-  };
-  if (chart) { chart.data = data; chart.update('none'); return; }
+  const N = RANGE === '365' ? 5 : RANGE === '1095' ? 20 : 60;
+  document.getElementById('maN').textContent = N;
+  const band = (y, c) => ({ data: pts.map(() => y), borderColor: c, borderWidth: 1, borderDash: [4, 4], pointRadius: 0, label: '', fill: false, order: 9 });
+  const line = (label, key, color, w) => ({ label, data: pts.map(x => x[key]), borderColor: color, backgroundColor: color, borderWidth: w, pointRadius: 0, tension: 0.15, spanGaps: true, order: 2 });
+  const dots = (label, key, color) => ({ label, data: pts.map(x => x[key] != null && x[key] >= 95 ? x[key] : null), showLine: false, pointRadius: pts.length > 1500 ? 2 : 3, pointHoverRadius: 4, pointBackgroundColor: color, pointBorderWidth: 0, borderColor: color, order: 1 });
+  const ds = MODE === 'ma'
+    ? [line(`指數版（${N} 日平均）`, 'm' + N, css('--navy'), 2), line(`基金版（${N} 日平均）`, 'f' + N, css('--gold'), 2),
+       dots('指數版極端日', 'm', css('--b3')), dots('基金版極端日', 'f', css('--gold'))]
+    : [line('指數版', 'm', css('--navy'), 1.2), line('基金版', 'f', css('--gold'), 1.2)];
+  const data = { labels: pts.map(x => x.d), datasets: ds.concat([band(95, css('--b4')), band(80, css('--b3')), band(60, css('--b2'))]) };
+  if (chart) chart.destroy();
   chart = new Chart($('ch'), {
     type: 'line', data,
     options: {
       animation: false, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
       scales: { y: { min: 0, max: 100, ticks: { stepSize: 20 } }, x: { ticks: { maxTicksLimit: 8, maxRotation: 0 } } },
       plugins: {
-        legend: { labels: { filter: i => !!i.text } },
-        tooltip: { filter: i => i.datasetIndex < 2, callbacks: { label: c => `${c.dataset.label} ${c.parsed.y == null ? '—' : c.parsed.y.toFixed(1)}` } }
+        legend: { labels: { filter: i => !!i.text, usePointStyle: true, boxWidth: 8 } },
+        tooltip: {
+          filter: i => i.dataset.label && !/極端日/.test(i.dataset.label),
+          callbacks: {
+            label: c => { const x = pts[c.dataIndex], isIdx = /指數/.test(c.dataset.label), raw = isIdx ? x.m : x.f;
+              return `${c.dataset.label} ${c.parsed.y == null ? '—' : c.parsed.y.toFixed(1)}` + (MODE === 'ma' ? `（當天 ${raw == null ? '—' : raw.toFixed(1)}）` : ''); }
+          }
+        }
       }
     }
   });
 }
 
-$('rng').addEventListener('click', e => { const b = e.target.closest('button'); if (b && ALL.length) draw(b.dataset.r); });
+$('rng').addEventListener('click', e => { const b = e.target.closest('button'); if (b && ALL.length) { RANGE = b.dataset.r; draw(); } });
+$('mode').addEventListener('click', e => { const b = e.target.closest('button'); if (b && ALL.length) { MODE = b.dataset.m; draw(); } });
 load();
 })();
 </script>
