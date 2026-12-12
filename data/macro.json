@@ -1,24 +1,24 @@
 {
   "success": true,
-  "asOf": "2026-12-10",
+  "asOf": "2026-12-11",
   "items": [
     {
       "id": "DGS10",
-      "value": 4.92,
-      "prev": 4.88,
-      "date": "2026-12-09"
-    },
-    {
-      "id": "T10Y2Y",
-      "value": 0.15,
-      "prev": 0.25,
+      "value": 4.93,
+      "prev": 4.98,
       "date": "2026-12-10"
     },
     {
+      "id": "T10Y2Y",
+      "value": 0.14,
+      "prev": 0.25,
+      "date": "2026-12-11"
+    },
+    {
       "id": "DFEDTARU",
-      "value": 4,
+      "value": 4.25,
       "prev": 3.75,
-      "date": "2026-12-09"
+      "date": "2026-12-11"
     },
     {
       "id": "CPI_YOY",
@@ -40,9 +40,9 @@
     }
   ],
   "mcs": {
-    "score": 60,
-    "stage": "Growth",
-    "asOf": "2026-12-09"
+    "score": 54,
+    "stage": "Slowdown",
+    "asOf": "2026-12-11"
   },
   "compass": {
     "label": "2026 Q4",
