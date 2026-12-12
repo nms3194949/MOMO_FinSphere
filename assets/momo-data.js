@@ -13,7 +13,7 @@
   'use strict';
 
   // ▼ 部署 MOMO_PrivateDataAPI 後把網頁應用程式網址貼在這裡
-  var API = '';
+  var API = 'https://script.google.com/macros/s/AKfycby_KUuE_Jrr3gGGXy8poK1r1uqX2c6R8p4EIDB7c7n0edvcpDEXICkuHzxtzM_zxF86/exec';
   // ▲
 
   var TK = 'momo_data_token';

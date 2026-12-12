@@ -693,14 +693,16 @@ function fetchData() {
   startProgress();
   var t0 = Date.now();
 
+  // 走資料 API 時第一次可能要輸入密碼，逾時放寬到 2 分鐘
   var _timeout = setTimeout(function(){
     showError('timeout', null);
-  }, 30000);
+  }, (window.MOMO_DATA && MOMO_DATA.enabled()) ? 120000 : 30000);
 
   // 加 timestamp 避免瀏覽器 cache 造成讀不到最新資料
-  // 試算表不公開後改走私人資料 API（MOMO_PrivateDataAPI），回傳格式跟匯出 CSV 一樣
+  // 試算表不公開後改走私人資料 API（MOMO_PrivateDataAPI）：回傳解析好的 JSON，
+  // 轉成單行文字交給下面原本的解析流程（單段格式）
   (window.MOMO_DATA && MOMO_DATA.enabled()
-    ? MOMO_DATA.call('seasonality').then(function (j) { return { ok: true, status: 200, text: function () { return Promise.resolve(j.csv); } }; })
+    ? MOMO_DATA.call('seasonality').then(function (j) { return { ok: true, status: 200, text: function () { return Promise.resolve(JSON.stringify(j.data)); } }; })
     : fetch(CSV_URL + '&t=' + Date.now()))
     .then(function(r) {
       clearTimeout(_timeout);
