@@ -73,7 +73,7 @@
 <div class="wrap">
   <header><a href="/MOMO_FinSphere/me/">← MOMO 專用工具</a><a href="/MOMO_FinSphere/">MOMO財商智庫</a></header>
   <h1>跨市場基金監控</h1>
-  <p class="sub">避開 AI 集中風險：匯率 × 股票資金流 × 股市相對強弱 × 基金淨值，四項一起看。點市場卡片看細節。</p>
+  <p class="sub">避開 AI 集中風險：匯率 × 股票資金流 × 股市相對強弱 × 市場趨勢，先看資金往哪裡走，再挑基金。</p>
   <div class="meta" id="meta"></div>
   <section class="rot" id="rot" hidden>
     <div class="rot-h"><h2>資金輪動象限圖</h2><span class="wk" id="rotWk"></span></div>
@@ -89,13 +89,13 @@
   <section class="card">
     <h3>燈號規則</h3>
     <ul>
-      <li><b>綜合 🟢</b>：匯率、資金流、股市中至少兩項轉綠、沒有紅燈，綜合分數 ≥ 70，且基金淨值沒有轉弱 → 優先研究分批進場。</li>
+      <li><b>綜合 🟢</b>：匯率、資金流、股市中至少兩項轉綠、沒有紅燈，綜合分數 ≥ 70，且市場趨勢沒有轉弱 → 優先研究分批進場。</li>
       <li><b>綜合 🔴</b>：核心三項中兩項轉弱，或一項轉弱且分數 &lt; 30 → 暫緩新增。其餘為 🟡 觀察、不追價。</li>
       <li><b>A 匯率</b>：當地幣對美元 1 個月、3 個月都升值，且扣除美元因素仍偏強才綠；都貶值且扣除美元因素仍偏弱才紅，只是跟著美元走強而貶值算黃。醫療、股息、能源為全球產業型，不評匯率。</li>
       <li><b>B 資金流</b>：iShares 市場 ETF 流通份額的週變化，近 4 週 ≥3 週淨申購為綠、≥3 週淨贖回為紅。屬代理指標，需累積 28 天資料才會開始判斷。</li>
       <li><b>C 股市</b>：市場 ETF 含息 20／60 日報酬，兩段都贏 Nasdaq 100 與 ACWI 且為正才綠；兩個一起跌只是「相對抗跌」。</li>
-      <li><b>D 基金</b>：淨值站上 20／60 日均線、距一年高點不到 10%、1 年為正為綠；跌破均線且距高點逾 15% 為紅（不含息淨值）。</li>
-      <li>分數權重：匯率 20、資金流 25、股市 20、基金 20，換算成 100 分。標示「不評」的項目（全球產業型的匯率、資料庫沒有對應基金）不計分；資金流「累積中」先不計分，但可信度會降一級。AI 曝險與估值暫未納入。</li>
+      <li><b>D 趨勢</b>：市場 ETF 含息價站上 20／60 日均線、距一年高點不到 10%、1 年為正為綠；跌破均線且距高點逾 15% 為紅。觀察基金只列在明細裡當參考、不計分，但基金跌勢擴大仍會寄信提醒。</li>
+      <li>分數權重：匯率 20、資金流 25、股市 20、趨勢 20，換算成 100 分。標示「不評」的項目（全球產業型的匯率）不計分；資金流「累積中」先不計分，但可信度會降一級。AI 曝險與估值暫未納入。</li>
     </ul>
     <p>燈號有實質變化（轉綠、由綠轉弱、轉紅、基金跌勢擴大）會即時寄信；另外每週六 09:00 固定寄一份週報，含距離綠燈還差什麼與門檻鬆緊檢查。分數只代表研究優先度，不是買賣指令。</p>
   </section>
@@ -128,8 +128,8 @@
         + '<div class="mk-h"><h2>' + m.light + ' ' + esc(m.name) + '</h2><span class="role">' + esc(m.role) + '｜' + esc(m.etf) + '</span>'
         + '<div class="sc"><b>' + (m.score == null ? '—' : m.score) + '</b><small>分｜可信度 ' + esc(m.conf) + '</small></div></div>'
         + '<p class="why">' + esc(m.why) + '</p>'
-        + '<div class="mods">' + mod('A', '匯率', m.A) + mod('B', '資金流', m.B) + mod('C', '股市', m.C) + mod('D', '基金', m.D) + '</div>'
-        + '<div class="det"><p><b>匯率</b>：' + esc(m.A.text) + '</p><p><b>資金流</b>：' + esc(m.B.text) + '</p><p><b>股市</b>：' + esc(m.C.text) + '</p><p><b>基金</b>：' + esc(m.D.text) + '</p>' + funds + '</div>'
+        + '<div class="mods">' + mod('A', '匯率', m.A) + mod('B', '資金流', m.B) + mod('C', '股市', m.C) + mod('D', '趨勢', m.D) + '</div>'
+        + '<div class="det"><p><b>匯率</b>：' + esc(m.A.text) + '</p><p><b>資金流</b>：' + esc(m.B.text) + '</p><p><b>股市</b>：' + esc(m.C.text) + '</p><p><b>趨勢</b>：' + esc(m.D.text) + '</p>' + (funds ? '<p><b>觀察基金（參考，不計分）</b></p>' + funds : '') + '</div>'
         + '</article>';
     }).join('');
     document.querySelectorAll('.mk').forEach(function (el) { el.addEventListener('click', function () { el.classList.toggle('open'); }); });
