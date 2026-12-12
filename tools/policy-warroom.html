@@ -239,7 +239,7 @@ const fmt = (n, d = 0) => n == null || !isFinite(n) ? '—' : n.toLocaleString('
 const wan = n => n == null ? '—' : (n / 10000).toLocaleString('zh-TW', { maximumFractionDigits: 1 }) + ' 萬';
 const pct = (x, d = 1) => x == null || !isFinite(x) ? '—' : (x >= 0 ? '+' : '') + (x * 100).toFixed(d) + '%';
 const cls = x => x == null ? '' : x >= 0 ? 'up' : 'dn';
-const isCash = f => /貨幣帳戶|貨幣型/.test(f);
+const isCash = f => /貨幣帳戶|貨幣型|短期票券/.test(f);   // 短期票券基金視同貨幣帳戶（不算進場）
 try { MASK = localStorage.getItem('momo_pw_mask') !== '0'; } catch (e) {}
 
 // ── 連線 ──
