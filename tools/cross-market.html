@@ -111,6 +111,55 @@ table.hm tr.row td { box-shadow: inset 0 0 0 1px #0C152A33; }
 .hm-key { display: flex; gap: 6px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted-2); margin-top: 8px; }
 .hm-key span { display: inline-flex; align-items: center; gap: 4px; }
 .hm-key i { width: 14px; height: 10px; border-radius: 2px; display: inline-block; }
+.life-wave { width: 100%; height: 56px; display: block; margin: 4px 0 2px; }
+.life { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 1100px) { .life { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .life { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.stage { border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px 10px; background: var(--surface); min-height: 112px; }
+.stage.focus { background: #FBF6EA; border-color: #DCC99A; }
+.stage.dim { opacity: .55; }
+.stage button.sh { all: unset; cursor: pointer; display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13.5px; }
+.stage button.sh:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 4px; }
+.stage .sh i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.stage p { margin: 2px 0 6px; font-size: 11.5px; color: var(--muted-2); line-height: 1.5; }
+.stage .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.mchip { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 1px 8px 1px 6px; font: inherit; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+.mchip i { width: 8px; height: 8px; border-radius: 50%; }
+.mchip small { color: var(--muted-2); font-size: 10.5px; }
+.mchip.pend { border-style: dashed; }
+.mchip.sel { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+.life-unk { margin-top: 8px; font-size: 12px; color: var(--muted-2); }
+.fr-head { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 8px; }
+.fr-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.fr-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; }
+@media (max-width: 1100px) { .fr-grid { grid-template-columns: minmax(0, 1fr); } }
+.flist { display: flex; flex-direction: column; gap: 6px; }
+.fund { border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; cursor: pointer; background: #fff; text-align: left; font: inherit; color: inherit; width: 100%; }
+.fund.on { border-color: var(--gold); background: #FBF6EA; }
+.fund .fn { font-weight: 700; font-size: 13px; }
+.fund .fm { font-size: 11.5px; color: var(--muted-2); margin-top: 2px; }
+.conds { display: flex; gap: 4px; margin-top: 5px; flex-wrap: wrap; align-items: center; }
+.cd { font-size: 11px; border-radius: 6px; padding: 0 6px; border: 1px solid var(--border); }
+.cd.t { background: #E3F0E7; color: #21785F; border-color: #C5E0CD; }
+.cd.f { background: #F6E6E8; color: #AE4554; border-color: #EBC9CC; }
+.cd.u { background: repeating-linear-gradient(45deg,#EFEBE2,#EFEBE2 3px,#F7F4EE 3px,#F7F4EE 6px); color: var(--muted-2); }
+.cnt { font-size: 12px; font-weight: 700; margin-left: auto; font-variant-numeric: tabular-nums; }
+.tagd { font-size: 10.5px; background: var(--gold-light); color: #6B5320; border-radius: 999px; padding: 0 6px; margin-left: 4px; }
+.navbox { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: #fff; }
+.navbox h4 { margin: 0 0 2px; font-size: 14px; }
+.navbox .meta { font-size: 11.5px; color: var(--muted-2); }
+#navSvg { width: 100%; height: 240px; display: block; margin-top: 6px; }
+.navkey { display: flex; gap: 12px; font-size: 11.5px; color: var(--muted); flex-wrap: wrap; }
+.navkey span { display: inline-flex; align-items: center; gap: 5px; }
+.navkey i { width: 16px; height: 0; border-top: 2px solid; display: inline-block; }
+.navstats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; font-size: 12px; }
+.navstats div { background: var(--bg); border-radius: 8px; padding: 4px 8px; }
+.navstats b { display: block; font-variant-numeric: tabular-nums; font-size: 13.5px; }
+.miss { margin-top: 14px; border-top: 1px dashed var(--border); padding-top: 10px; }
+.miss h4 { margin: 0 0 4px; font-size: 14px; }
+.miss ul { margin: 4px 0 0; padding-left: 1.1em; font-size: 12.5px; }
+.miss li { margin: 2px 0; }
+.miss small { color: var(--muted-2); }
 .notes { margin-top: 16px; font-size: 12.5px; color: var(--muted); }
 .notes ul { margin: 6px 0; padding-left: 1.2em; }
 .err { background: #F8E6E6; color: var(--negative); padding: 10px 12px; border-radius: 10px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
@@ -194,6 +243,24 @@ table.hm tr.row td { box-shadow: inset 0 0 0 1px #0C152A33; }
       </section>
     </div>
 
+    <section class="card" style="margin-top:16px">
+      <h2 class="sec">04 市場生命週期</h2>
+      <p class="sec-sub" id="lifeSub">依時間軸所在週次顯示；需連續 2 週確認才換階段（轉入下跌期立即確認）。點階段名稱可篩選雷達，點市場可鎖定。</p>
+      <svg class="life-wave" viewBox="0 0 600 56" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0,40 C40,44 70,50 100,48 C130,46 160,44 200,40 C240,34 270,24 300,20 C340,14 370,8 400,8 C430,8 460,10 500,18 C540,26 570,32 600,34" fill="none" stroke="#C9B98E" stroke-width="2" stroke-dasharray="5 5"/>
+      </svg>
+      <div style="text-align:right;font-size:11px;color:var(--muted-2);margin:-4px 0 6px">波形為概念圖，非價格走勢或預測</div>
+      <div class="life" id="life"></div>
+      <div class="life-unk" id="lifeUnk"></div>
+    </section>
+
+    <section class="card" style="margin-top:16px">
+      <h2 class="sec">05 基金進場雷達</h2>
+      <p class="sec-sub" id="frSub">平台基金（安達、元大、安聯、法巴）× NAV 資料庫比對；基金資訊為最新資料，不隨時間軸回放。</p>
+      <div class="fr-tabs" id="frTabs"></div>
+      <div id="fr"></div>
+    </section>
+
     <section class="card notes" id="notes"></section>
   </div>
 </div>
@@ -251,7 +318,15 @@ table.hm tr.row td { box-shadow: inset 0 0 0 1px #0C152A33; }
       });
       return { weekEnd: w, markets: mk };
     });
-    return { schemaVersion: 2, dataMode: 'fixture', generatedAt: '示意', registry: reg, snapshots: snaps, warnings: ['示意資料（fixture）：僅供介面測試，不是真實行情或投資訊號'] };
+    var stg = { bio: ['decline','base','base','turn','turn','growth'], rob: ['growth','ebb','decline','decline','base','base'], eu: ['decline','turn','turn','growth','growth','growth'], en: ['growth','growth','overheat','overheat','ebb','ebb'], ai: ['overheat','overheat','ebb','ebb','decline','decline'], hc: ['decline','decline','base','base','turn','turn'] };
+    snaps.forEach(function (s, i) { Object.keys(stg).forEach(function (k) { var m = s.markets[k]; m.stage = stg[k][i]; m.stageRaw = stg[k][i]; m.stageWeeks = 1 + (i > 0 && stg[k][i - 1] === stg[k][i] ? 1 : 0); m.prevStage = i > 0 ? stg[k][i - 1] : null; }); });
+    var navs = function (seed) { var v = [], x = 10; for (var i = 0; i < 130; i++) { x *= 1 + 0.002 * Math.sin(i / 9 + seed) + (i > 80 ? 0.0012 : -0.0006); v.push(Math.round(x * 1e4) / 1e4); } return v; };
+    var ds = []; for (var i = 0; i < 130; i++) { var dt = new Date(Date.UTC(2026, 5, 15) + i * 86400000 * 1.4); ds.push(dt.toISOString().slice(5, 10)); }
+    var funds = { rob: { asOf: '示意', marketCond: { c3: true, c4: false }, funds: [
+      { name: '機器人科技基金（示意）', dbName: '機器人科技基金（示意）', insurers: { '示意平台A': ['商品1', '商品2'] }, nProducts: 2, div: false, stat: { date: '2026-12-10', nav: 12.3, dd1y: -0.12, gap60: 0.018, vol20: 0.21, staleDays: 2 }, cond: { c1: true, c2: true, c3: true, c4: false, c5: null }, nav: { dates: ds, v: navs(1) } },
+      { name: 'AI 機器人產業基金（示意）', dbName: 'AI 機器人產業基金（示意）', insurers: { '示意平台B': ['商品3'] }, nProducts: 1, div: true, stat: { date: '2026-12-09', nav: 9.8, dd1y: -0.2, gap60: -0.03, vol20: 0.25, staleDays: 3 }, cond: { c1: false, c2: null, c3: true, c4: false, c5: false }, nav: { dates: ds, v: navs(3) } }],
+      missing: [{ name: '全球自動化基金（示意）', insurers: { '示意平台A': ['商品1'] }, nProducts: 1 }], missingTotal: 1 } };
+    return { schemaVersion: 2, dataMode: 'fixture', generatedAt: '示意', registry: reg, snapshots: snaps, funds: funds, warnings: ['示意資料（fixture）：僅供介面測試，不是真實行情或投資訊號'] };
   }
   function load() {
     $('boot').hidden = false; $('boot').className = 'loading'; $('boot').textContent = '讀取中…';
@@ -260,6 +335,7 @@ table.hm tr.row td { box-shadow: inset 0 0 0 1px #0C152A33; }
       if (d.error) throw new Error(d.error);
       var v = d.v2 && d.v2.snapshots ? d.v2 : fromLegacy(d);
       if (!v) throw new Error('沒有可用的快照');
+      v.funds = d.funds || null;
       try { localStorage.setItem(CACHE_KEY, JSON.stringify({ savedAt: new Date().toISOString(), data: v })); } catch (e) {}
       start(v);
     }).catch(function (e) {
@@ -292,7 +368,7 @@ table.hm tr.row td { box-shadow: inset 0 0 0 1px #0C152A33; }
     $('status').innerHTML = mode + '<span class="badge">資料截至 <b>' + esc(md(last.weekEnd)) + '</b> 週收盤</span><span class="badge">產生時間 <b>' + esc(String(v.generatedAt).slice(0, 16).replace('T', ' ')) + '</b></span><span class="badge">基準 <b>ACWI 含息</b></span>';
     if ($('retry2')) $('retry2').onclick = function () { location.reload(); };
   }
-  function visibleIds() { return S.reg.filter(function (r) { return (S.cat === 'all' || r.category === S.cat) && !S.hidden[r.id]; }).map(function (r) { return r.id; }); }
+  function visibleIds() { var k = S.data ? Math.floor(S.t + 1e-9) : 0; return S.reg.filter(function (r) { if (S.stageFilter) { var m = mOf(k, r.id); if (!m || m.stage !== S.stageFilter) return false; } return (S.cat === 'all' || r.category === S.cat) && !S.hidden[r.id]; }).map(function (r) { return r.id; }); }
   function snap(k) { return S.data.snapshots[k]; }
   function mOf(k, id) { var s = snap(k); return s && s.markets[id] || null; }
   function rawPos(k, id) { var m = mOf(k, id); var p = m && m.position && m.position[S.mode]; return p && num(p[0]) && num(p[1]) ? p : null; }
@@ -607,7 +683,7 @@ table.hm tr.row td { box-shadow: inset 0 0 0 1px #0C152A33; }
     tip.style.left = Math.max(0, x) + 'px'; tip.style.top = y + 'px';
   }
   function hideTip() { $('tip').style.display = 'none'; }
-  function commitPanels() { renderSide(); renderKpis(); renderFlow(); renderHeat(); }
+  function commitPanels() { renderSide(); renderKpis(); renderFlow(); renderHeat(); renderLife(); renderFunds(); }
   function renderSide() {
     var k = wk(), side = $('side');
     if (S.sel) {
@@ -676,6 +752,96 @@ table.hm tr.row td { box-shadow: inset 0 0 0 1px #0C152A33; }
     });
     $('hm').innerHTML = h + '</tbody>';
     $('hm').onclick = function (e) { var td = e.target.closest('td'); if (!td) return; pause(); S.sel = td.dataset.id; seek(+td.dataset.k); schedulePanels(); };
+  }
+  var STAGES = [
+    { id: 'decline', n: '1 下跌期', c: '#D56666', d: '相對弱勢且動能持續惡化' },
+    { id: 'base', n: '2 築底期', c: '#A2A8B5', d: '仍在弱勢，但動能開始收斂' },
+    { id: 'turn', n: '3 轉折期', c: '#49B8D2', d: '相對強度仍弱，動能已轉正' },
+    { id: 'growth', n: '4 成長期', c: '#29B788', d: '相對強勢且動能向上' },
+    { id: 'overheat', n: '5 過熱期', c: '#D6AD43', d: '強勢但價格高於 60 日均線 8% 以上' },
+    { id: 'ebb', n: '6 退潮期', c: '#D58C4D', d: '仍相對強勢，但動能轉弱' }
+  ];
+  var STG = {}; STAGES.forEach(function (x) { STG[x.id] = x; });
+  function renderLife() {
+    var k = wk(), ids = S.reg.filter(function (r) { return (S.cat === 'all' || r.category === S.cat) && !S.hidden[r.id]; }).map(function (r) { return r.id; });
+    var by = {}, unk = [];
+    ids.forEach(function (id) { var m = mOf(k, id); if (m && m.stage && STG[m.stage]) (by[m.stage] = by[m.stage] || []).push(id); else unk.push(id); });
+    $('lifeSub').textContent = md(snap(k).weekEnd) + ' 週｜需連續 2 週確認才換階段（轉入下跌期立即確認）。點階段名稱篩選雷達，點市場鎖定。研究假設，未回測。';
+    $('life').innerHTML = STAGES.map(function (st) {
+      var list = by[st.id] || [];
+      return '<div class="stage' + (S.stageFilter === st.id ? ' focus' : S.stageFilter ? ' dim' : '') + '"><button type="button" class="sh" data-st="' + st.id + '" aria-pressed="' + (S.stageFilter === st.id) + '"><i style="background:' + st.c + '"></i>' + st.n + '</button><p>' + st.d + '</p><div class="chips">'
+        + list.map(function (id) {
+          var r = S.regMap[id], m = mOf(k, id), pend = m.stageRaw && m.stageRaw !== m.stage && m.stageRaw !== 'unknown';
+          var tip = r.name + '｜停留 ' + (m.stageWeeks || 1) + ' 週' + (m.prevStage && STG[m.prevStage] ? '｜上一階段 ' + STG[m.prevStage].n : '') + (pend ? '｜本週訊號 ' + (STG[m.stageRaw] ? STG[m.stageRaw].n : m.stageRaw) + '，待下週確認' : '');
+          return '<button type="button" class="mchip' + (pend ? ' pend' : '') + (S.sel === id ? ' sel' : '') + '" data-id="' + esc(id) + '" title="' + esc(tip) + '"><i style="background:' + esc(r.color) + '"></i>' + esc(r.name) + '<small>' + (m.stageWeeks || 1) + '週</small></button>';
+        }).join('') + '</div></div>';
+    }).join('');
+    $('lifeUnk').textContent = unk.length ? '未分類（該週座標不足）：' + unk.map(function (id) { return S.regMap[id].name; }).join('、') : '';
+    $('life').onclick = function (e) {
+      var b = e.target.closest('.sh'); if (b) { S.stageFilter = S.stageFilter === b.dataset.st ? null : b.dataset.st; if (S.sel && visibleIds().indexOf(S.sel) < 0) S.sel = null; frame(); commitPanels(); return; }
+      var c = e.target.closest('.mchip'); if (c) { pause(); S.sel = c.dataset.id; frame(); commitPanels(); }
+    };
+  }
+  var COND = [
+    { k: 'c1', n: 'NAV 不再破底', d: '近 10 個交易日最低價未低於之前 20 日最低價' },
+    { k: 'c2', n: 'MA20 轉平', d: 'MA20 的 5 日變化高於前一段，且絕對值小於 0.5%' },
+    { k: 'c3', n: '市場動能改善', d: '市場 ETF 的相對強度變化連續 2 週上升' },
+    { k: 'c4', n: '資金流轉正', d: '市場 ETF 份額 4 週變化連續 2 週為正（代理）' },
+    { k: 'c5', n: '站穩 MA60', d: '最近 3 個 NAV 都高於 MA60' }
+  ];
+  function insTxt(ins) { return Object.keys(ins || {}).map(function (k) { return k.replace('人壽', '') + '×' + ins[k].length; }).join('、'); }
+  function insTitle(ins) { return Object.keys(ins || {}).map(function (k) { return k + '：' + ins[k].join('、'); }).join('\n'); }
+  function renderFunds() {
+    var F = S.data.funds, box = $('fr'), tabs = $('frTabs');
+    if (!F || !Object.keys(F).length) { tabs.innerHTML = ''; box.innerHTML = '<p class="meta" style="color:var(--muted-2)">基金雷達資料尚未產生：請更新 GAS 到 v1.8 並重新部署。</p>'; return; }
+    var key = S.sel && F[S.sel] ? S.sel : (S.fundKey && F[S.fundKey] ? S.fundKey : Object.keys(F).filter(function (k) { return S.regMap[k]; })[0]);
+    var stamp = key + '|' + (S.fundPick || '');
+    tabs.innerHTML = Object.keys(F).filter(function (k) { return S.regMap[k]; }).map(function (k) { var r = S.regMap[k]; return '<button type="button" class="mchip' + (k === key ? ' sel' : '') + '" data-id="' + esc(k) + '"><i style="background:' + esc(r.color) + '"></i>' + esc(r.name) + '<small>' + F[k].funds.length + '/' + (F[k].funds.length + (F[k].missingTotal || 0)) + '</small></button>'; }).join('');
+    tabs.onclick = function (e) { var c = e.target.closest('.mchip'); if (!c) return; S.fundKey = c.dataset.id; S.fundPick = null; if (S.sel) S.sel = c.dataset.id; frame(); commitPanels(); };
+    if (box.dataset.stamp === stamp && box.innerHTML) return;   // 同一市場不重繪
+    box.dataset.stamp = stamp; S.fundKey = key;
+    var o = F[key], r = S.regMap[key], funds = o.funds || [];
+    var pick = funds.filter(function (f) { return f.name === S.fundPick; })[0] || funds[0];
+    var mc = o.marketCond || {}, ct = function (v) { return v === true ? 't' : v === false ? 'f' : 'u'; }, cs = function (v) { return v === true ? '✓' : v === false ? '✗' : '?'; };
+    var list = funds.map(function (f) {
+      var c = f.cond || {}, known = 0, ok = 0, unk = 0;
+      COND.forEach(function (x) { if (c[x.k] == null) unk++; else { known++; if (c[x.k]) ok++; } });
+      var st = f.stat || {};
+      return '<button type="button" class="fund' + (pick && f.name === pick.name ? ' on' : '') + '" data-n="' + esc(f.name) + '"><div class="fn">' + esc(f.name) + (f.div ? '<span class="tagd">配息級別</span>' : '') + '</div>'
+        + '<div class="fm" title="' + esc(insTitle(f.insurers)) + '">' + esc(insTxt(f.insurers)) + '｜NAV ' + esc(md(st.date)) + (st.staleDays > 5 ? '（' + st.staleDays + ' 天前）' : '') + '｜距一年高點 ' + pct(st.dd1y) + '｜MA60 乖離 ' + pct(st.gap60) + '</div>'
+        + '<div class="conds">' + COND.map(function (x) { return '<span class="cd ' + ct(c[x.k]) + '" title="' + esc(x.n + '：' + x.d) + '">' + cs(c[x.k]) + ' ' + x.n + '</span>'; }).join('')
+        + '<span class="cnt">' + ok + '/' + known + (unk ? '（' + unk + ' 項未知）' : '') + '</span></div></button>';
+    }).join('');
+    var miss = (o.missing || []).map(function (f) { return '<li title="' + esc(insTitle(f.insurers)) + '">' + esc(f.name) + ' <small>' + esc(insTxt(f.insurers)) + '</small></li>'; }).join('');
+    box.innerHTML = '<div class="fr-head"><b style="font-size:15px">' + esc(r.name) + '</b><span class="meta" style="font-size:12px;color:var(--muted-2)">基金資料 ' + esc(o.asOf || '') + '（最新，不隨時間軸回放）｜市場條件：動能改善 ' + cs(mc.c3) + '、資金流轉正 ' + cs(mc.c4) + '</span></div>'
+      + '<div class="fr-grid"><div class="flist" id="flist">' + (list || '<p class="meta" style="color:var(--muted-2)">資料庫裡還沒有這個市場的平台基金，見右側建議加入清單。</p>') + '</div>'
+      + '<div><div class="navbox" id="navbox"></div>'
+      + '<div class="miss"><h4>建議加入 NAV 資料庫（平台有、資料庫沒有）</h4><p class="meta" style="margin:0;color:var(--muted-2);font-size:12px">共 ' + (o.missingTotal || 0) + ' 檔，依上架商品數排序' + ((o.missingTotal || 0) > 15 ? '，列出前 15 檔' : '') + '。滑過名稱可看各平台商品。</p>' + (miss ? '<ul>' + miss + '</ul>' : '<p class="meta" style="font-size:12px">無</p>') + '</div></div></div>'
+      + '<p class="meta" style="font-size:11.5px;color:var(--muted-2);margin-top:10px">五項條件為研究假設：✓ 符合、✗ 不符合、? 資料不足（不當成不符合）。不是買賣指令；資料不足或風險偏高時維持觀察。配息級別用原始 NAV，除息會造成機械性下跌。</p>';
+    $('flist').onclick = function (e) { var b = e.target.closest('.fund'); if (!b) return; S.fundPick = b.dataset.n; renderFunds(); };
+    drawNav(pick);
+  }
+  function drawNav(f) {
+    var nb = $('navbox'); if (!nb) return;
+    if (!f) { nb.innerHTML = '<p class="meta">沒有可畫的基金。</p>'; return; }
+    if (!f.nav || !f.nav.v || f.nav.v.length < 20) { nb.innerHTML = '<h4>' + esc(f.name) + '</h4><p class="meta">NAV 序列太短或未提供，無法畫圖。</p>'; return; }
+    var v = f.nav.v, ds = f.nav.dates, n = v.length;
+    var ma = function (k) { return v.map(function (_, i) { if (i < k - 1) return null; var t = 0; for (var j = i - k + 1; j <= i; j++) t += v[j]; return t / k; }); };
+    var m20 = ma(20), m60 = ma(60), all = v.concat(m20, m60).filter(function (x) { return x != null; });
+    var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all), pad = (hi - lo) * 0.08 || 1; lo -= pad; hi += pad;
+    var W = 600, H = 240, L = 46, R = 8, T = 10, B = 24, px = function (i) { return L + i / (n - 1) * (W - L - R); }, py = function (y) { return T + (hi - y) / (hi - lo) * (H - T - B); };
+    var path = function (arr) { var d = '', on = false; arr.forEach(function (y, i) { if (y == null) { on = false; return; } d += (on ? 'L' : 'M') + px(i).toFixed(1) + ',' + py(y).toFixed(1); on = true; }); return d; };
+    var g = '';
+    for (var q = 0; q <= 3; q++) { var yv = lo + (hi - lo) * q / 3, yy = py(yv); g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yy + '" y2="' + yy + '" stroke="rgba(68,80,106,.10)"/><text x="' + (L - 4) + '" y="' + (yy + 4) + '" text-anchor="end" font-size="10.5" fill="#7A8296">' + yv.toFixed(yv < 20 ? 2 : 1) + '</text>'; }
+    [0, Math.floor(n / 2), n - 1].forEach(function (i) { g += '<text x="' + px(i) + '" y="' + (H - 6) + '" text-anchor="' + (i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle') + '" font-size="10.5" fill="#7A8296">' + esc(ds[i] || '') + '</text>'; });
+    var st = f.stat || {};
+    nb.innerHTML = '<h4>' + esc(f.name) + '</h4><div class="meta">資料庫名稱：' + esc(f.dbName || '') + (f.match && f.match < 1 ? '（名稱相似度 ' + Math.round(f.match * 100) + '%，可能是同基金不同級別）' : '') + '</div>'
+      + '<svg id="navSvg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="' + esc(f.name) + ' NAV 與均線">' + g
+      + '<path d="' + path(m60) + '" fill="none" stroke="#97638B" stroke-width="1.5" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>'
+      + '<path d="' + path(m20) + '" fill="none" stroke="#267CA3" stroke-width="1.5" vector-effect="non-scaling-stroke"/>'
+      + '<path d="' + path(v) + '" fill="none" stroke="#A47D32" stroke-width="2.4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>'
+      + '<div class="navkey"><span><i style="border-color:#A47D32"></i>NAV（不含息）</span><span><i style="border-color:#267CA3"></i>MA20</span><span><i style="border-color:#97638B;border-top-style:dashed"></i>MA60</span></div>'
+      + '<div class="navstats"><div>最新 NAV<b>' + (st.nav != null ? st.nav : '—') + '</b></div><div>距一年高點<b>' + pct(st.dd1y) + '</b></div><div>20 日年化波動<b>' + (st.vol20 != null ? (st.vol20 * 100).toFixed(0) + '%' : '—') + '</b></div></div>';
   }
   function renderNotes() {
     var w = (S.data.warnings || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('');
