@@ -3,6 +3,7 @@
 <head>
 <!-- 自用工具：密碼頁（需放最前面） -->
 <script src="/MOMO_FinSphere/assets/momo-gate.js"></script>
+<script src="/MOMO_FinSphere/assets/momo-data.js"></script>
 <meta name="robots" content="noindex,nofollow">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -697,7 +698,10 @@ function fetchData() {
   }, 30000);
 
   // 加 timestamp 避免瀏覽器 cache 造成讀不到最新資料
-  fetch(CSV_URL + '&t=' + Date.now())
+  // 試算表不公開後改走私人資料 API（MOMO_PrivateDataAPI），回傳格式跟匯出 CSV 一樣
+  (window.MOMO_DATA && MOMO_DATA.enabled()
+    ? MOMO_DATA.call('seasonality').then(function (j) { return { ok: true, status: 200, text: function () { return Promise.resolve(j.csv); } }; })
+    : fetch(CSV_URL + '&t=' + Date.now()))
     .then(function(r) {
       clearTimeout(_timeout);
       if (r.status === 401 || r.status === 403) throw {code:'share'};

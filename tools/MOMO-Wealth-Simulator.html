@@ -3,6 +3,7 @@
 <head>
   <!-- 自用工具：密碼頁（需放最前面） -->
   <script src="/MOMO_FinSphere/assets/momo-gate.js"></script>
+<script src="/MOMO_FinSphere/assets/momo-data.js"></script>
   <meta name="robots" content="noindex,nofollow">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1.0" />
@@ -912,6 +913,13 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header:1, raw:true });
     }
     async function fetchRows(sheetId, gid){
+      // 試算表不公開後改走私人資料 API（MOMO_PrivateDataAPI）
+      if (window.MOMO_DATA && MOMO_DATA.enabled()){
+        const j = await MOMO_DATA.call('sheet', { file:'db', gid, headers:1 });
+        const rows = [j.cols, ...j.rows];
+        if (rows.length < 2) throw new Error("API 資料為空");
+        return rows;
+      }
       try {
         const rows = gvizToRows(await gvizJsonp(sheetId, gid));
         if (rows.length < 2) throw new Error("GViz 資料為空");

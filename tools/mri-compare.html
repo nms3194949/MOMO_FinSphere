@@ -2,6 +2,7 @@
 <html lang="zh-Hant-TW">
 <head>
 <script src="/MOMO_FinSphere/assets/momo-gate.js"></script>
+<script src="/MOMO_FinSphere/assets/momo-data.js"></script>
 <meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -116,6 +117,12 @@ const bk = v => BK.find(b => v >= b[0] && v < b[1]) || BK[0];
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
 function gviz(sheet, opt = {}) {
+  // 試算表不公開後改走私人資料 API（MOMO_PrivateDataAPI）
+  if (window.MOMO_DATA && MOMO_DATA.enabled()) {
+    const lim = opt.tq && /limit\s+(\d+)/i.exec(opt.tq);
+    return MOMO_DATA.call('sheet', { file: 'mri', sheet, headers: opt.headers ?? 1, range: opt.range, lastN: lim ? Number(lim[1]) : undefined })
+      .then(MOMO_DATA.toGviz);
+  }
   return new Promise((ok, no) => {
     const cb = '__g' + Date.now() + Math.random().toString(16).slice(2);
     const s = document.createElement('script');
