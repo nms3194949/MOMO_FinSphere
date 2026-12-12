@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<script src="/MOMO_FinSphere/assets/momo-gate.js"></script>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>MRI 指數版 vs 基金版｜自用</title>
+<meta name="theme-color" content="#0c152a" />
+<link rel="icon" href="/favicon.ico" sizes="48x48" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #f6f1e7; --surface: #fffdf8; --ink: #0c152a; --ink-2: #44506a; --muted: #7a8296;
+    --line: #e4dccb; --gold: #a88a3d; --gold-bg: #f1e8cf; --navy: #0c152a;
+    --b0: #2f9e5b; --b1: #c9a227; --b2: #e07b24; --b3: #d2452f; --b4: #8e1b1b;
+    --sans: -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.6; overflow-x: clip; }
+  .top { background: var(--navy); color: #f6f1e7; padding: 0 16px 22px; }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  .nav { display: flex; justify-content: space-between; align-items: center; height: 56px; }
+  .nav a { color: #c9c2b2; text-decoration: none; font-weight: 700; font-size: 14px; }
+  h1 { font-size: clamp(24px, 4.6vw, 34px); line-height: 1.15; margin: 10px 0 6px; font-weight: 900; }
+  .sub { color: #c9c2b2; margin: 0; font-size: 15px; }
+  .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+  .card { background: rgba(246,241,231,.06); border: 1px solid rgba(168,138,61,.4); border-radius: 14px; padding: 14px 16px; }
+  .card .lb { font-size: 14px; color: #c9c2b2; }
+  .card .v { font-size: clamp(34px, 7vw, 48px); font-weight: 900; line-height: 1.1; }
+  .card .bk { font-size: 15px; font-weight: 700; }
+  .card .dt { font-size: 13px; color: #c9c2b2; }
+  main { padding: 6px 16px 48px; }
+  h2 { font-size: 19px; margin: 26px 0 10px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  h2 small { font-size: 13px; color: var(--muted); font-weight: 400; }
+  .box { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .seg button { font: 700 14px var(--sans); min-height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); cursor: pointer; }
+  .seg button.on { background: var(--navy); color: #f6f1e7; border-color: var(--navy); }
+  .chartbox { position: relative; height: 340px; }
+  .dbar { display: grid; grid-template-columns: 70px minmax(0, 1fr) 54px; gap: 8px; align-items: center; margin: 6px 0; font-size: 15px; }
+  .dbar .track { height: 14px; background: var(--gold-bg); border-radius: 7px; overflow: hidden; }
+  .dbar .fill { height: 100%; border-radius: 7px; }
+  .dbar b { text-align: right; font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--gold); font-weight: 700; background: #faf6ec; }
+  .scroll { overflow-x: auto; }
+  .note { font-size: 14px; color: var(--ink-2); margin: 10px 0 0; }
+  .key { background: var(--gold-bg); border-left: 4px solid var(--gold); border-radius: 10px; padding: 12px 14px; font-size: 15px; }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .stats div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .stats b { display: block; font-size: 24px; font-weight: 900; }
+  .stats span { font-size: 13px; color: var(--muted); }
+  .err { background: #fdecea; border: 1px solid #f3b9b1; border-radius: 12px; padding: 12px 14px; color: #8e1b1b; }
+  .early { color: var(--b0); font-weight: 700; } .late { color: var(--b3); font-weight: 700; }
+  @media (max-width: 640px) { .stats { grid-template-columns: 1fr; } .chartbox { height: 280px; } }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <nav class="nav"><a href="/MOMO_FinSphere/me/">← MOMO專用工具</a><a href="/MOMO_FinSphere/indicators/mri.html">公開 MRI 頁 →</a></nav>
+  <h1>MRI 指數版 vs 基金版</h1>
+  <p class="sub">同一套市場共振算法，分別用「指數／ETF」與「代理基金淨值」計算。指數版從 2002 年起、涵蓋 2008，只給自己看。</p>
+  <div class="cards">
+    <div class="card"><div class="lb">指數版 MRI</div><div class="v" id="vIdx">–</div><div class="bk" id="bIdx"></div><div class="dt" id="dIdx">讀取中…</div></div>
+    <div class="card"><div class="lb">基金版 MRI（公開版）</div><div class="v" id="vFund">–</div><div class="bk" id="bFund"></div><div class="dt" id="dFund">讀取中…</div></div>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <div id="msg"></div>
+
+  <h2>兩版走勢 <small>60／80／95 為燈號分界</small></h2>
+  <div class="box">
+    <div class="seg" id="rng">
+      <button data-r="365">近 1 年</button><button data-r="1095" class="on">近 3 年</button><button data-r="2015">2015 起（兩版並排）</button><button data-r="all">全部（2002 起）</button>
+    </div>
+    <div class="chartbox"><canvas id="ch"></canvas></div>
+  </div>
+
+  <h2>今天誰在跌 <small>指數版 d 值＝近 5 日下跌幅度 ÷ 自身波動，≥1 算「參與下跌」</small></h2>
+  <div class="box" id="dbars"></div>
+
+  <h2>重大下跌期間：誰先亮極端（≥95）</h2>
+  <div class="box scroll"><table id="crisis"></table></div>
+  <div class="stats" style="margin-top:10px" id="stats"></div>
+
+  <h2>燈號之後的表現 <small>等權六資產，指數版 2002 起</small></h2>
+  <div class="box scroll"><table id="bucket"></table></div>
+  <p class="key" style="margin-top:12px"><b>怎麼用：</b>MRI 是「確認」訊號，不是「預告」訊號。分數高代表市場正在全面下跌，適合用來確認「先停止加碼、高波動部位先轉進貨幣帳戶」；但分數低不代表安全，歷史上最深的 60 日跌幅反而從低共振開始。保單的第一道防線仍是抗損 15%。</p>
+  <p class="note">資料：試算表「長週期交易平均」的 MRI_Index_Lab／MRI_Index_Summary（每天 06:10 更新）與公開 MRI（mri.json）。樣本內研究，前瞻期間重疊、天數不獨立，不構成投資建議。</p>
+</main>
+
+<script>
+(() => {
+const SHEET = '1o0CxoDf7QGJV5Dr2YCvUfu1OL6CdGi1Cb4XVWt9IFI4';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+const BK = [[0, 40, '🟢 共振偏低', '--b0'], [40, 60, '🟡 一般波動', '--b1'], [60, 80, '🟠 共振升高', '--b2'], [80, 95, '🔴 高度共振', '--b3'], [95, 101, '🔴 歷史極端', '--b4']];
+const bk = v => BK.find(b => v >= b[0] && v < b[1]) || BK[0];
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+function gviz(sheet, opt = {}) {
+  return new Promise((ok, no) => {
+    const cb = '__g' + Date.now() + Math.random().toString(16).slice(2);
+    const s = document.createElement('script');
+    const t = setTimeout(() => { delete window[cb]; s.remove(); no(new Error('讀取逾時')); }, 15000);
+    window[cb] = r => { clearTimeout(t); delete window[cb]; s.remove(); ok(r); };
+    const q = new URLSearchParams({ sheet, headers: opt.headers ?? 1, tqx: `responseHandler:${cb};out:json` });
+    if (opt.tq) q.set('tq', opt.tq);
+    if (opt.range) q.set('range', opt.range);
+    s.src = `https://docs.google.com/spreadsheets/d/${SHEET}/gviz/tq?${q}`;
+    s.onerror = () => { clearTimeout(t); no(new Error('試算表載入失敗')); };
+    document.head.appendChild(s);
+  });
+}
+const cell = c => {
+  if (!c) return null;
+  const v = c.v ?? null;
+  if (typeof v === 'string' && /^Date\(/.test(v)) { const [y, m, d] = v.match(/\d+/g).map(Number); return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`; }
+  return v ?? c.f ?? null;
+};
+const rows = r => ((r.table && r.table.rows) || []).map(x => (x.c || []).map(cell));
+const cols = r => ((r.table && r.table.cols) || []).map(c => String(c.label || '').trim());
+
+let ALL = [], chart = null;
+
+async function load() {
+  try {
+    const [lab, sum, pub] = await Promise.all([
+      gviz('MRI_Index_Lab'),
+      gviz('MRI_Index_Summary', { headers: 0, range: 'A1:H40' }),
+      fetch('/MOMO_FinSphere/data/mri.json?t=' + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null)
+    ]);
+    const H = cols(lab), R = rows(lab);
+    const ci = n => H.indexOf(n);
+    const iD = ci('日期'), iM = ci('MRI'), iF = ci('基金版MRI');
+    const fund = {};
+    (pub && pub.history || []).forEach(h => { fund[h[0]] = h[1]; });
+    ALL = R.filter(r => r[iD] && r[iM] != null).map(r => ({ d: String(r[iD]).slice(0, 10), m: Number(r[iM]), f: fund[String(r[iD]).slice(0, 10)] ?? (r[iF] !== '' && r[iF] != null ? Number(r[iF]) : null), row: r }))
+      .sort((a, b) => a.d < b.d ? -1 : 1);
+    if (!ALL.length) throw new Error('MRI_Index_Lab 沒有資料，請先在「市場季節性分析_MRI」執行 mrixBuild');
+
+    // 今日卡片
+    const last = ALL[ALL.length - 1], b = bk(last.m);
+    $('vIdx').textContent = last.m.toFixed(1);
+    $('bIdx').textContent = b[2]; $('dIdx').textContent = '資料日 ' + last.d;
+    if (pub && pub.value != null) {
+      const fb = bk(pub.value);
+      $('vFund').textContent = Number(pub.value).toFixed(1); $('bFund').textContent = fb[2]; $('dFund').textContent = '資料日 ' + pub.as_of + '（境外淨值通常晚一天）';
+    } else { $('dFund').textContent = '讀不到 mri.json'; }
+
+    // d 值
+    const dCols = H.map((h, i) => [h, i]).filter(([h]) => /^d_/.test(h));
+    const mx = Math.max(3, ...dCols.map(([, i]) => Number(last.row[i]) || 0));
+    $('dbars').innerHTML = dCols.map(([h, i]) => {
+      const v = Number(last.row[i]) || 0, col = v >= 2 ? 'var(--b4)' : v >= 1 ? 'var(--b3)' : v > 0.3 ? 'var(--b2)' : 'var(--b0)';
+      return `<div class="dbar"><span>${esc(h.slice(2))}</span><div class="track"><div class="fill" style="width:${Math.max(2, v / mx * 100)}%;background:${col}"></div></div><b>${v.toFixed(2)}</b></div>`;
+    }).join('') + `<p class="note">參與下跌 ${dCols.filter(([, i]) => Number(last.row[i]) >= 1).length} 類｜資料日 ${last.d}</p>`;
+
+    renderSummary(rows(sum));
+    draw('1095');
+  } catch (e) {
+    $('msg').innerHTML = `<div class="err"><b>讀取失敗：</b>${esc(e.message)}。確認試算表「長週期交易平均」仍是「知道連結的人可檢視」。</div>`;
+  }
+}
+
+function renderSummary(S) {
+  const find = t => S.findIndex(r => String(r[0] || '').startsWith(t));
+  // 燈號分組
+  const b0 = find('燈號');
+  if (b0 >= 0) {
+    const pct = x => x === null || x === '' ? '—' : ((Number(x) * 100 >= 0 ? '+' : '') + (Number(x) * 100).toFixed(2) + '%');
+    const pr = x => x === null || x === '' ? '—' : Math.round(Number(x) * 100) + '%';
+    const body = S.slice(b0 + 1, b0 + 7);
+    $('bucket').innerHTML = '<tr><th>燈號</th><th>天數</th><th>20 日平均</th><th>20 日上漲</th><th>20 日最差</th><th>60 日平均</th><th>60 日上漲</th><th>60 日最差</th></tr>' +
+      body.map(r => `<tr${r[0] === '全部' ? ' style="font-weight:700"' : ''}><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${pct(r[2])}</td><td>${pr(r[3])}</td><td>${pct(r[4])}</td><td>${pct(r[5])}</td><td>${pr(r[6])}</td><td>${pct(r[7])}</td></tr>`).join('');
+  }
+  // 危機
+  const c0 = find('重大下跌期間');
+  if (c0 >= 0) {
+    const list = [];
+    for (let i = c0 + 1; i < S.length && S[i][0]; i++) list.push(S[i]);
+    const tdays = (a, b) => { if (!/^\d{4}-/.test(a) || !/^\d{4}-/.test(b)) return null; const ia = ALL.findIndex(x => x.d >= a), ib = ALL.findIndex(x => x.d >= b); return ia < 0 || ib < 0 ? null : ib - ia; };
+    $('crisis').innerHTML = '<tr><th>期間</th><th>指數版最高</th><th>指數版首次 ≥95</th><th>基金版最高</th><th>基金版首次 ≥95</th><th>指數版早幾天</th><th>≥95 天數</th></tr>' +
+      list.map(r => {
+        const g = tdays(r[3], r[7]);
+        const gtxt = g === null ? '—' : g > 0 ? `<span class="early">早 ${g} 天</span>` : g < 0 ? `<span class="late">晚 ${-g} 天</span>` : '同一天';
+        return `<tr><td><b>${esc(r[0])}</b><br><span style="font-size:12px;color:var(--muted)">${esc(r[1])}</span></td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td>${/無資料/.test(r[6]) ? '—' : esc(r[6])}</td><td>${esc(r[7] || '—')}</td><td>${gtxt}</td><td>${esc(r[4])}</td></tr>`;
+      }).join('');
+  }
+  // 比較統計
+  const get = t => { const i = find(t); return i >= 0 ? S[i] : null; };
+  const corr = get('相關係數'), same = get('同一燈號'), lead = get('進入極端');
+  $('stats').innerHTML = [
+    [corr ? Number(corr[1]).toFixed(2) : '—', '兩版相關係數（2015 起）'],
+    [same ? Math.round(Number(same[1]) * 100) + '%' : '—', '同一燈號的天數比例'],
+    [lead ? (Number(lead[1]) >= 0 ? '早 ' : '晚 ') + Math.abs(Number(lead[1])).toFixed(1) + ' 天' : '—', '進入極端時指數版平均' + (lead ? '（' + esc(String(lead[2]).replace(/（.*/, '')) + '）' : '')]
+  ].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
+}
+
+function draw(r) {
+  document.querySelectorAll('#rng button').forEach(b => b.classList.toggle('on', b.dataset.r === r));
+  const lastD = ALL[ALL.length - 1].d;
+  let from = '0000';
+  if (r === '2015') from = '2015-08-01';
+  else if (r !== 'all') { const t = new Date(lastD); t.setDate(t.getDate() - Number(r)); from = t.toISOString().slice(0, 10); }
+  const pts = ALL.filter(x => x.d >= from);
+  const band = (y, c) => ({ type: 'line', data: pts.map(() => y), borderColor: c, borderWidth: 1, borderDash: [4, 4], pointRadius: 0, label: '', fill: false });
+  const data = {
+    labels: pts.map(x => x.d),
+    datasets: [
+      { label: '指數版', data: pts.map(x => x.m), borderColor: css('--navy'), borderWidth: 1.4, pointRadius: 0, tension: 0 },
+      { label: '基金版', data: pts.map(x => x.f), borderColor: css('--gold'), borderWidth: 1.4, pointRadius: 0, tension: 0, spanGaps: true },
+      band(95, css('--b4')), band(80, css('--b3')), band(60, css('--b2'))
+    ]
+  };
+  if (chart) { chart.data = data; chart.update('none'); return; }
+  chart = new Chart($('ch'), {
+    type: 'line', data,
+    options: {
+      animation: false, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      scales: { y: { min: 0, max: 100, ticks: { stepSize: 20 } }, x: { ticks: { maxTicksLimit: 8, maxRotation: 0 } } },
+      plugins: {
+        legend: { labels: { filter: i => !!i.text } },
+        tooltip: { filter: i => i.datasetIndex < 2, callbacks: { label: c => `${c.dataset.label} ${c.parsed.y == null ? '—' : c.parsed.y.toFixed(1)}` } }
+      }
+    }
+  });
+}
+
+$('rng').addEventListener('click', e => { const b = e.target.closest('button'); if (b && ALL.length) draw(b.dataset.r); });
+load();
+})();
+</script>
+</body>
+</html>
