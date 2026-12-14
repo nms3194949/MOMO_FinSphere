@@ -51,6 +51,61 @@ const TASKS = [
    job:'從題目清單寫 1 篇理財百科，排程 2 天後 20:30 上架', d:'題目用完會通知你補題目' } ];
 const TASK_CHANGES = '12/08 省 token 調整：ShareGo、IG→部落格改用 Sonnet；IG→部落格從每天 2 次改 1 次；ShareGo 等 GAS 最多查 2 次；CRM 趨勢雷達只在週二做。';
 
+
+// ── 每週排程表（給「排程地圖」用；時間皆為台北時間）──
+// src：gas／gh（GitHub Actions）／claude；d：星期幾（1＝週一…7＝週日）；t：時間；p：放在哪個專案；job：做什麼
+// ~ 開頭的時間＝大約（實際依前一步完成時間而定）
+const ALL7 = [1, 2, 3, 4, 5, 6, 7];
+const SCHEDULE = [
+  { n:'即時報價', src:'gas', p:'市場季節性分析_MRI', d:ALL7, t:['05:30'], job:'抓 29 檔指數／類股收盤價，寫入各歷史分頁與 RecentReturns' },
+  { n:'Daily_Lab', src:'gas', p:'市場季節性分析_MRI', d:ALL7, t:['05:50', '08:20'], job:'計算每日季節性比較並推送網站 /daily/；資料過期 45 分鐘後自動重試' },
+  { n:'龍虎榜爬蟲', src:'gas', p:'基金龍虎榜', d:ALL7, t:['06:00'], job:'抓 MoneyDJ 龍虎榜，接著跑全市場類別表現（lbpRunAll）' },
+  { n:'MRI 指數版', src:'gas', p:'市場季節性分析_MRI', d:ALL7, t:['06:10'], job:'抓 6 類資產歷史價，計算指數版 MRI 與兩版比較' },
+  { n:'網站數據快照', src:'gh', p:'MOMO_FinSphere（snapshot.yml）', d:ALL7, t:['06:17'], job:'FRED 經濟指標、配置策略、配息健康度、龍虎榜資料寫回網站' },
+  { n:'平台基金同步', src:'gas', p:'元大安達基金同步', d:ALL7, t:['~07:30'], job:'元大（鉅亨）、安達（MoneyDJ）基金績效與風險寫入 Latest' },
+  { n:'每日備份', src:'gas', p:'備份', d:ALL7, t:['08:00'], job:'複製基金資料庫與 LineCRM 各一份' },
+  { n:'Heartbeat', src:'claude', p:'Claude 排程', d:ALL7, t:['08:08', '14:08', '20:08'], job:'每 6 小時看信箱與行事曆，有需要處理的才通知' },
+  { n:'Morning brief', src:'claude', p:'Claude 排程', d:ALL7, t:['08:38'], job:'早上簡報：今天行程、重要信件' },
+  { n:'ShareGo 帳號數據', src:'gas', p:'ShareGO', d:ALL7, t:['09:00'], job:'寫入 IG 帳號與貼文成效' },
+  { n:'理財動物摘要', src:'gas', p:'現金流人生地圖_作答', d:ALL7, t:['09:00'], job:'寄昨日作答摘要（有新作答才寄）' },
+  { n:'MRI 圖卡', src:'gh', p:'MOMO_FinSphere（mri.yml）', d:ALL7, t:['09:07', '13:07', '22:37'], job:'更新 MRI 頁與圖卡；09:07、13:07 是前一晚延遲時的備援' },
+  { n:'保單抗損檢查', src:'gas', p:'moneyDJ爬蟲整合（保單風控通知）', d:ALL7, t:['09:10'], job:'抗損低於 15% 寄信；再跌一級或恢復也通知' },
+  { n:'保單本金週報', src:'gas', p:'moneyDJ爬蟲整合（保單風控通知）', d:[1], t:['09:20'], job:'每張保單近一週／一個月變動、水位、抗損' },
+  { n:'自動化日報', src:'gas', p:'MOMO_StatusAPI（自動化監控通知）', d:ALL7, t:['09:30'], job:'全部正常也寄，列出異常與各資料最後更新' },
+  { n:'財經新聞整理', src:'gas', p:'財經新聞整理', d:ALL7, t:['~09:30'], job:'新聞評分整理' },
+  { n:'MRI 限動', src:'gas', p:'IG限動_MRI', d:[1, 2, 3, 4, 5, 6], t:['~10:00'], job:'每日市場共振卡發 IG 限動' },
+  { n:'MRI 週回顧', src:'gas', p:'IG限動_MRI', d:[7], t:['~10:00'], job:'週日發一週 MRI 回顧限動' },
+  { n:'CRM 網站', src:'claude', p:'Claude 排程', d:[2, 5], t:['10:43'], job:'週二做趨勢雷達；每次寫 1 篇客帶客新頁面並上線' },
+  { n:'理財百科', src:'claude', p:'Claude 排程', d:[1, 4], t:['14:17'], job:'寫 1 篇理財百科，排程 2 天後 20:30 上架' },
+  { n:'方格子文章包', src:'claude', p:'Claude 排程', d:[3, 6], t:['15:23'], job:'寫 1 篇長文＋封面與內文圖，交給你手動發' },
+  { n:'基金淨值爬蟲', src:'gas', p:'moneyDJ爬蟲整合（基金戰情室）', d:ALL7, t:['~18:00'], job:'抓 MoneyDJ 淨值寫入 Database（約 18–19 點）' },
+  { n:'低檔均線糾結', src:'gh', p:'MOMO_FinSphere（stock-base-scan.yml）', d:[1, 2, 3, 4, 5], t:['18:30', '20:30'], job:'收盤後掃描上市櫃底部型態；20:30 是補跑' },
+  { n:'ShareGo IG 發文', src:'claude', p:'Claude 排程', d:[2, 4, 6], t:['19:47'], job:'做 1 則輪播交給 GAS 發文＋限動；週二加做週報' },
+  { n:'IG → 部落格', src:'claude', p:'Claude 排程', d:ALL7, t:['21:47'], job:'IG 新貼文轉成部落格文章上架；沒新貼文就略過' },
+  { n:'MRI 計算', src:'gas', p:'moneyDJ爬蟲整合（MRI_Lab）', d:ALL7, t:['22:00'], job:'用基金淨值算 MRI（基金版），寫入 MRI_Lab' }
+];
+// 整天每隔一段時間就跑（不放進行事曆，避免洗版）
+const RECURRING = [
+  { n:'ShareGo 發文佇列', src:'gas', p:'ShareGO', every:'每 10 分鐘', job:'檢查佇列，到時間就發貼文與限動' },
+  { n:'部落格重新建置', src:'gh', p:'momo-blog（main.yml）', every:'每 30 分鐘（:07、:37）', job:'重建網站，讓排程文章準時上架' },
+  { n:'Kalshi 監控', src:'gas', p:'Kalshi資金合約', every:'每小時', job:'抓預測市場指標，Telegram 通知' },
+  { n:'自動化異常檢查', src:'gas', p:'MOMO_StatusAPI（自動化監控通知）', every:'每 2 小時（07–23 點）', job:'出現新異常立刻寄信' }
+];
+const MONTHLY = [
+  { n:'季節性重算', src:'gas', p:'市場季節性分析_MRI', when:'每月 2 日 06:00', job:'1 月時自動把年份推進一年並重算' },
+  { n:'每月保單持倉檢查', src:'claude', p:'Claude 排程', when:'每月 3 日 08:51', job:'全部保單檢查＋調整建議，寄 Email' }
+];
+// 時間還沒確認的（確認後移到 SCHEDULE）
+const UNKNOWN = [
+  { n:'起漲雷達', src:'gas', p:'基金起漲通知', job:'起漲雷達分頁' },
+  { n:'跨市場監控', src:'gas', p:'跨市場監控', job:'燈號紀錄；週報寄 Email' },
+  { n:'權證隱波', src:'gas', p:'權證篩選', job:'IVHistory 每日一欄' },
+  { n:'台股監測', src:'gas', p:'台股監測（StockMonitor.gs）', job:'盤中更新' },
+  { n:'熱門話題蒐集', src:'gas', p:'熱門話題蒐集', job:'每日話題、YouTube 發燒' },
+  { n:'新奇資訊題目', src:'gas', p:'新奇資訊紀錄', job:'每 3 天產出 YouTube 題目' },
+  { n:'全委淨值、匯率', src:'gas', p:'moneyDJ爬蟲整合', job:'全委淨值、USDTWD' }
+];
+
 const TZ = 8 * 3600e3, p2 = n => String(n).padStart(2, '0'), tp = ms => new Date(ms + TZ);
 function parseTs(v) {
   if (v == null || v === '') return null;
@@ -153,5 +208,5 @@ function evaluate(DATA) {
   return { cnt, alerts, tasks, groups, logRows };
 }
 
-return { SHEET, ID, GROUPS, TASKS, TASK_CHANGES, TZ, p2, tp, parseTs, lastTs, fmt, dayNo, bdays, ago, judge, interpret, riseInfo, taskInfo, evaluate };
+return { SCHEDULE, RECURRING, MONTHLY, UNKNOWN, SHEET, ID, GROUPS, TASKS, TASK_CHANGES, TZ, p2, tp, parseTs, lastTs, fmt, dayNo, bdays, ago, judge, interpret, riseInfo, taskInfo, evaluate };
 })();

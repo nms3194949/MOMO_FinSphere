@@ -72,6 +72,37 @@
     .row { grid-template-columns: 22px minmax(0,1fr); gap: 4px 10px; }
     .row > :nth-child(n+3) { grid-column: 2; }
   }
+
+  /* ── 排程地圖 ── */
+  .smap-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .chipf { font: 700 13px var(--sans); min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .chipf i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .chipf.off { opacity: .4; text-decoration: line-through; }
+  .smap-scroll { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; -webkit-overflow-scrolling: touch; }
+  .smap { display: grid; grid-template-columns: 74px repeat(7, minmax(112px, 1fr)); min-width: 860px; }
+  .smap > div { border-bottom: 1px solid var(--line); border-left: 1px solid var(--line); padding: 6px; }
+  .smap .hd { position: sticky; top: 0; background: #faf6ec; font-weight: 800; text-align: center; font-size: 14px; z-index: 2; }
+  .smap .hd.today { background: var(--navy); color: #f6f1e7; }
+  .smap .hr { position: sticky; left: 0; background: #faf6ec; z-index: 1; border-left: 0; font-weight: 800; font-size: 15px; }
+  .smap .hr small { display: block; font-weight: 400; font-size: 11px; color: var(--muted); }
+  .smap .hr .dens { height: 4px; border-radius: 2px; background: var(--gold); margin-top: 4px; }
+  .smap .cell.today { background: #fbf4e2; }
+  .smap .cell.now { box-shadow: inset 0 0 0 2px var(--gold); }
+  .smap .gap { grid-column: 1 / -1; text-align: center; font-size: 12px; color: var(--muted); background: repeating-linear-gradient(45deg, #faf6ec, #faf6ec 6px, #f4eee0 6px, #f4eee0 12px); padding: 3px; border-left: 0; }
+  .sj { display: block; width: 100%; text-align: left; border: 0; border-left: 4px solid; border-radius: 6px; padding: 3px 6px; margin: 0 0 4px; font: 600 12.5px/1.35 var(--sans); cursor: pointer; color: var(--ink); min-height: 0; }
+  .sj b { font-variant-numeric: tabular-nums; margin-right: 4px; }
+  .sj.gas { background: #e7f3ea; border-color: #2f9e5b; }
+  .sj.gh { background: #e8eef8; border-color: #3a64a8; }
+  .sj.claude { background: #f6ecd6; border-color: #a88a3d; }
+  .sj.hide { display: none; }
+  .smap-side { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+  .smap-side .box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .smap-side h3 { margin: 0 0 6px; font-size: 15px; }
+  .smap-side .sj { cursor: pointer; }
+  .jobinfo { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(520px, calc(100% - 24px)); background: var(--navy); color: #f6f1e7; border-radius: 14px; padding: 14px 16px; z-index: 50; box-shadow: 0 10px 30px rgba(0,0,0,.25); font-size: 15px; }
+  .jobinfo .x { position: absolute; right: 8px; top: 6px; background: transparent; border: 0; color: #c9c2b2; font-size: 20px; min-height: 0; padding: 4px 8px; }
+  .jobinfo .k { color: #c9c2b2; font-size: 13px; }
+  @media (max-width: 760px) { .smap-side { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -79,7 +110,7 @@
   <div class="nav"><a href="/MOMO_FinSphere/me/">← MOMO專用工具</a><a href="#" id="cfg">設定</a></div>
   <h1>自動化健康檢查</h1>
   <p class="sub">GAS 看資料最後更新的日期；排程任務看最近一次的執行紀錄。日期沒跟上，就是那一支沒跑。</p>
-  <div class="bar"><button id="go" type="button">重新檢查</button><span class="stamp" id="stamp">準備中…</span></div>
+  <div class="bar"><button id="go" type="button">重新檢查</button><a href="#smap" style="color:#e8d9ae;font-weight:700;font-size:15px">📅 每週排程地圖</a><span class="stamp" id="stamp">準備中…</span></div>
   <div class="tiles" id="tiles"></div>
 </div></header>
 
@@ -94,6 +125,16 @@
   <h2>需要處理</h2>
   <div id="alerts"><div class="allgood">檢查中…</div></div>
   <div id="groups"></div>
+
+  <h2 id="smap">每週排程地圖 <small>每天幾點跑什麼；點一下看是哪個專案、做什麼。時間為台北時間，~ 表示大約</small></h2>
+  <div class="smap-head" id="smapFilter"></div>
+  <div class="smap-scroll" id="smapScroll"><div class="smap" id="smapGrid"></div></div>
+  <div class="smap-side">
+    <div class="box"><h3>⏱ 整天持續跑</h3><div id="smapRec"></div></div>
+    <div class="box"><h3>🗓 每月一次</h3><div id="smapMon"></div></div>
+    <div class="box"><h3>❔ 時間待確認</h3><div id="smapUnk"></div><p class="note" style="margin:6px 0 0">這幾支 GAS 的觸發時間還沒登記，告訴 Claude 時間就會排進上面的表。</p></div>
+  </div>
+  <div id="jobinfo" class="jobinfo" hidden></div>
   <div class="legend"><span><i style="background:var(--ok)"></i>正常</span><span><i style="background:var(--warn)"></i>比平常晚，留意</span><span><i style="background:var(--bad)"></i>沒更新或失敗</span><span><i style="background:var(--off)"></i>暫停中／只記錄異動</span></div>
   <p class="note">交易日資料（淨值、指數）以工作天計算，週末不會誤判。時間一律為台北時間。資料由 MOMO_StatusAPI 讀取，每 2 分鐘最多重算一次。</p>
 </div></main>
@@ -103,7 +144,7 @@
 {
 // 部署好 MOMO_StatusAPI 後，可把網址填在這裡（留空則用這台裝置儲存的網址）
 const API_DEFAULT = 'https://script.google.com/macros/s/AKfycbyxDKODv9Znxr6eOJPYrfLC3PjYI-3jcFEIEJ_9wMAlqr67FPr2LYxATTbyW6AywFU/exec';
-const { SHEET, ID, GROUPS, TASKS, TASK_CHANGES, TZ, p2, tp, parseTs, lastTs, fmt, dayNo, bdays, ago, judge, interpret, riseInfo, taskInfo, evaluate } = MOMO_AUTO;
+const { SCHEDULE, RECURRING, MONTHLY, UNKNOWN, SHEET, ID, GROUPS, TASKS, TASK_CHANGES, TZ, p2, tp, parseTs, lastTs, fmt, dayNo, bdays, ago, judge, interpret, riseInfo, taskInfo, evaluate } = MOMO_AUTO;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 
@@ -182,6 +223,74 @@ $('apiSave').addEventListener('click', () => {
 });
 render();
 run(false);
+
+// ── 每週排程地圖（不需要 API，直接畫）──
+(function scheduleMap() {
+  const SRC = { gas: ['GAS', '#2f9e5b'], gh: ['GitHub', '#3a64a8'], claude: ['Claude', '#a88a3d'] };
+  const DAYS = ['', '週一', '週二', '週三', '週四', '週五', '週六', '週日'];
+  const now = tp(Date.now()), today = now.getUTCDay() || 7, nowH = now.getUTCHours();
+  const hidden = new Set();
+  // 展開成一筆一筆（星期 × 時間）
+  const runs = [];
+  SCHEDULE.forEach((j, idx) => j.t.forEach(t => {
+    const hm = t.replace('~', ''), h = +hm.slice(0, 2);
+    j.d.forEach(d => runs.push({ j, idx, d, h, t, sort: hm }));
+  }));
+  const hours = [...new Set(runs.map(r => r.h))].sort((a, b) => a - b);
+  const perHour = h => runs.filter(r => r.h === h && !hidden.has(r.j.src)).length;
+  const chip = (j, label, idx, key) => `<button type="button" class="sj ${j.src}${hidden.has(j.src) ? ' hide' : ''}" data-k="${key}" data-i="${idx}" title="${esc(j.p)}｜${esc(j.job)}">${label}</button>`;
+
+  function draw() {
+    const maxDen = Math.max(1, ...hours.map(perHour));
+    let html = '<div class="hd hr" style="top:0">時段</div>' + [1, 2, 3, 4, 5, 6, 7].map(d => `<div class="hd${d === today ? ' today' : ''}">${DAYS[d]}${d === today ? '・今天' : ''}</div>`).join('');
+    let prev = null;
+    hours.forEach(h => {
+      if (prev !== null && h - prev > 1) html += `<div class="gap">${p2(prev + 1)}:00 – ${p2(h - 1)}:59 沒有排程</div>`;
+      else if (prev === null && h > 0) html += `<div class="gap">00:00 – ${p2(h - 1)}:59 沒有排程</div>`;
+      const n = perHour(h);
+      html += `<div class="hr">${p2(h)}:00<small>${n} 次／週</small><div class="dens" style="width:${Math.round(n / maxDen * 100)}%;${n / 7 >= 4 ? 'background:var(--bad)' : ''}"></div></div>`;
+      [1, 2, 3, 4, 5, 6, 7].forEach(d => {
+        const cell = runs.filter(r => r.h === h && r.d === d).sort((a, b) => a.sort < b.sort ? -1 : 1);
+        html += `<div class="cell${d === today ? ' today' : ''}${d === today && h === nowH ? ' now' : ''}">` +
+          cell.map(r => chip(r.j, `<b>${esc(r.t)}</b>${esc(r.j.n)}`, r.idx, 'S')).join('') + '</div>';
+      });
+      prev = h;
+    });
+    if (prev !== null && prev < 23) html += `<div class="gap">${p2(prev + 1)}:00 – 23:59 沒有排程</div>`;
+    $('smapGrid').innerHTML = html;
+    $('smapRec').innerHTML = RECURRING.map((j, i) => chip(j, `<b>${esc(j.every)}</b>${esc(j.n)}`, i, 'R')).join('');
+    $('smapMon').innerHTML = MONTHLY.map((j, i) => chip(j, `<b>${esc(j.when)}</b>${esc(j.n)}`, i, 'M')).join('');
+    $('smapUnk').innerHTML = UNKNOWN.map((j, i) => chip(j, esc(j.n), i, 'U')).join('');
+    $('smapFilter').innerHTML = Object.entries(SRC).map(([k, [l, c]]) => {
+      const cnt = runs.filter(r => r.j.src === k).length;
+      return `<button type="button" class="chipf${hidden.has(k) ? ' off' : ''}" data-src="${k}"><i style="background:${c}"></i>${l}　${cnt} 次／週</button>`;
+    }).join('') + `<span class="note" style="margin:0">合計 ${runs.length} 次／週；時段旁的橫條越長＝越擠，紅色＝平均每天 4 支以上</span>`;
+  }
+
+  draw();
+  // 手機：自動捲到今天那一欄
+  setTimeout(() => { const sc = $('smapScroll'), th = sc.querySelector('.hd.today'); if (th && sc.scrollWidth > sc.clientWidth) sc.scrollLeft = th.offsetLeft - 80; }, 0);
+
+  $('smapFilter').addEventListener('click', e => {
+    const b = e.target.closest('[data-src]'); if (!b) return;
+    hidden.has(b.dataset.src) ? hidden.delete(b.dataset.src) : hidden.add(b.dataset.src); draw();
+  });
+  document.addEventListener('click', e => {
+    const b = e.target.closest('.sj[data-k]');
+    const box = $('jobinfo');
+    if (e.target.closest('#jobinfo .x')) { box.hidden = true; return; }
+    if (!b) return;
+    const list = { S: SCHEDULE, R: RECURRING, M: MONTHLY, U: UNKNOWN }[b.dataset.k], j = list[+b.dataset.i];
+    const when = b.dataset.k === 'S' ? (j.d.length === 7 ? '每天' : j.d.map(d => DAYS[d]).join('、')) + ' ' + j.t.join('、')
+      : b.dataset.k === 'R' ? j.every : b.dataset.k === 'M' ? j.when : '時間待確認';
+    box.innerHTML = `<button type="button" class="x" aria-label="關閉">×</button><b style="font-size:17px">${esc(j.n)}</b>
+      <div><span class="k">時間</span>　${esc(when)}</div>
+      <div><span class="k">類型</span>　${SRC[j.src][0]}</div>
+      <div><span class="k">專案</span>　${esc(j.p)}</div>
+      <div><span class="k">做什麼</span>　${esc(j.job)}</div>`;
+    box.hidden = false;
+  });
+})();
 }
 </script>
 </body>
