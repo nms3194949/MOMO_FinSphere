@@ -40,6 +40,7 @@
   .up { color: var(--up); } .dn { color: var(--dn); }
 
   .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 4px 0 12px; }
+  .rtgt { font-size: 14px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
   .bar select, .bar input { font: inherit; font-size: 14px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
   .bar .cnt { margin-left: auto; font-size: 13px; color: var(--muted); }
 
@@ -199,6 +200,7 @@
         <option value="loan">只看借款保單（抗損低→高）</option>
         <option value="hi80">只看借款水位 ≥ 80%</option>
       </select>
+      <label class="rtgt" title="抗損低於這個數字就提醒，並算出要轉多少到貨幣帳戶">抗損目標 <input id="fRoom" type="number" min="5" max="40" step="1" inputmode="numeric" style="width:64px"> %</label>
       <input id="fQ" type="search" placeholder="搜尋保單或基金" />
       <span class="cnt" id="cnt"></span>
     </div>
@@ -241,6 +243,18 @@ const pct = (x, d = 1) => x == null || !isFinite(x) ? '—' : (x >= 0 ? '+' : ''
 const cls = x => x == null ? '' : x >= 0 ? 'up' : 'dn';
 const isCash = f => /貨幣帳戶|貨幣型|短期票券/.test(f);   // 短期票券基金視同貨幣帳戶（不算進場）
 try { MASK = localStorage.getItem('momo_pw_mask') !== '0'; } catch (e) {}
+// 抗損目標（可在列表上方調整，這台裝置會記住）
+let ROOM_T = 0.15;
+try { const v = +localStorage.getItem('momo_pw_room'); if (v >= 1 && v <= 50) ROOM_T = v / 100; } catch (e) {}
+const T0 = () => Math.round(ROOM_T * 100);
+// 要轉出多少到貨幣帳戶，抗損才回到目標：抗損＝(V − L/0.9) ÷ 進場基金 → 進場基金最多只能有 (V − L/0.9) ÷ 目標
+function exitPlan(l) {
+  const B = l.V - l.L / 0.9;                       // 再跌多少錢就碰 90%
+  if (B <= 0) return { over: true, repay90: l.L - 0.9 * l.V };
+  const x = Math.max(0, l.risky - B / ROOM_T);     // 基金 → 貨幣帳戶
+  const repay = Math.max(0, l.L - 0.9 * (l.V - ROOM_T * l.risky));   // 或用保單外的錢還款（不動持股）
+  return { x, repay, after: l.risky - x, cashAfter: (l.cash || 0) + x };
+}
 
 // ── 連線 ──
 async function api(body) {
@@ -345,6 +359,7 @@ function build() {
     if (p.loan && p.loan.ratio != null) {
       if (p.loan.ratio >= 0.85) a.push([3, `借款水位 ${(p.loan.ratio * 100).toFixed(1)}%，接近 90%`]);
       if (p.loan.cushion < 0.15) a.push([p.loan.cushion < 0.10 ? 3 : 2, `抗跌只剩 ${(p.loan.cushion * 100).toFixed(1)}%（目標 15%）`]);
+      if (p.loan.room < ROOM_T) { const ep = exitPlan(p.loan); a.push([p.loan.room < ROOM_T - 0.05 ? 3 : 2, ep.over ? `水位已超過 90%，轉貨幣帳戶無法補救` : `抗損 ${(p.loan.room * 100).toFixed(1)}%，需轉出 ${wan(ep.x)} 到貨幣帳戶（目標 ${T0()}%）`]); }
       if (p.loan.d90 < 365) a.push([3, `不還利息約 ${(p.loan.d90 / 30.4).toFixed(0)} 個月水位就到 90%`]);
     }
     const age = p.date ? (Date.now() - new Date(p.date).getTime()) / 864e5 : 99;
@@ -526,23 +541,31 @@ function openDetail(k) {
 function loanHtml(p, l) {
   const c = (x, bad, warn) => x >= bad ? 'var(--r)' : x >= warn ? 'var(--o)' : 'var(--ink)';
   const cc = x => x < 0.10 ? 'var(--r)' : x < 0.15 ? 'var(--o)' : 'var(--g)';
+  const cr = x => x < ROOM_T - 0.05 ? 'var(--r)' : x < ROOM_T ? 'var(--o)' : 'var(--g)';   // 抗損依可調整的目標上色
   const f1 = x => (x * 100).toFixed(1) + '%';
+  const ep = exitPlan(l);
+  const exitTile = ep.over
+    ? `<div class="tile" style="border-color:var(--r)"><span>維持抗損 ${T0()}% 要轉出</span><b style="color:var(--r)">無法補救</b><small class="note">水位已超過 90%，轉貨幣帳戶也不夠；要先還款 NT$${fmt(ep.repay90)} 才回到 90% 以下</small></div>`
+    : ep.x > 0
+      ? `<div class="tile" style="border-color:var(--o)"><span>維持抗損 ${T0()}% 要轉出（基金 → 貨幣帳戶）</span><b style="color:var(--r)">NT$${fmt(ep.x)}</b><small class="note">轉完：進場基金 ${wan(ep.after)}、貨幣帳戶 ${wan(ep.cashAfter)}，抗損剛好 ${T0()}%。或不動持股、用保單外的錢還款 NT$${fmt(ep.repay)}</small></div>`
+      : `<div class="tile"><span>維持抗損 ${T0()}% 要轉出</span><b style="color:var(--g)">不用</b><small class="note">還能再加碼約 ${wan(Math.max(0, (l.V - l.L / 0.9) / ROOM_T - l.risky))} 到基金，抗損仍有 ${T0()}%</small></div>`;
   return `<div class="card sec"><h3>借款監控<span class="note" style="margin:0 0 0 auto;font-weight:400">${l.source === 'client' ? `<button class="tbtn" style="color:var(--ink);border-color:var(--line)" type="button" onclick="openLoan('${encodeURIComponent(p.policy)}')">修改借款</button>` : '雙贏再平衡紀錄'}</span></h3>
     <div class="loan">
       <div class="tile"><span>借款合計（含利息，算到今天）</span><b>NT$${fmt(l.L)}</b><small class="note">${l.source === 'client' ? `本金 ${fmt(l.principal)}＋利息 ${fmt((l.interest || 0) + l.accrued)}` : ''}</small></div>
       <div class="tile"><span>維持率（借款 ÷ 保單價值）</span><b style="color:${lvColor(l.ratio)}">${f1(l.ratio)}</b><small class="note">保單價值 ${wan(l.V)}</small></div>
       <div class="tile"><span>抗跌（整張保單跌多少碰到 90%）</span><b style="color:${cc(l.cushion)}">${f1(l.cushion)}</b><small class="note">目標 15%</small></div>
-      <div class="tile"><span>抗損（基金部位跌多少碰到 90%）</span><b style="color:${cc(l.room)}">${f1(l.room)}</b><small class="note">貨幣帳戶 ${wan(l.cash)} 不會跌，只算基金 ${wan(l.risky)}</small></div>
+      <div class="tile"><span>抗損（基金部位跌多少碰到 90%）</span><b style="color:${cr(l.room)}">${f1(l.room)}</b><small class="note">目標 ${T0()}%・貨幣帳戶 ${wan(l.cash)} 不會跌，只算基金 ${wan(l.risky)}</small></div>
       <div class="tile"><span>每日利息</span><b>NT$${fmt(l.daily)}</b><small class="note">每月約 NT$${fmt(l.daily * 30.4)}・年利率 ${l.rate}%</small></div>
       <div class="tile"><span>保單價值跌破這裡就碰 90%</span><b>${wan(l.v90)}</b><small class="note">比現在少 ${wan(l.V - l.v90)}</small></div>
     </div>
     <div class="loan" style="margin-top:8px">
       <div class="tile"><span>水位碰到 90%</span><b>${dtxt(l.d90)}</b></div>
       <div class="tile"><span>抗跌低於 15%</span><b>${dtxt(l.d15)}</b></div>
+      ${exitTile}
       <div class="tile"><span>回到抗跌 15% 需還款</span><b style="color:${l.repay15 ? 'var(--r)' : 'var(--g)'}">${l.repay15 ? 'NT$' + fmt(l.repay15) : '不用'}</b><small class="note">${l.repay15 ? '用保單外的錢還，不動貨幣帳戶' : '目前已達標'}</small></div>
     </div>
     <div style="overflow-x:auto"><table class="ltab"><thead><tr><th>不繳利息</th><th>借款合計</th><th>維持率</th><th>抗跌</th><th>抗損</th></tr></thead><tbody>
-      ${l.proj.map(x => `<tr><td>${x.m ? x.m + ' 個月後' : '今天'}</td><td>${fmt(x.L)}</td><td style="color:${lvColor(x.ratio)}">${f1(x.ratio)}</td><td style="color:${cc(x.cushion)}">${f1(x.cushion)}</td><td style="color:${cc(x.room)}">${f1(x.room)}</td></tr>`).join('')}
+      ${l.proj.map(x => `<tr><td>${x.m ? x.m + ' 個月後' : '今天'}</td><td>${fmt(x.L)}</td><td style="color:${lvColor(x.ratio)}">${f1(x.ratio)}</td><td style="color:${cc(x.cushion)}">${f1(x.cushion)}</td><td style="color:${cr(x.room)}">${f1(x.room)}</td></tr>`).join('')}
     </tbody></table></div>
     <p class="note">以日計息（單利，本金 × 年利率 ÷ 365），假設淨值不變、利息不繳。${l.source === 'client' && l.baseDate ? `利息基準日 ${l.baseDate}，到今天已多 ${l.days} 天、NT$${fmt(l.accrued)}。` : ''}保單週年日未繳利息若併入本金，實際會略高。${l.advice ? '再平衡紀錄建議：' + l.advice : ''}</p></div>`;
 }
@@ -624,7 +647,7 @@ function renderLoanList() {
   $('#lmList').innerHTML = rows.length ? rows.sort((a, b) => a.loan.room - b.loan.room).map(p => `<div class="lrow">
       <div><b>${mask(p.client, p.policy)}</b><small>${p.loan.updated ? '更新 ' + p.loan.updated.slice(0, 10) : '基準日 ' + (p.loan.baseDate || '—')}</small></div>
       <div>NT$${fmt(p.loan.L)}<small><span style="${lvStyle(p.loan.ratio)}">水位 ${(p.loan.ratio * 100).toFixed(1)}%</span>・${p.loan.rate}%</small></div>
-      <div style="color:${p.loan.cushion < 0.15 ? 'var(--r)' : 'var(--g)'}">抗跌 ${(p.loan.cushion * 100).toFixed(1)}%<small>抗損 ${(p.loan.room * 100).toFixed(1)}%</small></div>
+      <div style="color:${p.loan.cushion < 0.15 ? 'var(--r)' : 'var(--g)'}">抗跌 ${(p.loan.cushion * 100).toFixed(1)}%<small style="color:${p.loan.room < ROOM_T ? 'var(--r)' : 'inherit'}">抗損 ${(p.loan.room * 100).toFixed(1)}%${p.loan.room < ROOM_T && !exitPlan(p.loan).over ? '・需轉出 ' + wan(exitPlan(p.loan).x) : ''}</small></div>
       <button type="button" onclick="$('#lmPolicy').value='${encodeURIComponent(p.policy)}';fillLoan();$('#loanModal').scrollTop=0">修改</button></div>`).join('') : '<p class="note" style="margin:0">還沒有客戶保單在監控</p>';
 }
 async function saveLoan(remove) {
@@ -660,6 +683,13 @@ $('#btnLogin').onclick = login;
 $('#pw').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
 ['#fClient', '#fSort'].forEach(s => $(s).addEventListener('change', render));
 $('#fQ').addEventListener('input', render);
+$('#fRoom').value = T0();
+$('#fRoom').addEventListener('change', () => {
+  const v = Math.min(40, Math.max(5, Math.round(+$('#fRoom').value || 15)));
+  $('#fRoom').value = v; ROOM_T = v / 100;
+  try { localStorage.setItem('momo_pw_room', String(v)); } catch (e) {}
+  if (DATA) { build(); render(); if ($('#detail').classList.contains('show') && CUR) openDetail(CUR.policy); }
+});
 
 // ── 市場建議：MRI × S&P 500 季節性 × 各市場資金流向（讀網站每日快照，不經 GAS） ──
 async function loadMkt() {
@@ -676,7 +706,7 @@ async function loadMkt() {
 }
 const WXI = {
   sun: ['☀️', '晴', '#e3f1e6', '#1f6b3a', '歷史同期偏強，各類資產沒有一起跌', '可以照計畫加碼，挑訊號偏多的主題'],
-  chop: ['🌬️', '震盪', '#fbe6cc', '#8a4a12', '歷史同期偏強，但資產開始一起動，急跌機率較高', '不追高、分批進場；借款保單抗損低於 15% 的先別加碼'],
+  chop: ['🌬️', '震盪', '#fbe6cc', '#8a4a12', '歷史同期偏強，但資產開始一起動，急跌機率較高', '不追高、分批進場；借款保單抗損低於目標的先別加碼'],
   cloud: ['🌥️', '多雲', '#ecebe6', '#4a4a46', '歷史同期偏弱，但分散配置還有效', '持有為主，只挑「補漲候選」小量布局'],
   storm: ['⛈️', '雷雨', '#f6d9d9', '#8f1d1d', '歷史同期偏弱，股、債、金又一起跌', '暫停加碼，先檢查借款保單的抗跌與抗損']
 };
@@ -720,7 +750,7 @@ function mkLine(p) {
   const fs = p.funds.filter(f => !isCash(f.fund)).map(f => [f, mkOf(f.fund, f.theme)]).filter(x => x[1]);
   if (!fs.length) return '';
   const W = WXI[MKT.k] || WXI.cloud, pos = fs.some(x => x[1].a.sig.s > 0);
-  const warn = p.loan && p.loan.ratio != null && p.loan.room < 0.15 && pos ? `<p class="note" style="color:var(--r)">⚠️ 有主題季節偏多，但這張抗損只剩 ${(p.loan.room * 100).toFixed(1)}%，加碼前先確認借款水位</p>` : '';
+  const warn = p.loan && p.loan.ratio != null && p.loan.room < ROOM_T && pos ? `<p class="note" style="color:var(--r)">⚠️ 有主題季節偏多，但這張抗損只剩 ${(p.loan.room * 100).toFixed(1)}%，加碼前先確認借款水位</p>` : '';
   return `<div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)"><p class="note" style="margin:0 0 4px">市場天氣 ${W[0]} ${W[1]}（MRI ${MKT.mri.toFixed(0)}）・季節性 × 資金流向：</p>
     <div class="fv" style="margin:0">${fs.map(([f, m]) => `<span class="vchip s-${m.a.sig.k}" title="${aTxt(m.a)}">${short(f.fund)}｜${m.lab} ${m.a.sig.t}</span>`).join('')}</div>${warn}</div>`;
 }
@@ -728,7 +758,7 @@ function mkChip(f) { const m = mkOf(f.fund, f.theme); return m && m.a.sig.k !== 
 function renderMarket(rows) {
   if (!MKT) { $('#cnt').textContent = ''; $('#plist').innerHTML = '<div class="empty">讀不到市場快照（data/mri.json、seasonal-flow.json）</div>'; return; }
   const W = WXI[MKT.k] || WXI.cloud;
-  const loanLow = rows.filter(p => p.loan && p.loan.ratio != null && p.loan.room < 0.15);
+  const loanLow = rows.filter(p => p.loan && p.loan.ratio != null && p.loan.room < ROOM_T);
   // 依主題彙整持有
   const T = new Map(), F = new Map();
   rows.forEach(p => p.funds.forEach(f => {
@@ -762,7 +792,7 @@ function renderMarket(rows) {
   $('#plist').innerHTML = `
     <div class="mk-wx" style="background:${W[2]};color:${W[3]}"><div class="ic">${W[0]}</div><h3>今日市場天氣：${W[1]}</h3><p>${W[4]}</p>
       <div class="mk-k"><span>MRI 共振<b>${MKT.mri.toFixed(1)}</b>${MKT.mri >= 60 ? '（偏高）' : ''}</span><span>S&P 500 未來 20 日季節性<b>${sg(MKT.ex, 2)}</b> 百分點（${MKT.win}% 年份上漲）</span>${MKT.vix && MKT.vix.level != null ? `<span>VIX<b>${MKT.vix.level.toFixed(1)}</b>（本月歷史平均 ${MKT.vix.histLevel.toFixed(1)}）</span>` : ''}</div>
-      <div class="mk-do">👉 ${W[5]}${loanLow.length && MKT.mri >= 60 ? `；目前有 ${loanLow.length} 張借款保單抗損低於 15%：${loanLow.map(p => mask(p.client, p.policy)).join('、')}` : ''}</div></div>
+      <div class="mk-do">👉 ${W[5]}${loanLow.length && MKT.mri >= 60 ? `；目前有 ${loanLow.length} 張借款保單抗損低於 ${T0()}%：${loanLow.map(p => mask(p.client, p.policy)).join('、')}` : ''}</div></div>
     ${sec('🟢 可加碼候選', '主題季節順風／補漲，基金本身走勢向上或止跌', groups.add)}
     ${sec('🟡 等止跌再加', '主題偏多，但基金還在跌', groups.wait)}
     ${sec('🟠 停利檢查', '主題季節逆風或已超前，且有保單獲利 ≥10%', groups.trim)}
