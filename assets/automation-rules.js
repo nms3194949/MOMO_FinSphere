@@ -18,6 +18,7 @@ const GROUPS = [
  ['市場與指標', [
   { k:'lhb', n:'基金龍虎榜', s:'lh', m:'one', rule:BD(1,2), d:'MoneyDJ 龍虎榜五個期間' },
   { k:'daily', n:'季節性 Daily_Lab', s:'sea', m:'one', rule:H(26,50), d:'momo-blog /daily/ 頁的資料來源' },
+  { k:'mrix', n:'MRI 指數版', s:'sea', m:'one', rule:BD(1,2), d:'MRI_Index_Lab，每天 06:10（市場季節性分析_MRI 的 mrixBuild）' },
   { k:'quotes', n:'即時報價紀錄', s:'sea', m:'list', rule:BD(1,2), d:'29 檔指數與類股報價' },
   { k:'cross', n:'跨市場監控', s:'cm', m:'list', rule:BD(1,3), d:'燈號紀錄；週報另寄 Email' },
   { k:'kalshi', n:'Kalshi 金融預測監控', s:'ks', m:'list', rule:H(3,12), d:'每小時抓一次，Telegram 通知' },
