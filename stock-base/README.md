@@ -8,10 +8,11 @@
 | 路徑 | 用途 |
 |---|---|
 | `stock-base/config/strategy.yaml` | 所有門檻、權重、保留天數（改參數只改這裡，並更新 `strategy_version`） |
-| `stock-base/config/watchlist.json` | 初始觀察名單 10 檔（永遠顯示）＋前次對話的未驗證快照 |
-| `stock-base/config/negative_samples.json` | 型態負樣本（大統益、統一、藥華藥），每天一起計算，用來檢查系統不會誤選 |
+| `stock-base/config/watchlist.json` | 人工觀察名單（目前清空；填入的個股會永遠顯示） |
+| `stock-base/config/negative_samples.json` | 型態負樣本（目前清空） |
 | `stock-base/scripts/indicators.py` | 指標、六項正式門檻、100 分評分、盤整區狀態機 |
 | `stock-base/scripts/fetch_market.py` | 普通股清單（證交所 ISIN）、官方當日收盤（TWSE/TPEx）、歷史 OHLCV（Yahoo） |
+| `stock-base/scripts/fetch_chips.py` | 籌碼：三大法人買賣超（FinMind 逐檔）、融資餘額（證交所／櫃買 OpenAPI 每日累積），快取放資料 repo |
 | `stock-base/scripts/fetch_fundamentals.py` | 基本面（FinMind；只抓候選與人工觀察，快取 7 天） |
 | `stock-base/scripts/scan.py` | 主程式：驗證 → 計算 → 分級 → 輸出 |
 | `stock-base/scripts/notify.py` | LINE 重大事件通知（同日不重發） |

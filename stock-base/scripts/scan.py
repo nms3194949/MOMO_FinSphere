@@ -130,7 +130,7 @@ def monthly_bars(df, max_n=240):
             "ro": r(g_raw.o), "rh": r(g_raw.h), "rl": r(g_raw.l), "rc": r(g_raw.c)}
 
 
-def chart_payload(t, name, df, m, cfg, rec, events):
+def chart_payload(t, name, df, m, cfg, rec, events, chips=None):
     n = int(cfg["chart_days"])
     d = df.iloc[-n:]
     mm = m.iloc[-n:]
@@ -148,6 +148,7 @@ def chart_payload(t, name, df, m, cfg, rec, events):
         "monthly": monthly_bars(df, int(cfg.get("chart_monthly_max", 240))),
         "base": rec.get("base"),
         "events": [e for e in events if e.get("ticker") == t][-30:],
+        "chips": chips,
     }
 
 
@@ -160,6 +161,8 @@ def main(argv=None):
     ap.add_argument("--charts-out", help="圖表輸出資料夾（獨立資料 repo 用）；預設 OUT/charts")
     ap.add_argument("--chart-base", default="", help="網頁讀圖表的網址前綴；空白 = 同站 ../data/stock-base/charts/")
     ap.add_argument("--no-fundamentals", action="store_true")
+    ap.add_argument("--no-chips", action="store_true")
+    ap.add_argument("--cache-dir", help="快取資料夾（籌碼快取放獨立資料 repo 用）；預設 OUT/cache")
     a = ap.parse_args(argv)
 
     cfg = yaml.safe_load((CONF / "strategy.yaml").read_text("utf-8"))
@@ -312,6 +315,23 @@ def main(argv=None):
         rec["events"] = today_ev
         stocks.append(rec)
 
+    # 5b. 籌碼：外資／投信買賣超、融資餘額（只抓要輸出的個股，依優先順序）
+    chip_cache = {}
+    if not a.no_chips and not a.csv_dir:
+        pri = {k: i for i, k in enumerate(["A", "B", "BREAKOUT", "EXTENDED", "FALSE_BREAKOUT", "C", "INVALIDATED",
+                                            "DATA_PENDING", "EXCLUDED"])}
+        order = sorted(stocks, key=lambda r: (pri.get(r.get("status"), 9), -(r.get("avg20_amount_wan") or 0)))
+        try:
+            import fetch_chips as fc
+            cdir = Path(a.cache_dir) if a.cache_dir else out / "cache"
+            chip_cache, clog = fc.update_chips([r["ticker"] for r in order], trade_date, cdir / "chips.json",
+                                               int(cfg.get("chips_keep_days", 40)), int(cfg.get("chips_max_calls", 450)))
+            status["messages"] += clog
+            for r in stocks:
+                r["chips"] = fc.summarize(chip_cache.get("stocks", {}).get(r["ticker"]), trade_date)
+        except Exception as e:  # noqa: BLE001
+            status["messages"].append(f"籌碼取得失敗：{e!r}")
+
     snapshot = {
         "schema_version": cfg["schema_version"], "strategy_version": cfg["strategy_version"],
         "trade_date": trade_date, "updated_at": now_tpe(), "timezone": "Asia/Taipei",
@@ -345,7 +365,11 @@ def main(argv=None):
         core, evs, m, dff = results[t]
         if m is None:
             continue
-        write_json_atomic(charts_dir / f"{t}.json", chart_payload(t, s["name"], dff, m, cfg, core, all_events))
+        cser = None
+        if chip_cache:
+            import fetch_chips as fc
+            cser = fc.series(chip_cache.get("stocks", {}).get(t))
+        write_json_atomic(charts_dir / f"{t}.json", chart_payload(t, s["name"], dff, m, cfg, core, all_events, cser))
         keep.add(f"{t}.json")
         s["has_chart"] = True
     for f in charts_dir.glob("*.json"):

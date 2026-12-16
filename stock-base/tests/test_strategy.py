@@ -241,13 +241,13 @@ def test_end_to_end_idempotent(tmp_path):
     _write_csv(src, "2222", low_base())
     rng = np.random.default_rng(5)
     _write_csv(src, "1111", make(np.r_[np.linspace(50, 100, 200), 100 * (1 + rng.normal(0, 0.004, 240))]))
-    _write_csv(src, "9904", low_base(seed=9).iloc[-200:])  # 歷史不足 → 人工觀察仍保留、DATA_PENDING
+    _write_csv(src, "9904", low_base(seed=9).iloc[-200:])  # 歷史不足
     out = tmp_path / "out"
     assert scan.main(["--csv-dir", str(src), "--out", str(out)]) == 0
     latest = json.loads((out / "latest.json").read_text("utf-8"))
     s = {x["ticker"]: x for x in latest["stocks"]}
     assert s["2222"]["technical_pass"] is True
-    assert s["9904"]["status"] == "DATA_PENDING" and s["9904"]["manual_watch"]
+    assert "9904" not in s  # 歷史不足且非人工觀察 → 只計數、不輸出
     assert "1111" not in s or s["1111"]["status"] != "A"
     assert (out / "charts" / "2222.json").exists()
     ev1 = json.loads((out / "events.json").read_text("utf-8"))["events"]
@@ -256,3 +256,20 @@ def test_end_to_end_idempotent(tmp_path):
     keys = [(e["ticker"], e["trade_date"], e["event_type"], e.get("base_id")) for e in ev2]
     assert len(keys) == len(set(keys)) == len(ev1)
     assert not list(out.rglob("*.tmp"))
+
+
+def test_chips_parse_and_summary():
+    import fetch_chips as fc
+    rows = []
+    for i, d in enumerate(["2026-12-10", "2026-12-11", "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17"]):
+        rows += [{"date": d, "name": "Foreign_Investor", "buy": 300_000, "sell": 100_000},   # +200 張
+                 {"date": d, "name": "Investment_Trust", "buy": 0, "sell": 50_000 if i >= 3 else 0},
+                 {"date": d, "name": "Dealer_self", "buy": 10_000, "sell": 0}]
+    inst = fc.parse_institutional(rows)
+    assert inst["2026-12-17"] == [200, -50, 10]
+    mg = {d: [1000 + k * 10, 5000] for k, d in enumerate(sorted(inst))}
+    s = fc.summarize({"inst": inst, "margin": mg}, "2026-12-17")
+    assert s["foreign_5d"] == 1000 and s["foreign_streak"] == 6
+    assert s["trust_streak"] == -3 and s["trust_5d"] == -150
+    assert s["margin_balance"] == 1050 and s["margin_chg_5d"] == 50 and s["margin_usage_pct"] == 21.0
+    assert not s["inst_stale"]

@@ -52,7 +52,10 @@ jobs:
         run: |
           EXTRA=""
           if [ -n "$STOCK_DATA_TOKEN" ]; then
-            EXTRA="--charts-out _data/charts --chart-base https://momowinwin.com/stock-base-data/charts/"
+            # 先取回資料 repo（裡面有籌碼快取），圖表與快取都寫進去
+            git clone -q --depth 1 "https://x-access-token:${STOCK_DATA_TOKEN}@github.com/nms3194949/stock-base-data.git" _data || mkdir -p _data
+            rm -rf _data/.git _data/charts
+            EXTRA="--charts-out _data/charts --chart-base https://momowinwin.com/stock-base-data/charts/ --cache-dir _data/cache"
           fi
           python stock-base/scripts/scan.py ${{ inputs.force && '--force' || '' }} $EXTRA
         env:
@@ -62,11 +65,11 @@ jobs:
       - name: 圖表推到獨立資料 repo（覆蓋，只留最新一份）
         run: |
           if [ -z "$STOCK_DATA_TOKEN" ] || [ ! -d _data/charts ]; then
-            echo "未設定 STOCK_DATA_TOKEN 或今天沒有產生圖表，略過"; exit 0
+            echo "未設定 STOCK_DATA_TOKEN 或今天沒有產生圖表（休市／已處理），略過"; exit 0
           fi
           cd _data
           touch .nojekyll
-          printf '# stock-base-data\n\nMOMO 低檔均線糾結追蹤的個股圖表資料，由 MOMO_FinSphere 的 GitHub Actions 每日覆蓋，不保留歷史。\n' > README.md
+          printf '# stock-base-data\n\nMOMO 低檔均線糾結追蹤的個股圖表與籌碼快取，由 MOMO_FinSphere 的 GitHub Actions 每日覆蓋，不保留歷史。\n' > README.md
           git init -q -b main
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

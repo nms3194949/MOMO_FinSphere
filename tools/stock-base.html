@@ -147,6 +147,8 @@
     .st-EXCLUDED { color: #8a8f9c; border-color: #cfc8b8; }
     .flag { display: inline-block; margin: 2px 3px 0 0; padding: 0 7px; border-radius: 6px; font-size: 11.5px; background: #f8e6e3; color: #9b2c22; }
     .flag.i { background: #e6ecf5; color: #2b4f80; }
+    .buy { color: var(--red); font-weight: 700; } .sell { color: var(--green); font-weight: 700; }
+    .card-g div b .buy, .card-g div b .sell, .card-g div b .na { display: inline; font-size: inherit; } .card-g div b .buy { color: var(--red); } .card-g div b .sell { color: var(--green); }
     .ok { color: var(--green); } .ng { color: var(--red); } .na { color: var(--muted); }
     .pass { color: var(--green); font-weight: 800; }
     .cards { display: none; gap: 10px; }
@@ -217,23 +219,13 @@
     <div class="kpis" id="kpis"></div>
 
     <div class="tabs" role="tablist">
-      <button class="on" data-tab="watch">初始觀察名單<span class="n" id="n-watch"></span></button>
-      <button data-tab="market">全市場候選<span class="n" id="n-market"></span></button>
+      <button class="on" data-tab="market">全市場候選<span class="n" id="n-market"></span></button>
       <button data-tab="breakout">突破追蹤<span class="n" id="n-breakout"></span></button>
       <button data-tab="events">事件紀錄<span class="n" id="n-events"></span></button>
       <button data-tab="method">方法說明</button>
     </div>
 
-    <section class="panel on" id="p-watch">
-      <p class="note" style="margin:0 0 10px">10 檔初始觀察名單永遠保留顯示，即使暫時不符合條件；原始 A/B/C 只是人工觀察優先順序，不等於系統分級。</p>
-      <div id="t-watch"></div>
-      <div class="neg">
-        <h3>型態負樣本（用來檢驗系統不會誤選）</h3>
-        <div id="t-neg"></div>
-      </div>
-    </section>
-
-    <section class="panel" id="p-market">
+    <section class="panel on" id="p-market">
       <div class="presets" id="presets"></div>
       <div class="filters">
         <span class="flabel">排除</span><span id="f-ex"></span>
@@ -299,6 +291,9 @@
 
       <h2>燈號</h2>
       <p><span class="badge st-A">🟢 A</span> 正式條件全過且完整分數 ≥80　<span class="badge st-B">🟡 B</span> 正式條件全過但分數 &lt;80，或尚未全過但低位階且分數 ≥65　<span class="badge st-C">🟠 C</span> 低位階早期築底或人工保留觀察　<span class="badge st-BREAKOUT">🔵 突破</span> 合格底部後放量突破　<span class="badge st-EXTENDED">🟣 已延伸</span> 突破後延伸 &gt;5%，勿追價觀察　<span class="badge st-FALSE_BREAKOUT">🔴 假突破／破壞</span> 突破後 3 日內跌回壓力下，或跌破支撐 1%　<span class="badge st-DATA_PENDING">⚪ 資料待補</span> 必要資料缺漏、過期或未驗證</p>
+
+      <h2>籌碼：法人與融資</h2>
+      <p>名單內每一檔都會附上籌碼：外資、投信、自營商最近 1／5／20 個交易日的買賣超張數與連續買超或賣超天數，以及融資餘額、5 日與 20 日增減、融資使用率（餘額 ÷ 限額）。底部盤整期間，若投信或外資持續買進、融資餘額同時下降，代表籌碼往法人集中；反過來融資快速增加，代表散戶追價、籌碼變亂。籌碼只做參考，不列入六項正式條件與評分。</p>
 
       <h2>資料與更新</h2>
       <p>台灣時間交易日約 18:30 執行，先以證交所與櫃買中心當日收盤確認最新完整交易日；休市不產生新訊號。資料不齊時保留前一次有效快照並標示延遲，約 20:30 再試一次。上市櫃普通股清單來自證交所 ISIN 公開資訊（排除 ETF、ETN、權證、特別股）；歷史價量與還原因子來自 Yahoo Finance；基本面為 FinMind 整理之公開資訊觀測站已公告資料，只抓候選股。</p>
@@ -379,15 +374,11 @@
       $('kpis').innerHTML = k.map(function (x) { return '<div class="kpi ' + (x[2] || '') + '"><div class="v">' + (x[1] == null ? '—' : x[1]) + '</div><div class="k">' + x[0] + '</div></div>'; }).join('');
 
       var stocks = L.stocks || [];
-      var watch = stocks.filter(function (s) { return s.manual_watch; });
-      var neg = stocks.filter(function (s) { return s.negative_sample; });
       var brk = stocks.filter(function (s) { return ['BREAKOUT', 'EXTENDED', 'FALSE_BREAKOUT'].indexOf(s.status) >= 0; });
       var market = stocks.filter(function (s) { return ['BREAKOUT', 'EXTENDED'].indexOf(s.status) < 0 && !s.negative_sample && (s.status !== 'DATA_PENDING' || !s.manual_watch); });
       S.market = market;
-      $('n-watch').textContent = watch.length; $('n-market').textContent = market.length; $('n-breakout').textContent = brk.length;
+      $('n-market').textContent = market.length; $('n-breakout').textContent = brk.length;
       $('n-events').textContent = S.events.length;
-      table('t-watch', sortRows(watch), true);
-      table('t-neg', neg, false, true);
       table('t-breakout', sortRows(brk));
       buildFilters(market);
       renderMarket();
@@ -400,7 +391,7 @@
         case 'pass': return s.technical_pass ? 1 : 0;
         case 'bd': return s.base_days; case 'pos': return s.position252_pct; case 's4': return s.spread_pct && s.spread_pct.s4;
         case 's3': return s.spread_pct && s.spread_pct.s3; case 'score': return s.score != null ? s.score : s.known_score;
-        case 'close': return s.close; case 'vol': return s.vol_ratio; case 'lots': return s.avg20_lots; case 'slope': return s.ma60_slope10_pct;
+        case 'chip': return s.chips ? (s.chips.foreign_5d || 0) + (s.chips.trust_5d || 0) : null; case 'close': return s.close; case 'vol': return s.vol_ratio; case 'lots': return s.avg20_lots; case 'slope': return s.ma60_slope10_pct;
         case 'dd': return s.drawdown252_pct; case 'tk': return s.ticker; case 'seed': return s.seed_priority || null; case 'st': return ['A', 'B', 'C', 'BREAKOUT', 'EXTENDED', 'FALSE_BREAKOUT', 'INVALIDATED', 'DATA_PENDING', 'EXCLUDED'].indexOf(s.status);
       }
     }
@@ -418,9 +409,21 @@
     }
 
     // ---------- 表格 / 卡片 ----------
+    function lots(v, plain) {
+      if (v == null || isNaN(v)) return '<span class="na">—</span>';
+      var t = (v > 0 ? '+' : '') + Math.round(v).toLocaleString();
+      return plain ? t : '<span class="' + (v > 0 ? 'buy' : v < 0 ? 'sell' : 'na') + '">' + t + '</span>';
+    }
+    function streakTxt(n) { if (!n) return ''; return n > 0 ? '<span class="buy">連買 ' + n + ' 日</span>' : '<span class="sell">連賣 ' + (-n) + ' 日</span>'; }
+    function chipCell(s) {
+      var c = s.chips;
+      if (!c) return '<span class="na">待補</span>';
+      return '外 ' + lots(c.foreign_5d) + '<span class="sub">投 ' + lots(c.trust_5d) + (c.trust_streak && Math.abs(c.trust_streak) >= 2 ? '・' + streakTxt(c.trust_streak) : '') + '</span>' +
+        '<span class="sub">融資 ' + (c.margin_balance != null ? Math.round(c.margin_balance).toLocaleString() : '—') + (c.margin_chg_5d != null ? '（' + lots(c.margin_chg_5d, true) + '）' : '') + '</span>';
+    }
     var COLS = [
       ['tk', '股票', 'l'], ['st', '狀態', 'l'], ['score', '評分'], ['close', '收盤'], ['pos', '52週位階/回落'], ['bd', '盤整'],
-      ['s4', '均線糾結 S3/S4/S5/S6'], ['slope', '季線斜率'], ['vol', '量能'], ['', '價格區間', 'l'], ['', '風險', 'l'], ['', '動態', 'l']
+      ['s4', '均線糾結 S3/S4/S5/S6'], ['slope', '季線斜率'], ['vol', '量能'], ['chip', '籌碼 5日(張)'], ['', '價格區間', 'l'], ['', '風險', 'l'], ['', '動態', 'l']
     ];
     function scoreCell(s) {
       if (s.score != null) return '<b>' + num(s.score, 0) + '</b><span class="sub">/100</span>';
@@ -456,6 +459,7 @@
           '<td>' + num(sp.s3, 2) + ' / <b>' + num(sp.s4, 2) + '</b><span class="sub">' + num(sp.s5, 2) + ' / ' + num(sp.s6, 2) + '　10日達標 ' + (s.convergence_days_10 != null ? s.convergence_days_10 : '—') + '</span></td>' +
           '<td>' + num(s.ma60_slope10_pct, 2, '%') + '</td>' +
           '<td>' + num(s.vol_ratio, 2) + '<span class="sub">' + (s.avg20_lots != null ? Math.round(s.avg20_lots).toLocaleString() + ' 張' : '—') + '</span><span class="sub">' + fmtAmt(amount(s)) + '</span></td>' +
+          '<td>' + chipCell(s) + '</td>' +
           '<td class="l">' + rangeCell(s) + '</td>' +
           '<td class="l">' + (flags(s.risk_flags) || '<span class="na">—</span>') + '</td>' +
           '<td class="l">' + dyn(s) + '</td></tr>';
@@ -466,7 +470,9 @@
           '<div class="card-g"><div><span>評分</span><b>' + (s.score != null ? num(s.score, 0) : (s.known_score != null ? num(s.known_score, 0) + '/' + num(s.available_max_score, 0) : '—')) + '</b></div>' +
           '<div><span>收盤</span><b>' + num(s.close) + '</b></div><div><span>盤整</span><b>' + (s.base_days != null ? s.base_days + '日' : '—') + '</b></div>' +
           '<div><span>位階</span><b>' + num(s.position252_pct, 1, '%') + '</b></div><div><span>S3/S4</span><b>' + num(sp.s3, 1) + '/' + num(sp.s4, 1) + '</b></div>' +
-          '<div><span>量比</span><b>' + num(s.vol_ratio, 2) + '</b></div></div>' +
+          '<div><span>量比</span><b>' + num(s.vol_ratio, 2) + '</b></div>' +
+          '<div><span>外資5日</span><b>' + lots(s.chips && s.chips.foreign_5d) + '</b></div><div><span>投信5日</span><b>' + lots(s.chips && s.chips.trust_5d) + '</b></div>' +
+          '<div><span>融資5日增減</span><b>' + lots(s.chips && s.chips.margin_chg_5d) + '</b></div></div>' +
           (seedNote(s) ? '<div class="note">' + seedNote(s) + '</div>' : '') +
           ((s.risk_flags || []).length ? '<div style="margin-top:8px">' + flags(s.risk_flags) + '</div>' : '') + '</div>';
       }).join('');
@@ -498,6 +504,7 @@
       ['pass', '🟢 正式符合', '六項正式條件全部通過', function (s) { return !!s.technical_pass; }],
       ['near', '🎯 差一步', '只差一項正式條件，最值得等', function (s) { return !s.technical_pass && (s.failed_gates || []).length === 1 && BROKEN.indexOf(s.status) < 0 && s.status !== 'DATA_PENDING'; }],
       ['long', '⏳ 長底 120 日', '盤整滿 120 個交易日且位階 ≤30%', function (s) { return s.base_days >= 120 && s.position252_pct <= 30; }],
+      ['inst', '🏦 法人進場', '近 5 日外資＋投信合計買超，且至少一方連買 ≥2 日', function (s) { var c = s.chips; return !!c && (c.foreign_5d || 0) + (c.trust_5d || 0) > 0 && ((c.foreign_streak || 0) >= 2 || (c.trust_streak || 0) >= 2); }],
       ['change', '⚡ 今日有變化', '今天有事件或燈號改變', function (s) { return (s.events || []).length > 0 || (s.prev_status && s.prev_status !== s.status); }],
       ['all', '全部', '不套用快速篩選', function () { return true; }]
     ];
@@ -561,7 +568,7 @@
 
     // ---------- 個股詳情 ----------
     var charts = [];
-    function closeModal() { $('modal').classList.remove('on'); charts.forEach(function (c) { try { c.remove(); } catch (e) {} }); charts = []; document.body.style.overflow = ''; }
+    function closeModal() { if (chipChart) { try { chipChart.remove(); } catch (e) {} chipChart = null; } $('modal').classList.remove('on'); charts.forEach(function (c) { try { c.remove(); } catch (e) {} }); charts = []; document.body.style.overflow = ''; }
     $('modal').addEventListener('click', function (e) { if (e.target.id === 'modal') closeModal(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
 
@@ -598,12 +605,45 @@
         (b ? '<span>盤整區</span><b>' + esc(b.start_date) + '～' + esc(b.end_date) + '</b><span>確認日</span><b>' + esc(b.confirmed_date) + '</b><span>支撐 / 壓力（還原）</span><b>' + num(b.support) + ' / ' + num(b.resistance) + '</b>' + (b.breakout_date ? '<span>突破日</span><b>' + esc(b.breakout_date) + '</b>' : '') + (b.extension_pct != null ? '<span>距壓力</span><b>' + num(b.extension_pct, 1, '%') + '</b>' : '') : '<span>盤整區</span><b class="na">尚未確認</b>') +
         (f ? '<span>近四季 EPS</span><b>' + num(f.eps_last4) + '</b><span>再前四季 EPS</span><b>' + num(f.eps_prev4) + '</b><span>近 3 月營收年增</span><b>' + num(f.rev3_yoy_pct, 1, '%') + '</b><span>資料期間</span><b>' + esc(f.eps_latest_period || '—') + '／' + esc(f.rev_latest_month || '—') + '</b>' : '<span>基本面</span><b class="na">待補</b>') +
         '</div></div></div>' +
+        chipBox(s.chips) +
         '<div class="box" style="margin-top:14px"><h3>40/60/120 日區間</h3><div class="tbl-wrap"><table class="mini"><thead><tr><th class="l">視窗</th><th>振幅</th><th>最高</th><th>最低</th><th class="l">期間</th></tr></thead><tbody>' + rgHtml + '</tbody></table></div><p class="note">區間與支撐壓力為還原價口徑；收盤價為實際成交價。</p></div>';
       $('x').onclick = closeModal;
       $('modal').classList.add('on'); document.body.style.overflow = 'hidden'; $('modal').scrollTop = 0;
-      if (s.has_chart) getJSON((S.latest.chart_base || BASE + 'charts/') + encodeURIComponent(t) + '.json').then(function (d) { drawCharts(d, s); }).catch(function () { $('chart-main').innerHTML = '<div class="empty">圖表讀取失敗</div>'; });
+      if (s.has_chart) getJSON((S.latest.chart_base || BASE + 'charts/') + encodeURIComponent(t) + '.json').then(function (d) { drawCharts(d, s); drawChips(d.chips); }).catch(function () { $('chart-main').innerHTML = '<div class="empty">圖表讀取失敗</div>'; });
     }
 
+    function chipBox(c) {
+      if (!c) return '<div class="box" style="margin-top:14px"><h3>籌碼</h3><p class="note">籌碼資料待補（每日掃描後依序補上）。</p></div>';
+      var row = function (lbl, a, b, c2, st) { return '<tr><td class="l">' + lbl + '</td><td>' + lots(a) + '</td><td>' + lots(b) + '</td><td>' + lots(c2) + '</td><td class="l">' + (st ? streakTxt(st) : '—') + '</td></tr>'; };
+      return '<div class="box" style="margin-top:14px"><h3>籌碼：法人買賣超與融資</h3>' +
+        '<div class="tbl-wrap"><table class="mini"><thead><tr><th class="l">（張）</th><th>最近 1 日</th><th>近 5 日</th><th>近 20 日</th><th class="l">連續</th></tr></thead><tbody>' +
+        row('外資', c.foreign_1d, c.foreign_5d, c.foreign_20d, c.foreign_streak) + row('投信', c.trust_1d, c.trust_5d, c.trust_20d, c.trust_streak) +
+        '<tr><td class="l">自營商</td><td>—</td><td>' + lots(c.dealer_5d) + '</td><td>—</td><td class="l">—</td></tr></tbody></table></div>' +
+        '<div class="kv" style="margin-top:10px"><span>融資餘額</span><b>' + (c.margin_balance != null ? Math.round(c.margin_balance).toLocaleString() + ' 張' : '—') + '</b>' +
+        '<span>融資 5 日／20 日增減</span><b>' + lots(c.margin_chg_5d) + ' ／ ' + lots(c.margin_chg_20d) + '</b>' +
+        '<span>融資使用率（餘額÷限額）</span><b>' + num(c.margin_usage_pct, 1, '%') + '</b>' +
+        '<span>資料日期</span><b>法人 ' + esc(c.inst_date || '—') + '／融資 ' + esc(c.margin_date || '—') + '</b></div>' +
+        (c.inst_stale ? '<p class="note">法人資料還沒更新到最新交易日，下次掃描會補上。</p>' : '') +
+        '<div class="ctrl"><span>近 40 日累計買賣超（張）與融資餘額：</span><span class="legend"><span><i style="background:#0c152a"></i>外資累計</span><span><i style="background:#a88a3d"></i>投信累計</span><span><i style="background:#c2621a"></i>融資餘額（左軸）</span></span></div><div id="chart-chips" style="height:200px"></div>' +
+        '<p class="note">紅色＝買超、綠色＝賣超。法人資料取自 FinMind（整理自證交所、櫃買中心公開資料），融資取自證交所、櫃買中心 OpenAPI。</p></div>';
+    }
+    var chipChart = null;
+    function drawChips(c) {
+      var el = $('chart-chips'); if (!el || !c || !window.LightweightCharts) return;
+      if (chipChart) { try { chipChart.remove(); } catch (e) {} }
+      chipChart = LightweightCharts.createChart(el, { height: 200, layout: { background: { color: '#fffdf8' }, textColor: '#44506a', fontSize: 11 }, grid: { vertLines: { color: '#f0e9da' }, horzLines: { color: '#f0e9da' } },
+        rightPriceScale: { borderColor: '#d8ccb2', visible: true }, leftPriceScale: { borderColor: '#d8ccb2', visible: true }, timeScale: { borderColor: '#d8ccb2', fixLeftEdge: true, fixRightEdge: true }, localization: { locale: 'zh-TW' } });
+      function cum(a) { var t = 0; return a.map(function (v) { t += v || 0; return t; }); }
+      [[c.foreign, '#0c152a'], [c.trust, '#a88a3d']].forEach(function (x) {
+        var ls = chipChart.addLineSeries({ color: x[1], lineWidth: 2, priceLineVisible: false });
+        var cv = cum(x[0] || []); ls.setData((c.inst_dates || []).map(function (d, i) { return { time: d, value: cv[i] }; }));
+      });
+      if ((c.margin_dates || []).length) {
+        var mg = chipChart.addLineSeries({ color: '#c2621a', lineWidth: 1, lineStyle: 2, priceScaleId: 'left', priceLineVisible: false });
+        mg.setData(c.margin_dates.map(function (d, i) { return { time: d, value: c.margin[i] }; }));
+      }
+      chipChart.timeScale().fitContent();
+    }
     function sma(arr, n) { var out = [], sum = 0, cnt = 0, q = []; for (var i = 0; i < arr.length; i++) { var v = arr[i]; q.push(v); if (v != null) { sum += v; cnt++; } if (q.length > n) { var o = q.shift(); if (o != null) { sum -= o; cnt--; } } out.push(q.length === n && cnt === n ? sum / n : null); } return out; }
 
     function series(d, mode, tf) {

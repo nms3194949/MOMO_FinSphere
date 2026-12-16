@@ -58,6 +58,10 @@ fundamentals_refresh_days: 7
 history_keep_days: 260
 events_keep_days: 400
 
+# 籌碼（外資／投信買賣超、融資餘額）
+chips_keep_days: 40
+chips_max_calls: 450            # 每次執行最多呼叫 FinMind 幾次，用完下次補
+
 # 圖表
 chart_days: 520                  # 日 K 約 2 年（週 K 由日 K 合成）
 history_period: 10y              # Yahoo 下載長度；月 K 用完整長度
