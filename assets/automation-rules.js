@@ -18,7 +18,7 @@ const GROUPS = [
  ['市場與指標', [
   { k:'lhb', n:'基金龍虎榜', s:'lh', m:'one', rule:BD(1,2), d:'MoneyDJ 龍虎榜五個期間' },
   { k:'daily', n:'季節性 Daily_Lab', s:'sea', m:'one', rule:H(26,50), d:'momo-blog /daily/ 頁的資料來源' },
-  { k:'mrix', n:'MRI 指數版', s:'sea', m:'one', rule:BD(1,2), d:'MRI_Index_Lab，每天 06:10（市場季節性分析_MRI 的 mrixBuild）' },
+  { k:'mrix', n:'MRI 指數版', s:'sea', m:'one', rule:BD(1,2), d:'MRI_Index_Lab，每天 06:10、08:40（市場季節性分析_MRI 的 mrixDaily）' },
   { k:'quotes', n:'即時報價紀錄', s:'sea', m:'list', rule:BD(1,2), d:'29 檔指數與類股報價' },
   { k:'cross', n:'跨市場監控', s:'cm', m:'list', rule:BD(1,3), d:'燈號紀錄；週報另寄 Email' },
   { k:'kalshi', n:'Kalshi 金融預測監控', s:'ks', m:'list', rule:H(3,12), d:'每小時抓一次，Telegram 通知' },
@@ -61,7 +61,7 @@ const SCHEDULE = [
   { n:'即時報價', src:'gas', p:'市場季節性分析_MRI', d:ALL7, t:['05:30'], job:'抓 29 檔指數／類股收盤價，寫入各歷史分頁與 RecentReturns' },
   { n:'Daily_Lab', src:'gas', p:'市場季節性分析_MRI', d:ALL7, t:['05:50', '08:20'], job:'計算每日季節性比較並推送網站 /daily/；資料過期 45 分鐘後自動重試' },
   { n:'龍虎榜爬蟲', src:'gas', p:'基金龍虎榜', d:ALL7, t:['06:00'], job:'抓 MoneyDJ 龍虎榜，接著跑全市場類別表現（lbpRunAll）' },
-  { n:'MRI 指數版', src:'gas', p:'市場季節性分析_MRI', d:ALL7, t:['06:10'], job:'抓 6 類資產歷史價，計算指數版 MRI 與兩版比較' },
+  { n:'MRI 指數版', src:'gas', p:'市場季節性分析_MRI', d:ALL7, t:['06:10', '08:40'], job:'mrixDaily：抓 6 類資產近 90 天價格接上已存歷史，計算指數版 MRI 與兩版比較；08:40 為補救重跑' },
   { n:'網站數據快照', src:'gh', p:'MOMO_FinSphere（snapshot.yml）', d:ALL7, t:['06:17'], job:'FRED 經濟指標、配置策略、配息健康度、龍虎榜資料寫回網站' },
   { n:'平台基金同步', src:'gas', p:'元大安達基金同步', d:ALL7, t:['~07:30'], job:'元大（鉅亨）、安達（MoneyDJ）基金績效與風險寫入 Latest' },
   { n:'每日備份', src:'gas', p:'備份', d:ALL7, t:['08:00'], job:'複製基金資料庫與 LineCRM 各一份' },
