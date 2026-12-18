@@ -672,11 +672,11 @@
  "6662": {
   "eps_last4": 1.75,
   "eps_prev4": 1.75,
-  "rev3_yoy_pct": 13.69,
+  "rev3_yoy_pct": 14.34,
   "eps_latest_period": "2026-09-30",
-  "rev_latest_month": "2026-10",
+  "rev_latest_month": "2026-11",
   "ok": true,
-  "fetched_at": "2026-12-06",
+  "fetched_at": "2026-12-18",
   "source": "FinMind（公開資訊觀測站已公告資料）"
  },
  "6803": {
@@ -1176,7 +1176,7 @@
   "eps_latest_period": "2026-09-30",
   "rev_latest_month": "2026-11",
   "ok": true,
-  "fetched_at": "2026-12-10",
+  "fetched_at": "2026-12-18",
   "source": "FinMind（公開資訊觀測站已公告資料）"
  },
  "7839": {
@@ -1236,7 +1236,7 @@
   "eps_latest_period": "2026-09-30",
   "rev_latest_month": "2026-11",
   "ok": true,
-  "fetched_at": "2026-12-11",
+  "fetched_at": "2026-12-18",
   "source": "FinMind（公開資訊觀測站已公告資料）"
  },
  "5287": {
@@ -1266,7 +1266,7 @@
   "eps_latest_period": "2026-09-30",
   "rev_latest_month": "2026-11",
   "ok": true,
-  "fetched_at": "2026-12-11",
+  "fetched_at": "2026-12-18",
   "source": "FinMind（公開資訊觀測站已公告資料）"
  },
  "1614": {
@@ -1597,6 +1597,56 @@
   "rev_latest_month": "2026-11",
   "ok": true,
   "fetched_at": "2026-12-17",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "1604": {
+  "eps_last4": 1.58,
+  "eps_prev4": 1.64,
+  "rev3_yoy_pct": -2.7,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-11",
+  "ok": true,
+  "fetched_at": "2026-12-18",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "2015": {
+  "eps_last4": 4.22,
+  "eps_prev4": 4.05,
+  "rev3_yoy_pct": 11.8,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-11",
+  "ok": true,
+  "fetched_at": "2026-12-18",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "4137": {
+  "eps_last4": 7.55,
+  "eps_prev4": 6.0,
+  "rev3_yoy_pct": 7.94,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-11",
+  "ok": true,
+  "fetched_at": "2026-12-18",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "6115": {
+  "eps_last4": 3.13,
+  "eps_prev4": 3.06,
+  "rev3_yoy_pct": 14.63,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-11",
+  "ok": true,
+  "fetched_at": "2026-12-18",
+  "source": "FinMind（公開資訊觀測站已公告資料）"
+ },
+ "9924": {
+  "eps_last4": 3.17,
+  "eps_prev4": 3.36,
+  "rev3_yoy_pct": 13.42,
+  "eps_latest_period": "2026-09-30",
+  "rev_latest_month": "2026-11",
+  "ok": true,
+  "fetched_at": "2026-12-18",
   "source": "FinMind（公開資訊觀測站已公告資料）"
  }
 }
