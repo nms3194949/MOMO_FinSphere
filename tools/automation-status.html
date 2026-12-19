@@ -103,6 +103,19 @@
   .jobinfo .x { position: absolute; right: 8px; top: 6px; background: transparent; border: 0; color: #c9c2b2; font-size: 20px; min-height: 0; padding: 4px 8px; }
   .jobinfo .k { color: #c9c2b2; font-size: 13px; }
   @media (max-width: 760px) { .smap-side { grid-template-columns: 1fr; } }
+  .keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+  .key { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--off); border-radius: 12px; padding: 12px 14px; font-size: 14px; color: var(--ink-2); }
+  .key.ig { border-left-color: #c13584; } .key.gh { border-left-color: var(--navy); } .key.other { border-left-color: var(--gold); }
+  .key.warn { background: #fff8e8; } .key.bad { background: #fdeeea; }
+  .key h3 { margin: 0 0 4px; font-size: 16px; color: var(--ink); }
+  .key .kv { display: grid; grid-template-columns: 64px 1fr; gap: 2px 8px; margin-top: 6px; }
+  .key .kv > span:nth-child(odd) { color: var(--muted); }
+  .key code { font-size: 13px; background: #f3eee2; padding: 0 5px; border-radius: 5px; word-break: break-all; }
+  .key ul { margin: 2px 0 0; padding-left: 18px; }
+  .key details { margin-top: 8px; } .key summary { cursor: pointer; color: var(--gold); font-weight: 700; }
+  .key .exp { font-weight: 700; } .key.warn .exp { color: #9a6a10; } .key.bad .exp { color: var(--bad); }
+  .chipf.on { background: var(--navy); color: #f6f1e7; border-color: var(--navy); }
+  .key .chk { margin-top: 6px; font-size: 13px; color: #9a6a10; }
 </style>
 </head>
 <body>
@@ -110,7 +123,7 @@
   <div class="nav"><a href="/MOMO_FinSphere/me/">← MOMO專用工具</a><a href="#" id="cfg">設定</a></div>
   <h1>自動化健康檢查</h1>
   <p class="sub">GAS 看資料最後更新的日期；排程任務看最近一次的執行紀錄。日期沒跟上，就是那一支沒跑。</p>
-  <div class="bar"><button id="go" type="button">重新檢查</button><a href="#smap" style="color:#e8d9ae;font-weight:700;font-size:15px">📅 每週排程地圖</a><span class="stamp" id="stamp">準備中…</span></div>
+  <div class="bar"><button id="go" type="button">重新檢查</button><a href="#smap" style="color:#e8d9ae;font-weight:700;font-size:15px">📅 每週排程地圖</a><a href="#keys" style="color:#e8d9ae;font-weight:700;font-size:15px">🔑 金鑰與 Token</a><span class="stamp" id="stamp">準備中…</span></div>
   <div class="tiles" id="tiles"></div>
 </div></header>
 
@@ -135,6 +148,11 @@
     <div class="box"><h3>❔ 時間待確認</h3><div id="smapUnk"></div><p class="note" style="margin:6px 0 0">這幾支 GAS 的觸發時間還沒登記，告訴 Claude 時間就會排進上面的表。</p></div>
   </div>
   <div id="jobinfo" class="jobinfo" hidden></div>
+
+  <h2 id="keys">金鑰與 Token <small>哪個專案用哪一把、失效時會看到什麼、去哪裡換。這裡只列名稱與位置，不放 token 本身</small></h2>
+  <div class="smap-head" id="keyFilter"></div>
+  <div class="keys" id="keyList"></div>
+  <p class="note">同一個 IG 帳號在不同專案各存一份權杖，各自到期、各自換新：換了其中一個專案的，其他專案不會跟著更新。GitHub token 建議在 GitHub 上用專案名稱命名（例如「IG自動回應」），一眼就知道是哪一把。到期日告訴 Claude 登記後，這裡會倒數，14 天內到期會列進「需要處理」並寄信。</p>
   <div class="legend"><span><i style="background:var(--ok)"></i>正常</span><span><i style="background:var(--warn)"></i>比平常晚，留意</span><span><i style="background:var(--bad)"></i>沒更新或失敗</span><span><i style="background:var(--off)"></i>暫停中／只記錄異動</span></div>
   <p class="note">交易日資料（淨值、指數）以工作天計算，週末不會誤判。時間一律為台北時間。資料由 MOMO_StatusAPI 讀取，每 2 分鐘最多重算一次。</p>
 </div></main>
@@ -144,7 +162,7 @@
 {
 // 部署好 MOMO_StatusAPI 後，可把網址填在這裡（留空則用這台裝置儲存的網址）
 const API_DEFAULT = 'https://script.google.com/macros/s/AKfycbyxDKODv9Znxr6eOJPYrfLC3PjYI-3jcFEIEJ_9wMAlqr67FPr2LYxATTbyW6AywFU/exec';
-const { SCHEDULE, RECURRING, MONTHLY, UNKNOWN, SHEET, ID, GROUPS, TASKS, TASK_CHANGES, TZ, p2, tp, parseTs, lastTs, fmt, dayNo, bdays, ago, judge, interpret, riseInfo, taskInfo, evaluate } = MOMO_AUTO;
+const { KEYS, keyAlerts, SCHEDULE, RECURRING, MONTHLY, UNKNOWN, SHEET, ID, GROUPS, TASKS, TASK_CHANGES, TZ, p2, tp, parseTs, lastTs, fmt, dayNo, bdays, ago, judge, interpret, riseInfo, taskInfo, evaluate } = MOMO_AUTO;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 
@@ -187,6 +205,7 @@ function render() {
   $('groups').innerHTML = html;
   $('tiles').innerHTML = [['ok','正常','var(--ok)'], ['warn','留意','var(--warn)'], ['bad','異常','var(--bad)'], ['off','暫停／僅記錄','var(--off)']]
     .map(([k, l, c]) => `<div class="tile"><b>${DATA ? cnt[k] : '–'}</b><span><i style="background:${c}"></i>${l}</span></div>`).join('');
+  keyAlerts().forEach(a => al.push([a.state, a.name, a.text]));
   const rk = x => x === 'bad' ? 0 : x === 'warn' ? 1 : 2; al.sort((a, b) => rk(a[0]) - rk(b[0]));
   $('alerts').innerHTML = !DATA ? '<div class="allgood">檢查中…</div>' : al.length
     ? al.map(([s, n, t]) => `<div class="alert ${s === 'warn' ? 'w' : s === 'info' ? 'i' : ''}"><strong>${esc(n)}</strong><p>${esc(t)}</p></div>`).join('')
@@ -290,6 +309,34 @@ run(false);
       <div><span class="k">做什麼</span>　${esc(j.job)}</div>`;
     box.hidden = false;
   });
+})();
+
+// ── 金鑰與 Token 清單 ──
+(function keysView() {
+  const KIND = { ig:'IG', gh:'GitHub', other:'其他' };
+  let only = '';
+  const expInfo = k => {
+    if (!k.exp) return ['', '到期日未登記'];
+    const m = k.exp.match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!m) return ['', k.exp];
+    const left = Math.floor(Date.UTC(+m[1], m[2] - 1, +m[3]) / 864e5) - dayNo(Date.now());
+    return [left < 0 ? 'bad' : left <= 14 ? 'warn' : '', left < 0 ? `已過期（${k.exp}）` : `${k.exp}（剩 ${left} 天）`];
+  };
+  function draw() {
+    $('keyFilter').innerHTML = [['', '全部'], ...Object.entries(KIND)].map(([v, l]) =>
+      `<button type="button" class="chipf${only === v ? ' on' : ''}" data-kf="${v}">${l}　${v ? KEYS.filter(k => k.kind === v).length : KEYS.length}</button>`).join('');
+    $('keyList').innerHTML = KEYS.filter(k => !only || k.kind === only).map(k => {
+      const [st, ex] = expInfo(k);
+      return `<div class="key ${k.kind} ${st}"><h3>${esc(k.n)}</h3><div>${esc(k.acct)}</div>
+        <div class="kv"><span>放在</span><span>${esc(k.where)}</span><span>名稱</span><span><code>${esc(k.prop)}</code></span>
+        ${k.perm ? `<span>權限</span><span>${esc(k.perm)}</span>` : ''}<span>有效期</span><span>${esc(k.life)}</span><span>到期</span><span class="exp">${esc(ex)}</span></div>
+        <div style="margin-top:6px"><b style="color:var(--ink)">用在</b><ul>${k.uses.map(u => `<li>${esc(u)}</li>`).join('')}</ul></div>
+        <div style="margin-top:4px"><b style="color:var(--ink)">失效時會看到</b>：${esc(k.fail)}${k.mon && k.mon.length ? `<br><span class="ds">對應監控：${esc(k.mon.join('、'))}</span>` : ''}</div>
+        ${k.check ? `<div class="chk">⚠ ${esc(k.check)}</div>` : ''}
+        <details><summary>怎麼換新</summary><div style="margin-top:4px">${esc(k.renew)}</div></details></div>`;
+    }).join('');
+  }
+  draw();
+  $('keyFilter').addEventListener('click', e => { const b = e.target.closest('[data-kf]'); if (!b) return; only = b.dataset.kf; draw(); });
 })();
 }
 </script>

@@ -107,6 +107,74 @@ const UNKNOWN = [
   { n:'全委淨值、匯率', src:'gas', p:'moneyDJ爬蟲整合', job:'全委淨值、USDTWD' }
 ];
 
+// ── 金鑰與 Token 清單（哪個專案用哪一把；失效時去哪裡換）──
+// kind：ig／gh／other。exp：到期日 'YYYY-MM-DD'（填了就會倒數，14 天內到期會列進「需要處理」並寄信）；'' ＝還沒登記
+// check：'待確認' 的欄位代表 Claude 沒有親眼看過該專案的設定，請對照後告訴 Claude 修正
+const IG_RENEW = 'Meta 開發者後台 → 你的 App → Instagram → API 設定（使用 Instagram 商家登入）→「產生存取權杖」→ 用該 IG 帳號登入 → 複製 IGAA 開頭的權杖 → 貼到下面的屬性 → 執行該專案的測試函式';
+const GH_RENEW = 'GitHub → Settings → Developer settings → Fine-grained tokens → 點這把 token →「Regenerate token」（權限不變）→ 複製 → 貼到下面的位置';
+const KEYS = [
+ { id:'ig-main', kind:'ig', n:'IG 權杖（momo_82786）', acct:'momo_82786',
+   where:'GAS「IG自動回應」→ 專案設定 → 指令碼屬性', prop:'IG_TOKEN（IG_AutoPublish 也接受 IG_PUBLISH_TOKEN）',
+   uses:['Webhook_IG：留言／私訊／限動回覆自動回應、關鍵字圖卡', 'Auto_BlogSync：IG 新貼文同步到部落格待處理區', 'IG_AutoPublish：輪播排程自動發文（每 15 分鐘）'],
+   mon:['IG 自動回應', 'IG 新貼文 → 部落格'], fail:'留言不會自動回、新貼文沒進部落格、排程貼文沒發出',
+   life:'60 天；Webhook_IG 的 refreshToken 可自動續期（要有每月觸發器）', renew:IG_RENEW, exp:'', check:'refreshToken 的每月觸發器有沒有設：待確認' },
+ { id:'ig-story', kind:'ig', n:'IG 權杖（momo_82786・限動）', acct:'momo_82786',
+   where:'GAS「MOMO每日限動」（排程地圖上的 IG限動_MRI）→ 指令碼屬性', prop:'IG 權杖（屬性名稱待確認）',
+   uses:['StoryDaily：每日 MRI 限動、週六／週日回顧'],
+   mon:['MRI 每日限動（排程任務紀錄）'], fail:'早上 10 點的限動沒發，監控表記「失敗」',
+   life:'60 天；每週日自動換新一次，換新失敗會寄信給你', renew:IG_RENEW, exp:'', check:'屬性名稱待確認' },
+ { id:'ig-sharego', kind:'ig', n:'IG 權杖（sharego.club）', acct:'sharego.club',
+   where:'GAS「ShareGo_IG_發文」→ 指令碼屬性', prop:'IG_TOKEN_SHAREGO',
+   uses:['發文佇列：每 10 分鐘檢查，到時間發貼文與限動', 'ShareGo 帳號數據：每天 09:00 寫入成效', 'Claude 排程「ShareGo IG 發文」做好的貼文靠它發出'],
+   mon:['ShareGo GAS 發文結果', 'ShareGo 帳號數據'], fail:'ShareGo 貼文卡在佇列沒發、帳號數據停更',
+   life:'60 天；是否有自動續期：待確認', renew:IG_RENEW.replace('該 IG 帳號', 'sharego.club'), exp:'', check:'自動續期：待確認' },
+ { id:'gh-igr', kind:'gh', n:'GitHub token（IG自動回應用）', acct:'repo：momo-blog',
+   where:'GAS「IG自動回應」→ 指令碼屬性', prop:'GH_TOKEN',
+   uses:['Auto_BlogSync：把 IG 新貼文推到 momo-blog 的 content-plan/ig-inbox', 'IG_AutoPublish：讀 content-plan/ig-outbox 排程貼文、回寫發文狀態', 'dispatchDeploy：每天 21:00 觸發部落格部署（有設定的話）'],
+   mon:['IG 新貼文 → 部落格'], fail:'新貼文沒進待處理區、排程貼文讀不到、執行紀錄出現 GitHub 401／403',
+   life:'Fine-grained token，到期日是你建立時設定的', perm:'momo-blog：Contents 讀寫、Actions 讀寫', renew:GH_RENEW, exp:'' },
+ { id:'gh-daily', kind:'gh', n:'GitHub token（Daily_Lab 用）', acct:'repo：momo-blog',
+   where:'GAS「市場季節性分析_MRI」→ 指令碼屬性', prop:'GITHUB_TOKEN',
+   uses:['Daily_Lab：每天 05:50／08:20 把季節性比較推到部落格 /daily/ 頁'],
+   mon:['季節性 Daily_Lab'], fail:'/daily/ 頁不更新；Daily_Lab 分頁 A3 顯示 401 Bad credentials',
+   life:'Fine-grained token，到期日是你建立時設定的', perm:'momo-blog：Contents 讀寫', renew:GH_RENEW, exp:'' },
+ { id:'gh-story', kind:'gh', n:'GitHub token（限動影片用）', acct:'repo：momo-story-video',
+   where:'GAS「MOMO每日限動」→ 指令碼屬性', prop:'GH_TOKEN',
+   uses:['約 09:15 叫 GitHub Actions 錄 MRI 限動動畫'],
+   mon:['MRI 每日限動（摘要會標「靜態」）'], fail:'不會漏發，但會自動改發靜態圖，監控摘要寫明原因',
+   life:'Fine-grained token，到期日是你建立時設定的', perm:'momo-story-video：Contents 讀寫', renew:GH_RENEW, exp:'' },
+ { id:'gh-stock', kind:'gh', n:'GitHub token（低檔均線糾結圖表）', acct:'repo：stock-base-data',
+   where:'GitHub → MOMO_FinSphere → Settings → Secrets and variables → Actions', prop:'STOCK_DATA_TOKEN',
+   uses:['stock-base-scan.yml：平日 18:30／20:30 把個股 K 線圖推到 stock-base-data'],
+   mon:['低檔均線糾結（GitHub Actions）'], fail:'掃描照跑，但個股圖表不更新（Actions 紀錄寫「未設定 STOCK_DATA_TOKEN」或 push 失敗）',
+   life:'Fine-grained token，到期日是你建立時設定的', perm:'stock-base-data：Contents 讀寫', renew:GH_RENEW.replace('貼到下面的位置', '在 Secrets 按 STOCK_DATA_TOKEN 的鉛筆更新'), exp:'' },
+ { id:'gh-claude', kind:'gh', n:'Claude 的 GitHub 連線（不是 token）', acct:'所有網站 repo',
+   where:'GitHub → Settings → Applications → Claude（GitHub App）', prop:'—',
+   uses:['Claude 直接推送 MOMO_FinSphere、momo-blog、nms3194949.github.io、CRM_MOMO、momo-story-video', 'Claude 排程：IG → 部落格、理財百科、CRM 網站'],
+   mon:['IG 新貼文 → 部落格', '理財百科', 'CRM 網站（客帶客）'], fail:'Claude 排程任務記「失敗」並寫推送被拒',
+   life:'不會過期；新建的 repo 要加進授權清單', renew:'GitHub → Settings → Applications → Claude → Configure → Repository access 勾選新 repo；或在 Claude 設定重新連 GitHub', exp:'' },
+ { id:'o-fred', kind:'other', n:'FRED API key', acct:'MOMO_FinSphere',
+   where:'GitHub → MOMO_FinSphere → Secrets', prop:'FRED_API_KEY', uses:['snapshot.yml／check-indicators.yml：經濟指標頁'], mon:['網站數據快照'], fail:'經濟指標停更', life:'不會過期', renew:'fred.stlouisfed.org → My Account → API Keys', exp:'' },
+ { id:'o-finmind', kind:'other', n:'FinMind token', acct:'MOMO_FinSphere',
+   where:'GitHub → MOMO_FinSphere → Secrets', prop:'FINMIND_TOKEN', uses:['stock-base-scan.yml：台股資料與籌碼'], mon:['低檔均線糾結'], fail:'掃描失敗或籌碼空白', life:'依 FinMind 帳號方案', renew:'finmindtrade.com 會員中心重新取得', exp:'' },
+ { id:'o-line', kind:'other', n:'LINE Messaging API token', acct:'MOMO_FinSphere',
+   where:'GitHub → MOMO_FinSphere → Secrets', prop:'LINE_CHANNEL_ACCESS_TOKEN、LINE_TO', uses:['stock-base-scan.yml：重大事件 LINE 通知'], mon:['低檔均線糾結'], fail:'收不到 LINE 通知（掃描照跑）', life:'長效 token 不會過期，除非重新發行', renew:'LINE Developers → 該 Channel → Messaging API → Channel access token', exp:'' },
+ { id:'o-render', kind:'other', n:'RENDER_KEY（限動產圖 Worker 密碼）', acct:'Cloudflare Worker momo-story',
+   where:'GitHub → momo-story-video、CRM_MOMO → Secrets；Worker 端同一把', prop:'RENDER_KEY', uses:['限動動畫上傳到 story.momowinwin.com', 'CRM_MOMO 的產圖流程'], mon:['MRI 每日限動'], fail:'影片傳不上去，自動改發靜態圖', life:'自訂密碼，不會過期', renew:'要換的話 Worker 與兩個 repo 的 Secret 要一起改（交給 Claude 改 Worker）', exp:'' }
+];
+// 到期提醒：14 天內 → 留意；已過期 → 異常
+function keyAlerts() {
+  const today = dayNo(Date.now()), out = [];
+  KEYS.forEach(k => {
+    if (!k.exp) return;
+    const m = k.exp.match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!m) return;
+    const left = Math.floor(Date.UTC(+m[1], m[2] - 1, +m[3]) / 864e5) - today;
+    if (left <= 14) out.push({ state: left < 0 ? 'bad' : 'warn', key: 'key_' + k.id, name: k.n,
+      text: (left < 0 ? `已在 ${k.exp} 過期` : left === 0 ? '今天到期' : `${left} 天後到期（${k.exp}）`) + `；用到它的：${k.uses.length} 項，到「金鑰與 Token」看換新步驟` });
+  });
+  return out;
+}
+
 const TZ = 8 * 3600e3, p2 = n => String(n).padStart(2, '0'), tp = ms => new Date(ms + TZ);
 function parseTs(v) {
   if (v == null || v === '') return null;
@@ -205,9 +273,10 @@ function evaluate(DATA) {
     });
     groups.push([g, rows]);
   });
+  keyAlerts().forEach(a => alerts.push(a));
   const rk = x => x === 'bad' ? 0 : x === 'warn' ? 1 : 2; alerts.sort((a, b) => rk(a.state) - rk(b.state));
   return { cnt, alerts, tasks, groups, logRows };
 }
 
-return { SCHEDULE, RECURRING, MONTHLY, UNKNOWN, SHEET, ID, GROUPS, TASKS, TASK_CHANGES, TZ, p2, tp, parseTs, lastTs, fmt, dayNo, bdays, ago, judge, interpret, riseInfo, taskInfo, evaluate };
+return { KEYS, keyAlerts, SCHEDULE, RECURRING, MONTHLY, UNKNOWN, SHEET, ID, GROUPS, TASKS, TASK_CHANGES, TZ, p2, tp, parseTs, lastTs, fmt, dayNo, bdays, ago, judge, interpret, riseInfo, taskInfo, evaluate };
 })();
