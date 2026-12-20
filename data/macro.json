@@ -1,6 +1,6 @@
 {
   "success": true,
-  "asOf": "2026-12-18",
+  "asOf": "2026-12-19",
   "items": [
     {
       "id": "DGS10",
@@ -18,7 +18,7 @@
       "id": "DFEDTARU",
       "value": 4.25,
       "prev": 4,
-      "date": "2026-12-18"
+      "date": "2026-12-19"
     },
     {
       "id": "CPI_YOY",
