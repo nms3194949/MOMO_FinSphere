@@ -406,6 +406,17 @@ body.theme-a .vd-grid{color:#0c152a;} body.theme-a .vd-bar{background:#f6f1e7;}
 body.theme-a .vd-bar .p{color:#fff;} body.theme-a .vd-foot .neg{color:#a12d2d;} body.theme-a .vd-foot b{color:#0c152a;}
 @media(max-width:640px){.vd-v{font-size:32px;}.vd-grid{grid-template-columns:64px minmax(0,1fr);}.vd-tot{grid-column:2;text-align:left;margin-top:-6px;}}
 .ymode{display:flex;align-items:center;gap:0;margin-top:8px;font-size:11px;font-weight:900;}
+.range-chips{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;}
+.range-chips button{border:1px solid var(--line);background:transparent;color:var(--muted);padding:6px 0;border-radius:8px;cursor:pointer;font-weight:900;font-family:inherit;font-size:11.5px;transition:.15s;}
+.range-chips button:hover{border-color:var(--gold);}
+.range-chips button.on{background:var(--gold);border-color:var(--gold);color:#0A1221;}
+.range-custom{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:11px;font-weight:900;color:var(--muted);}
+.range-custom span{white-space:nowrap;}
+.range-custom input[type="date"]{flex:1;min-width:0;background:#000;border:1px solid var(--line);border-radius:8px;padding:6px 8px;color:#fff;font-weight:800;font-family:inherit;font-size:12px;color-scheme:dark;}
+.range-custom input.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset;}
+.range-info{margin-top:6px;font-size:11px;font-weight:800;color:#8aa0b8;line-height:1.45;}
+body.theme-a .range-chips button{background:#fff;} body.theme-a .range-chips button.on{background:#a88a3d;border-color:#a88a3d;color:#fff;}
+body.theme-a .range-custom input[type="date"]{background:#fff;color:#0c152a;color-scheme:light;} body.theme-a .range-info{color:#7a8296;}
 .ymode span{color:var(--muted);margin-right:8px;}
 .ymode button{flex:1;border:1px solid var(--line);background:transparent;color:var(--muted);padding:6px 8px;cursor:pointer;font-weight:900;font-family:inherit;font-size:11px;}
 .ymode button:first-of-type{border-radius:999px 0 0 999px;} .ymode button:last-of-type{border-radius:0 999px 999px 0;border-left:0;}
@@ -452,12 +463,15 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
         </div>
         <div class="input-group">
           <label>進場起點　<span id="entry-window-label" style="color:#fff;font-weight:900;">近 3 年</span></label>
-          <input type="range" id="entry-window-slider" min="0" max="100" value="70"
-                 style="padding:0;height:6px;accent-color:var(--gold);" />
-          <div style="display:flex;justify-content:space-between;font-size:10px;color:#475569;margin-top:4px;font-weight:800;">
-            <span>最新 1M</span><span>1Y</span><span>3Y</span><span>5Y</span><span>全周期</span>
+          <div class="range-chips" id="range-chips">
+            <button type="button" data-r="d7">1週</button><button type="button" data-r="m1">1月</button><button type="button" data-r="m3">3月</button><button type="button" data-r="m6">6月</button><button type="button" data-r="ytd">今年</button>
+            <button type="button" data-r="y1">1年</button><button type="button" data-r="y2">2年</button><button type="button" data-r="y3">3年</button><button type="button" data-r="y5">5年</button><button type="button" data-r="all">全部</button>
           </div>
-          <input type="hidden" id="entry-window" value="3" />
+          <div class="range-custom">
+            <span>自訂起始日</span>
+            <input type="date" id="entry-date" title="從這一天的收盤淨值開始算（遇假日用前一個交易日）" />
+          </div>
+          <div class="range-info" id="entry-range-info">選基金後顯示實際區間</div>
         </div>
         <div class="input-group" style="display:none" data-hidden="future">
           <label>未來推演年數: <span id="year-display" style="color:#fff">3</span> 年</label>
@@ -896,6 +910,9 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       yieldNow: new Map(),   // Config D 欄：現價配息率%
       yieldMode: (() => { try { return localStorage.getItem('momo_sim_ymode') === 'now' ? 'now' : 'base'; } catch (e) { return 'base'; } })(),
       weights: { momo: new Map(), bench: new Map() },
+      entry: { r: 'y3' },
+      annualCagr: { momo: 0, bench: 0 },
+      cagrShort: false,
       showFuture: false,
       dataVersion: 0,
       exporting: false
@@ -1191,6 +1208,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       }
       state.rawData = data;
       state.dataVersion++;
+      if (data.length){ $('entry-date').min = data[0].key; $('entry-date').max = data[data.length - 1].key; }
       corrCache.key = '';
 
       // ✅ 重新讀取時保留仍存在的已選基金
@@ -1450,14 +1468,62 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
     // ════════════════════════════════════════════════════════
     // 歷史序列（主圖、CAGR、MDD 共用同一份計算，確保一致）
     // ════════════════════════════════════════════════════════
-    const getEntryYears = () => parseFloat($('entry-window').value) || 0;
+    // 進場區間：{ r:'d7'|'m1'|'m3'|'m6'|'ytd'|'y1'|'y2'|'y3'|'y5'|'all' } 或 { date:'YYYY-MM-DD' }
+    const RANGE_LABELS = { d7:'近 1 週', m1:'近 1 個月', m3:'近 3 個月', m6:'近 6 個月', ytd:'今年以來', y1:'近 1 年', y2:'近 2 年', y3:'近 3 年', y5:'近 5 年', all:'全部期間' };
+    const entryKey = () => state.entry.date ? 'date:' + state.entry.date : state.entry.r;
+    const entryLabel = () => state.entry.date ? `自 ${state.entry.date} 起` : (RANGE_LABELS[state.entry.r] || '');
 
+    // 起算日（含當日收盤）；回傳 null 代表全部期間
+    function entryCutoff(lastDt){
+      const e = state.entry;
+      if (e.date){ const [y, m, d] = e.date.split('-').map(Number); return new Date(y, m - 1, d); }
+      if (e.r === 'ytd') return new Date(lastDt.getFullYear() - 1, 11, 31);   // 以去年最後一個交易日收盤為基準
+      if (e.r === 'all') return null;
+      const d = new Date(lastDt.getFullYear(), lastDt.getMonth(), lastDt.getDate());
+      const n = parseInt(String(e.r).slice(1), 10);
+      switch (String(e.r)[0]){
+        case 'd': d.setDate(d.getDate() - n); return d;
+        case 'm': d.setMonth(d.getMonth() - n); return d;
+        case 'y': d.setFullYear(d.getFullYear() - n); return d;
+      }
+      return null;
+    }
+
+    // 以「起算日當天或之前最近一個交易日」的收盤為基準，區間報酬才算得準
     function sliceByEntryWindow(rows){
-      const yrs = getEntryYears();
-      if (yrs <= 0 || rows.length < 2) return rows;
-      const cutoff = rows[rows.length - 1].dt.getTime() - Math.round(yrs * 365) * DAY_MS;
-      const s = rows.filter(r => r.dt.getTime() >= cutoff);
-      return s.length >= 2 ? s : rows;
+      if (rows.length < 2) return rows;
+      const cut = entryCutoff(rows[rows.length - 1].dt);
+      if (!cut) return rows;
+      const t = cut.getTime() + DAY_MS - 1;
+      let i = -1;
+      for (let k = rows.length - 1; k >= 0; k--) if (rows[k].dt.getTime() <= t){ i = k; break; }
+      if (i < 0) i = 0;                    // 起算日比資料還早 → 從資料第一天開始
+      const s = rows.slice(i);
+      return s.length >= 2 ? s : rows.slice(-2);
+    }
+
+    // 顯示實際用到的起訖日
+    function renderRangeInfo(labels){
+      const el = $('entry-range-info');
+      if (!labels || labels.length < 2){ el.textContent = '選基金後顯示實際區間'; return; }
+      const a = labels[0], b = labels[labels.length - 1];
+      const days = Math.round((new Date(b) - new Date(a)) / DAY_MS);
+      const span = days >= 365 ? `約 ${(days / 365).toFixed(1)} 年` : `${days} 天`;
+      let note = '';
+      if (state.entry.date && a !== state.entry.date) note = a < state.entry.date ? '（遇假日，用前一個交易日收盤）' : '（資料最早只到這天）';
+      el.textContent = `實際區間：${a} ～ ${b}（${span}）${note}`;
+    }
+
+    function setEntry(e, opts = {}){
+      state.entry = e && (e.date || RANGE_LABELS[e.r]) ? (e.date ? { date: e.date } : { r: e.r }) : { r: 'y3' };
+      $('entry-window-label').textContent = entryLabel();
+      document.querySelectorAll('#range-chips button').forEach(b => b.classList.toggle('on', !state.entry.date && b.dataset.r === state.entry.r));
+      $('entry-date').value = state.entry.date || '';
+      $('entry-date').classList.toggle('on', !!state.entry.date);
+      if (opts.silent) return;
+      corrCache.key = '';
+      fillCagrFromHistory();
+      scheduleUpdate();
     }
 
     function buildHistory(p0){
@@ -1476,6 +1542,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
         return first && (!best || first.key > best.key) ? { name: n, key: first.key } : best;
       }, null);
       rows = sliceByEntryWindow(rows);
+      renderRangeInfo(rows.map(r => r.key));
 
       const series = type => {
         const names = state[type];
@@ -1490,18 +1557,32 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       return { labels: rows.map(r => r.key), dts: rows.map(r => r.dt), momo: series('momo'), bench: series('bench') };
     }
 
-    // 依目前進場區間計算歷史 CAGR（與主圖同一組資料）
+    // 依目前進場區間計算歷史報酬（與主圖同一組資料）
+    // 滿一年：本金年化報酬（CAGR）；未滿一年：區間報酬，不年化（短期年化會被放大，容易誤讀）
+    const CAGR_LABEL = { year: '本金年化報酬 (%)（依進場區間自動計算，可手改）', short: '區間報酬 (%)（未滿一年，不年化）' };
+    function setCagrMode(isShort){
+      state.cagrShort = isShort;
+      for (const t of ['momo', 'bench']){
+        const lab = document.querySelector(`label[for="${UI[t].cagr}"]`);
+        if (lab) lab.textContent = isShort ? CAGR_LABEL.short : CAGR_LABEL.year;
+        $(UI[t].cagr).readOnly = isShort;
+      }
+    }
     function fillCagrFromHistory(onlyType){
       const h = buildHistory(1);
       if (!h){ for (const t of (onlyType ? [onlyType] : ['momo', 'bench'])) if (!state[t].length) $(UI[t].cagr).value = '0.00'; return; }
       const years = (h.dts[h.dts.length - 1] - h.dts[0]) / DAY_MS / 365;
-      if (years < 0.1) return;
+      const isShort = years < 360 / 365;
+      setCagrMode(isShort);
       for (const t of (onlyType ? [onlyType] : ['momo', 'bench'])){
         const s = h[t];
-        if (!s){ $(UI[t].cagr).value = '0.00'; continue; }
-        const cagr = (Math.pow(s[s.length - 1] / s[0], 1 / years) - 1) * 100;
+        if (!s){ $(UI[t].cagr).value = '0.00'; state.annualCagr[t] = 0; continue; }
+        const ratio = s[s.length - 1] / s[0];
+        const cagr = years > 0 ? (Math.pow(ratio, 1 / years) - 1) * 100 : 0;
+        state.annualCagr[t] = cagr;                       // 未來推演仍需要年化值
+        const shown = isShort ? (ratio - 1) * 100 : cagr;
         const el = $(UI[t].cagr);
-        el.value = cagr.toFixed(2);
+        el.value = shown.toFixed(2);
         el.classList.remove('flash-up', 'flash-down');
         el.classList.add(cagr >= 0 ? 'flash-up' : 'flash-down');
         clearTimeout(el._flashT);
@@ -1524,8 +1605,9 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       const histLen = labels.length;
 
       if (state.showFuture){
-        const dM = Math.pow(1 + num('momo-cagr') / 100, 1 / 365) - 1;
-        const dB = Math.pow(1 + num('bench-cagr') / 100, 1 / 365) - 1;
+        const annual = t => state.cagrShort ? (state.annualCagr[t] || 0) : num(UI[t].cagr);
+        const dM = Math.pow(1 + annual('momo') / 100, 1 / 365) - 1;
+        const dB = Math.pow(1 + annual('bench') / 100, 1 / 365) - 1;
         let cM = mp ? mp[histLen - 1] : 0, cB = bp ? bp[histLen - 1] : 0;
         const base = dts[histLen - 1], totalDays = years * 365;
         for (let i = 1; i <= totalDays; i++){
@@ -1582,6 +1664,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       } else {  // 只選 C：依進場區間取任一檔有淨值的日期
         rows = sliceByEntryWindow(state.rawData.filter(r => names.every(n => r.filled[n] !== null)));   // 共同起點：資料最短的那支決定 X 軸
         if (rows.length < 2) return null;
+        renderRangeInfo(rows.map(r => r.key));
         labels = rows.map(r => r.key);
       }
       const lines = names.map((n, i) => {
@@ -1677,7 +1760,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       if (state.momo.length)  yields.push(`A ${num('momo-div').toFixed(2)}%`);
       if (state.bench.length) yields.push(`B ${num('bench-div').toFixed(2)}%`);
       const parts = [
-        `回測區間：${s.labels[0]} ～ ${s.labels[s.histLen - 1]}（${$('entry-window-label').textContent}${state.shortest && state.shortest.key === s.labels[0] ? `，起點受限於資料最短的「${shortName(state.shortest.name)}」` : ''}）`,
+        `回測區間：${s.labels[0]} ～ ${s.labels[s.histLen - 1]}（${entryLabel()}${state.shortest && state.shortest.key === s.labels[0] ? `，起點受限於資料最短的「${shortName(state.shortest.name)}」` : ''}）`,
         `初始本金 ${money(s.p0)}`,
         `累積配息依${state.yieldMode === 'now' ? '現價配息率' : '原本配息率'}估算（${yields.join('／')}），非實際配息紀錄`
       ];
@@ -1981,7 +2064,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       const names = getCorrNames();
       if (!names.length || !state.rawData.length){ drawCorrMessage(canvas, '請先選擇基金'); return; }
 
-      const key = [corrTab, state.dataVersion, getEntryYears(), names.join('|')].join('::');
+      const key = [corrTab, state.dataVersion, entryKey(), names.join('|')].join('::');
       if (corrCache.key !== key) corrCache = { key, names, mat: computeCorr(names) };
       renderCorrHeatmap(canvas, corrCache.names, corrCache.mat);
     }
@@ -2033,30 +2116,11 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
     // ════════════════════════════════════════════════════════
     // 進場起點滑桿
     // ════════════════════════════════════════════════════════
-    const ENTRY_STOPS = [
-      { v:0,   years:0.083, label:'近 1 個月' },
-      { v:15,  years:0.25,  label:'近 3 個月' },
-      { v:30,  years:0.5,   label:'近 6 個月' },
-      { v:45,  years:1,     label:'近 1 年' },
-      { v:60,  years:2,     label:'近 2 年' },
-      { v:70,  years:3,     label:'近 3 年' },
-      { v:80,  years:5,     label:'近 5 年' },
-      { v:90,  years:7,     label:'近 7 年' },
-      { v:100, years:0,     label:'全周期' }
-    ];
-    // ✅ 吸附到最近刻度：標籤與實際年數永遠一致
-    function nearestStop(val){
-      const sv = parseFloat(val);
-      return ENTRY_STOPS.reduce((best, s) => Math.abs(sv - s.v) < Math.abs(sv - best.v) ? s : best, ENTRY_STOPS[0]);
-    }
-    let _entryTimer = null;
-    function onEntrySliderInput(val){
-      const stop = nearestStop(val);
-      if ($('entry-window').value === String(stop.years)) return;
-      $('entry-window').value = stop.years;
-      $('entry-window-label').textContent = stop.label;
-      clearTimeout(_entryTimer);
-      _entryTimer = setTimeout(() => { fillCagrFromHistory(); scheduleUpdate(); }, 80);
+    // 舊版滑桿位置（舊存檔用）→ 新區間
+    const LEGACY_SLIDER = [[0,'m1'],[15,'m3'],[30,'m6'],[45,'y1'],[60,'y2'],[70,'y3'],[80,'y5'],[90,'y7'],[100,'all']];
+    function legacyEntry(v){
+      const best = LEGACY_SLIDER.reduce((b, x) => Math.abs(v - x[0]) < Math.abs(v - b[0]) ? x : b);
+      return { r: best[1] === 'y7' ? 'all' : best[1] };
     }
 
     // ════════════════════════════════════════════════════════
@@ -2080,10 +2144,10 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       const mPct = (mP / s.momoP[0] - 1) * 100, bPct = (bP / s.benchP[0] - 1) * 100;
       const mMdd = calcMddDetail(hist(s.momoP), labels)?.mdd ?? 0;
       const bMdd = calcMddDetail(hist(s.benchP), labels)?.mdd ?? 0;
-      const entryLabel = $('entry-window-label').textContent;
+      const entryText = entryLabel();
 
       $('ig-title').textContent = `同樣 ${wanLabel(s.p0)}，兩種配置`;
-      $('ig-subtitle').textContent = `${entryLabel}歷史回測｜${labels[0]} ～ ${labels[i]}`;
+      $('ig-subtitle').textContent = `${entryText}歷史回測｜${labels[0]} ～ ${labels[i]}`;
 
       // 主視覺：領先價值 + 以息換值
       const heroVal = $('ig-hero-value');
@@ -2271,7 +2335,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       if (!L || !L.s){ $('pm-lead').textContent = '請先選擇 A 或 B 組合並按「確認選擇並更新圖表」。'; return; }
       const { s, cmp, mD, bD, momoTW, benchTW, momoDiv, benchDiv } = L;
       const both = !!(s.momoP && s.benchP);
-      const period = state.showFuture ? `未來推演 ${$('proj-years').value} 年` : $('entry-window-label').textContent.trim();
+      const period = state.showFuture ? `未來推演 ${$('proj-years').value} 年` : entryLabel();
       const p0txt = nf0.format(Math.round(s.p0 / 10000)) + ' 萬';
       if (both){
         const diff = momoTW - benchTW, pct = benchTW ? diff / benchTW * 100 : 0;
@@ -2398,7 +2462,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
         name, savedAt: Date.now(),
         a: pack('momo'), b: pack('bench'), c: state.cmp.slice(),
         p0: parseFloat($('p0').value) || 0,
-        entry: parseFloat($('entry-window-slider').value),
+        entry: state.entry.date ? { date: state.entry.date } : { r: state.entry.r },
         proj: parseInt($('proj-years').value) || 3
       };
     }
@@ -2457,12 +2521,8 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
 
       // 本金、進場起點、推演年數
       if (Number(p.p0) > 0) $('p0').value = p.p0;
-      if (Number.isFinite(Number(p.entry))){
-        const stop = nearestStop(p.entry);
-        $('entry-window-slider').value = stop.v;
-        $('entry-window').value = stop.years;
-        $('entry-window-label').textContent = stop.label;
-      }
+      if (p.entry && typeof p.entry === 'object') setEntry(p.entry, { silent: true });
+      else if (Number.isFinite(Number(p.entry))) setEntry(legacyEntry(Number(p.entry)), { silent: true });   // 舊版存檔（滑桿位置）
       if (Number(p.proj) >= 1) $('proj-years').value = p.proj;
 
       renderFundSelectors();
@@ -2532,7 +2592,17 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       $('p0').addEventListener('input', scheduleUpdate);
       $('proj-years').addEventListener('input', scheduleUpdate);
       ['momo-cagr','bench-cagr','momo-div','bench-div'].forEach(id => $(id).addEventListener('input', scheduleUpdate));
-      $('entry-window-slider').addEventListener('input', e => onEntrySliderInput(e.target.value));
+      setEntry(state.entry, { silent: true });
+      $('range-chips').addEventListener('click', e => {
+        const b = e.target.closest('button[data-r]'); if (!b) return;
+        if (!state.entry.date && state.entry.r === b.dataset.r) return;
+        setEntry({ r: b.dataset.r });
+      });
+      $('entry-date').addEventListener('change', e => {
+        const v = e.target.value;
+        if (v) setEntry({ date: v });
+        else if (state.entry.date) setEntry({ r: 'y3' });
+      });
       $('btn-toggle-future').addEventListener('click', toggleFuture);
       $('btn-load').addEventListener('click', () => fetchAllData(true));
       const syncYmode = () => document.querySelectorAll('#ymode button').forEach(b => b.classList.toggle('on', b.dataset.y === state.yieldMode));
