@@ -68,6 +68,18 @@
     .tool-btn.cmp{border-color:rgba(196,181,253,0.40);color:#ddd6fe;}
     .cmp-chk{accent-color:#a78bfa;}
     .selector-status{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;flex-wrap:wrap;}
+    /* 我的組合（存在本機瀏覽器） */
+    .preset-box{background:rgba(0,0,0,0.28);border:1px solid rgba(249,226,124,0.22);border-radius:12px;padding:10px 10px 8px;margin-bottom:14px;}
+    .preset-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:900;color:var(--gold-mid);margin-bottom:8px;}
+    .preset-count{font-size:11px;font-weight:800;color:#64748b;}
+    .preset-box select{font-size:12px;padding:9px 10px;}
+    .preset-box .selector-tools{margin:8px 0 4px;}
+    .preset-io{display:flex;align-items:center;justify-content:flex-end;gap:6px;font-size:11px;color:#64748b;}
+    .link-btn{background:none;border:none;padding:0;color:#94a3b8;font-weight:800;font-size:11px;cursor:pointer;text-decoration:underline;}
+    .link-btn:hover{color:var(--gold);}
+    .preset-msg{font-size:11px;font-weight:800;line-height:1.45;color:#a7f3d0;margin-top:4px;}
+    .preset-msg:empty{display:none;}
+    .preset-msg.warn{color:#fcd34d;}
     .sum-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,0.10);background:rgba(0,0,0,0.25);color:#9fb2c7;font-weight:900;font-size:12px;white-space:nowrap;}
     .sum-badge.good{border-color:rgba(52,211,153,0.25);color:#a7f3d0;}
     .sum-badge.warn{border-color:rgba(248,113,113,0.25);color:#fecaca;}
@@ -313,6 +325,7 @@ body.theme-a .gs-box,body.theme-a #load-status,body.theme-a .weights-area{backgr
 body.theme-a .btn-load{background:#0c152a;color:#fff;} body.theme-a .btn-load:hover{background:#26324d;}
 body.theme-a .btn-refresh{background:#a88a3d;color:#fff;} body.theme-a .btn-refresh:hover{background:#8a6d24;}
 body.theme-a .tool-btn{background:#fff;color:#44506a;border-color:#e4dccb;}
+body.theme-a .preset-box{background:#fbf7ee;border-color:#d2c696;} body.theme-a .preset-head{color:#8a6d24;} body.theme-a .link-btn{color:#7a8296;} body.theme-a .link-btn:hover{color:#8a6d24;} body.theme-a .preset-msg{color:#047857;} body.theme-a .preset-msg.warn{color:#a16207;}
 body.theme-a .tool-btn.gold{color:#8a6d24;border-color:#d2c696;} body.theme-a .tool-btn.blue{color:#3f5f91;border-color:#b9c8df;} body.theme-a .tool-btn.cmp{color:#6d5bb5;border-color:#d4ccf2;} body.theme-a .tool-btn.danger{color:#a12d2d;border-color:#efc7c7;}
 body.theme-a .sum-badge,body.theme-a .toggle-wrap,body.theme-a .section-title .hint{background:#fff;color:#44506a;border-color:#e4dccb;}
 body.theme-a .fund-selector-container,body.theme-a .fund-head{background:#fff;border-color:#e4dccb;}
@@ -503,6 +516,22 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
         </div>
 
         <div id="selector-ui" style="display:none;">
+          <div class="preset-box" id="preset-box">
+            <div class="preset-head"><span>📁 我的組合</span><span class="preset-count" id="preset-count">0 組</span></div>
+            <select id="preset-select" title="選一組就會直接載入勾選、權重與設定"><option value="">— 選擇已儲存的組合（選了直接載入）—</option></select>
+            <div class="selector-tools">
+              <button class="tool-btn gold" id="preset-save" type="button" title="把目前勾選的 A／B／C、權重與鎖定、本金、進場起點存成新組合">💾 存成新組合</button>
+              <button class="tool-btn" id="preset-reload" type="button" title="把選取中的組合重新載入一次（改亂了想還原時用）">↺ 重新載入</button>
+              <button class="tool-btn" id="preset-overwrite" type="button" title="用目前勾選與權重更新選取中的組合">覆寫</button>
+              <button class="tool-btn danger" id="preset-delete" type="button" title="刪除選取中的組合">刪除</button>
+            </div>
+            <div class="preset-io">
+              <button class="link-btn" id="preset-export" type="button" title="下載備份檔，換電腦或換瀏覽器時用">匯出備份</button><span>·</span>
+              <button class="link-btn" id="preset-import" type="button" title="匯入之前匯出的備份檔，同名組合會被取代">匯入</button>
+              <input type="file" id="preset-file" accept=".json,application/json" hidden />
+            </div>
+            <div class="preset-msg" id="preset-msg"></div>
+          </div>
           <div class="block-header">選擇投資組合成分</div>
           <input class="fund-filter" id="fund-filter" type="text" placeholder="多關鍵字搜尋：例如『貝萊德 A2 美元』" />
           <div class="selector-status">
@@ -2324,7 +2353,182 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
     function openPresent(){ $('present').classList.add('on'); document.body.style.overflow = 'hidden'; renderPresent(); }
     function closePresent(){ $('present').classList.remove('on'); document.body.style.overflow = ''; }
 
+    // ════════════════════════════════════════════════════════
+    // 我的組合：儲存／載入／覆寫／刪除（存在這台電腦的瀏覽器 localStorage）
+    // ════════════════════════════════════════════════════════
+    const PRESET_KEY = 'momo_sim_presets_v1';
+    function presetList(){
+      try { const a = JSON.parse(localStorage.getItem(PRESET_KEY) || '[]'); return Array.isArray(a) ? a.filter(p => p && p.name) : []; }
+      catch (e) { return []; }
+    }
+    function presetWrite(list){
+      try { localStorage.setItem(PRESET_KEY, JSON.stringify(list)); return true; }
+      catch (e) { alert('❌ 儲存失敗：這個瀏覽器不允許寫入本機儲存空間（無痕模式常會這樣）'); return false; }
+    }
+    function presetMsg(text, warn){ const el = $('preset-msg'); el.textContent = text || ''; el.classList.toggle('warn', !!warn); }
+    function presetSummary(p){
+      const parts = [];
+      if (p.a && p.a.length) parts.push(`A${p.a.length}`);
+      if (p.b && p.b.length) parts.push(`B${p.b.length}`);
+      if (p.c && p.c.length) parts.push(`C${p.c.length}`);
+      return parts.join('・');
+    }
+    function renderPresetOptions(selName){
+      const list = presetList();
+      const sel = $('preset-select');
+      const keep = selName !== undefined ? selName : sel.value;
+      sel.innerHTML = `<option value="">— 選擇已儲存的組合（選了直接載入）—</option>` +
+        list.map(p => `<option value="${escapeHtml(p.name)}">${escapeHtml(p.name)}（${presetSummary(p) || '空'}）</option>`).join('');
+      sel.value = list.some(p => p.name === keep) ? keep : '';
+      $('preset-count').textContent = `${list.length} 組`;
+    }
+    const checkedNames = cls => [...document.querySelectorAll(`.${cls}:checked`)].map(c => c.dataset.name);
+    const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
+
+    // 依目前畫面（含還沒按「確認選擇」的勾選）組成一筆組合
+    function capturePreset(name){
+      const m = checkedNames('momo-chk'), b = checkedNames('bench-chk'), c = checkedNames('cmp-chk');
+      if (!m.length && !b.length && !c.length){ alert('請先勾選至少一支基金'); return null; }
+      if (!sameSet(m, state.momo) || !sameSet(b, state.bench) || !sameSet(c, state.cmp)){
+        state.momo = m; state.bench = b; state.cmp = c;
+        commitSelection();
+      }
+      const pack = t => readWeightsFromDOM(t).map(x => ({ n: x.name, w: Math.round(x.val * 10) / 10, l: !!x.locked }));
+      return {
+        name, savedAt: Date.now(),
+        a: pack('momo'), b: pack('bench'), c: state.cmp.slice(),
+        p0: parseFloat($('p0').value) || 0,
+        entry: parseFloat($('entry-window-slider').value),
+        proj: parseInt($('proj-years').value) || 3
+      };
+    }
+
+    function savePresetAs(){
+      const list = presetList();
+      const def = `組合 ${new Date().toLocaleDateString('zh-TW')}`;
+      const raw = prompt('幫這組取個名字：', def);
+      if (raw === null) return;
+      const name = raw.trim();
+      if (!name){ alert('名字不能空白'); return; }
+      const idx = list.findIndex(p => p.name === name);
+      if (idx >= 0 && !confirm(`已有「${name}」，要用目前的勾選覆蓋它嗎？`)) return;
+      const p = capturePreset(name);
+      if (!p) return;
+      if (idx >= 0) list[idx] = p; else list.push(p);
+      if (!presetWrite(list)) return;
+      renderPresetOptions(name);
+      presetMsg(`✅ 已儲存「${name}」（${presetSummary(p)}）`);
+    }
+
+    function overwritePreset(){
+      const name = $('preset-select').value;
+      if (!name){ alert('請先在下拉選單選一組要覆寫的組合'); return; }
+      if (!confirm(`用目前的勾選、權重與設定覆寫「${name}」？`)) return;
+      const list = presetList();
+      const p = capturePreset(name);
+      if (!p) return;
+      const idx = list.findIndex(x => x.name === name);
+      if (idx >= 0) list[idx] = p; else list.push(p);
+      if (!presetWrite(list)) return;
+      renderPresetOptions(name);
+      presetMsg(`✅ 已覆寫「${name}」（${presetSummary(p)}）`);
+    }
+
+    function deletePreset(){
+      const name = $('preset-select').value;
+      if (!name){ alert('請先在下拉選單選一組要刪除的組合'); return; }
+      if (!confirm(`確定刪除「${name}」？刪除後無法復原。`)) return;
+      if (!presetWrite(presetList().filter(p => p.name !== name))) return;
+      renderPresetOptions('');
+      presetMsg(`已刪除「${name}」`);
+    }
+
+    function loadPreset(name){
+      const p = presetList().find(x => x.name === name);
+      if (!p){ presetMsg('找不到這組，可能已被刪除', true); renderPresetOptions(''); return; }
+      const exists = new Set(state.fundNames), missing = [];
+      const ok = n => { if (exists.has(n)) return true; if (!missing.includes(n)) missing.push(n); return false; };
+      for (const [t, key] of [['momo', 'a'], ['bench', 'b']]){
+        const items = (p[key] || []).filter(x => x && ok(x.n));
+        items.forEach(x => state.weights[t].set(x.n, { value: Number(x.w) || 0, locked: !!x.l }));
+        state[t] = items.map(x => x.n);
+      }
+      state.cmp = (p.c || []).filter(ok);
+
+      // 本金、進場起點、推演年數
+      if (Number(p.p0) > 0) $('p0').value = p.p0;
+      if (Number.isFinite(Number(p.entry))){
+        const stop = nearestStop(p.entry);
+        $('entry-window-slider').value = stop.v;
+        $('entry-window').value = stop.years;
+        $('entry-window-label').textContent = stop.label;
+      }
+      if (Number(p.proj) >= 1) $('proj-years').value = p.proj;
+
+      renderFundSelectors();
+      commitSelection();
+      if (missing.length){
+        const msg = `⚠️ 已載入「${name}」，但這 ${missing.length} 檔已不在基金清單中，先略過：\n${missing.join('\n')}`;
+        presetMsg(msg, true);
+        alert(msg + '\n\n其餘基金的權重已自動補滿 100%，確認沒問題可以按「覆寫」更新這組。');
+      } else {
+        presetMsg(`✅ 已載入「${name}」（${presetSummary(p)}）`);
+      }
+    }
+
+    function exportPresets(){
+      const list = presetList();
+      if (!list.length){ alert('目前沒有已儲存的組合'); return; }
+      const blob = new Blob([JSON.stringify({ app: 'momo-sim-presets', v: 1, exportedAt: new Date().toISOString(), presets: list }, null, 2)], { type: 'application/json' });
+      const d = new Date(), pad = n => String(n).padStart(2, '0');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `MOMO配置組合備份_${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}.json`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      presetMsg(`已匯出 ${list.length} 組`);
+    }
+
+    function importPresets(file){
+      const reader = new FileReader();
+      reader.onload = () => {
+        let incoming;
+        try {
+          const data = JSON.parse(reader.result);
+          incoming = (Array.isArray(data) ? data : data.presets || []).filter(p => p && typeof p.name === 'string' && p.name.trim() && (Array.isArray(p.a) || Array.isArray(p.b) || Array.isArray(p.c)));
+        } catch (e) { alert('❌ 這個檔案讀不懂，請選之前「匯出備份」下載的 .json 檔'); return; }
+        if (!incoming.length){ alert('檔案裡沒有可匯入的組合'); return; }
+        const list = presetList();
+        const dup = incoming.filter(p => list.some(x => x.name === p.name)).length;
+        if (dup && !confirm(`有 ${dup} 組和現有組合同名，匯入會取代它們，繼續嗎？`)) return;
+        for (const p of incoming){
+          const clean = { name: p.name.trim(), savedAt: Number(p.savedAt) || Date.now(), a: Array.isArray(p.a) ? p.a : [], b: Array.isArray(p.b) ? p.b : [], c: Array.isArray(p.c) ? p.c.filter(n => typeof n === 'string') : [], p0: p.p0, entry: p.entry, proj: p.proj };
+          const i = list.findIndex(x => x.name === clean.name);
+          if (i >= 0) list[i] = clean; else list.push(clean);
+        }
+        if (!presetWrite(list)) return;
+        renderPresetOptions();
+        presetMsg(`✅ 已匯入 ${incoming.length} 組`);
+      };
+      reader.readAsText(file);
+    }
+
+    function bindPresetEvents(){
+      renderPresetOptions('');
+      $('preset-select').addEventListener('change', e => { if (e.target.value) loadPreset(e.target.value); });
+      $('preset-save').addEventListener('click', savePresetAs);
+      $('preset-reload').addEventListener('click', () => { const n = $('preset-select').value; if (n) loadPreset(n); else alert('請先在下拉選單選一組'); });
+      $('preset-overwrite').addEventListener('click', overwritePreset);
+      $('preset-delete').addEventListener('click', deletePreset);
+      $('preset-export').addEventListener('click', exportPresets);
+      $('preset-import').addEventListener('click', () => $('preset-file').click());
+      $('preset-file').addEventListener('change', e => { const f = e.target.files[0]; if (f) importPresets(f); e.target.value = ''; });
+      // 其他分頁改了組合時，下拉選單跟著更新
+      window.addEventListener('storage', e => { if (e.key === PRESET_KEY) renderPresetOptions(); });
+    }
+
     function bindEvents(){
+      bindPresetEvents();
       $('p0').addEventListener('input', scheduleUpdate);
       $('proj-years').addEventListener('input', scheduleUpdate);
       ['momo-cagr','bench-cagr','momo-div','bench-div'].forEach(id => $(id).addEventListener('input', scheduleUpdate));
