@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<script src="/MOMO_FinSphere/assets/momo-gate.js"></script>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>商品清單後台｜自用</title>
+<meta name="theme-color" content="#0c152a">
+<link rel="icon" href="/MOMO_FinSphere/assets/icons/fund-products.svg" type="image/svg+xml">
+<style>
+  :root { --bg: #f6f1e7; --surface: #fffdf8; --ink: #0c152a; --muted: #5c5a52; --line: #e0d6bf; --gold: #a88a3d; --gold-d: #7d6426; --soft: #e8dfc8; --bad: #a33a2c;
+    --sans: -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 var(--sans); padding-bottom: env(safe-area-inset-bottom); }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 16px; }
+  .top { background: var(--ink); color: #f6f1e7; padding-bottom: 20px; }
+  .top a { display: inline-flex; align-items: center; min-height: 48px; color: #c9c5b8; text-decoration: none; font-weight: 700; font-size: 14px; }
+  h1 { margin: 0; font-size: 28px; line-height: 1.25; color: #d2c696; }
+  .top p { margin: 4px 0 0; color: #c9c5b8; font-size: 15px; }
+  button, .btn { font: 700 15px var(--sans); min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--ink); background: var(--ink); color: #f6f1e7; cursor: pointer; }
+  button.soft { background: var(--soft); border-color: #d8caa6; color: var(--ink); } button.bad { background: var(--bad); border-color: var(--bad); }
+  button[disabled] { opacity: .6; cursor: wait; }
+  :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin: 16px 0; } .panel h2 { margin: 0 0 4px; font-size: 19px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; } @media (max-width: 620px) { .grid { grid-template-columns: 1fr; } }
+  .nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin: 12px 0; } .nums div { background: #f1e8cf; border-radius: 10px; padding: 10px; text-align: center; font-size: 14px; } .nums b { display: block; font-size: 24px; }
+  details { border-top: 1px solid var(--line); padding: 8px 0; } summary { min-height: 40px; display: flex; align-items: center; font-weight: 700; cursor: pointer; } details li { font-size: 14px; overflow-wrap: anywhere; }
+  table { width: 100%; border-collapse: collapse; } th, td { text-align: left; padding: 9px 6px; border-bottom: 1px solid var(--line); font-size: 15px; overflow-wrap: anywhere; } th { color: var(--muted); font-size: 13px; } td:last-child, th:last-child { text-align: right; white-space: nowrap; overflow-wrap: normal; } #out h2 { margin-top: 18px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 6px; } .bar input { flex: 1 1 200px; width: auto; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+  .chips button { min-height: 40px; background: transparent; color: var(--ink); border-color: #cdbf9b; font-weight: 600; } .chips button[aria-pressed=true] { background: var(--ink); color: #f6f1e7; border-color: var(--ink); }
+  .list { display: grid; gap: 10px; padding-bottom: 40px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: grid; grid-template-columns: 112px 1fr auto; gap: 14px; align-items: center; }
+  .card img, .noimg { width: 112px; height: 72px; object-fit: contain; background: #efe6cf; border-radius: 8px; display: grid; place-items: center; font-size: 13px; color: var(--muted); }
+  .card b { font-size: 17px; overflow-wrap: anywhere; } .meta { color: var(--muted); font-size: 14px; } .meta .exp { color: var(--bad); font-weight: 700; }
+  .tag { display: inline-block; font-size: 13px; font-weight: 700; padding: 1px 9px; border-radius: 99px; background: #f1e8cf; color: var(--gold-d); margin-left: 6px; vertical-align: 2px; }
+  .act { display: flex; flex-direction: column; gap: 8px; }
+  @media (max-width: 620px) { .card { grid-template-columns: 88px 1fr; } .card img, .noimg { width: 88px; height: 58px; } .act { grid-column: 1 / -1; flex-direction: row; } .act button { flex: 1; padding: 0 8px; } }
+  .msg { padding: 28px 0; text-align: center; color: var(--muted); }
+  dialog { width: min(480px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; border: 1px solid var(--line); border-radius: 16px; padding: 20px; background: var(--bg); color: var(--ink); }
+  dialog::backdrop { background: rgba(12, 21, 42, .6); }
+  dialog h2 { margin: 0 0 8px; font-size: 20px; } dialog p { margin: 8px 0; }
+  label { display: block; font-weight: 700; font-size: 15px; margin-top: 12px; } label small { font-weight: 400; color: var(--muted); }
+  input, select { width: 100%; min-height: 46px; margin-top: 4px; padding: 8px 12px; border: 1px solid #cdbf9b; border-radius: 10px; background: #fff; color: var(--ink); font: 16px var(--sans); }
+  [hidden] { display: none !important; }
+  .two { display: flex; gap: 10px; margin-top: 18px; } .two button { flex: 1; } .err { color: var(--bad); font-weight: 700; } .err:empty { display: none; }
+  .quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .quick button { min-height: 40px; padding: 0 12px; font-size: 14px; }
+  .shot { display: block; max-width: 100%; max-height: 150px; margin-top: 8px; border-radius: 8px; border: 1px solid var(--line); }
+  #toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: #f6f1e7; padding: 12px 20px; border-radius: 99px; font-weight: 700; } #toast:empty { display: none; }
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap"><a href="/MOMO_FinSphere/me/">← 專用工具</a><h1>商品清單後台</h1><p>基金小幫手：上傳每個商品可以買的基金</p></div></div>
+<main class="wrap">
+  <section class="panel"><h2>上傳基金清單</h2><p class="meta">用保險公司下載的原始檔。只會新增和更新，不會移除任何基金。</p>
+    <div class="grid"><label>保險公司<select id="co"></select></label><label>商品<select id="pd"></select></label></div>
+    <div class="grid" id="fresh" hidden><label>新商品名稱<input id="nm" maxlength="40" placeholder="例：吉利發發"></label><label>商品代碼<input id="cd" maxlength="30" placeholder="例：VLBY1" spellcheck="false" autocapitalize="characters"></label></div>
+    <label>Excel 檔案<input id="file" type="file" accept=".xls,.xlsx,.csv"></label>
+    <p class="err" id="err" role="alert"></p><div class="two"><button id="check">檢查內容</button></div>
+    <div id="out" aria-live="polite"></div></section>
+  <section class="panel"><h2>目前的商品</h2><div id="list"><p class="msg">讀取中…</p></div></section>
+</main>
+<div id="toast" role="status"></div>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js" defer></script>
+<script src="/MOMO_FinSphere/assets/momo-data.js?v=5"></script>
+<script>
+(function () {
+  'use strict';
+  var API = 'https://script.google.com/macros/s/AKfycbxj0TC5OBYmtNmylgQ9dCtYB-1L5WueCPJNmeZnpcWWjtxB6pVA8ckAr1Tp51cRYJNi2A/exec';
+  var $ = function (id) { return document.getElementById(id); }, all = [], rows = null, seq = 0;
+  var call = function (op, d) { return MOMO_DATA.call(op, Object.assign({ api: 'admin' }, d), API); };
+  function h(tag, a, kids) {
+    var e = document.createElement(tag); a = a || {};
+    Object.keys(a).forEach(function (k) { if (k === 'text') e.textContent = a[k]; else if (k in e) e[k] = a[k]; else e.setAttribute(k, a[k]); });
+    (kids || []).forEach(function (x) { if (x) e.append(x); }); return e;
+  }
+  function bad(t) { $('err').textContent = t; if (t) $('err').scrollIntoView({ block: 'nearest' }); }
+  function reset() { seq++; $('out').replaceChildren(); bad(''); }
+
+  function load() {
+    return call('products').then(function (j) {
+      all = j.products; var co = $('co').value;
+      $('co').replaceChildren.apply($('co'), [h('option', { value: '', text: '請選擇' })].concat(j.companies.map(function (c) { return h('option', { value: c, text: c }); }))); $('co').value = co;
+      var t = h('table', {}, [h('tr', {}, ['保險公司', '商品', '代碼', '基金數'].map(function (x) { return h('th', { text: x }); }))]);
+      all.slice().sort(function (a, b) { return j.companies.indexOf(a.company) - j.companies.indexOf(b.company); }).forEach(function (p) { t.append(h('tr', {}, [p.company, p.name, p.code, p.count].map(function (x) { return h('td', { text: x }); }))); });
+      $('list').replaceChildren(t);
+    }).catch(function (e) { $('list').replaceChildren(h('p', { className: 'msg', text: e.message }), h('button', { text: '再試一次', onclick: load })); });
+  }
+  function products(keep) {
+    var c = $('co').value, l = all.filter(function (p) { return p.company === c; });
+    $('pd').replaceChildren.apply($('pd'), [h('option', { value: '', text: c ? '請選擇' : '先選保險公司' })].concat(l.map(function (p) { return h('option', { value: p.code, text: p.name + '（' + p.code + '）' }); }), c ? [h('option', { value: '+', text: '＋ 新商品' })] : []));
+    $('pd').value = keep || ''; fresh();
+  }
+  function fresh() { $('fresh').hidden = $('pd').value !== '+'; reset(); }
+  $('co').onchange = function () { products(); }; $('pd').onchange = fresh; $('nm').oninput = $('cd').oninput = reset;
+
+  $('file').onchange = function () {
+    reset(); rows = null; var f = $('file').files[0]; if (!f) return;
+    if (!window.XLSX) return bad('Excel 讀取工具沒有載入，請重新整理');
+    f.arrayBuffer().then(function (b) {
+      var w = XLSX.read(new Uint8Array(b), { type: 'array', codepage: 950 });
+      rows = XLSX.utils.sheet_to_json(w.Sheets[w.SheetNames[0]], { header: 1, defval: '', raw: false });
+    }).catch(function () { bad('這個檔案讀不出來，請確認是 Excel 或 CSV'); });
+  };
+  function form() {
+    var v = $('pd').value, p = all.find(function (x) { return x.code === v; });
+    return { company: $('co').value, product: v === '+' ? $('nm').value.trim() : p ? p.name : '', code: v === '+' ? $('cd').value.trim() : v, rows: rows };
+  }
+  $('check').onclick = function () {
+    var d = form(); reset();
+    if (!d.company) return bad('請選保險公司'); if (!$('pd').value) return bad('請選商品，或選「＋ 新商品」');
+    if (!d.product) return bad('請填新商品名稱'); if (!d.code) return bad('請填商品代碼'); if (!rows) return bad('請選 Excel 檔案');
+    var b = $('check'), my = seq; b.disabled = true; b.textContent = '檢查中…';
+    call('upload', Object.assign({ dryRun: true }, d)).then(function (j) { if (my === seq) show(j, d); }).catch(function (e) { if (my === seq) bad(e.message); }).finally(function () { b.disabled = false; b.textContent = '檢查內容'; });
+  };
+  function more(t, n, list, f) { return n ? h('details', {}, [h('summary', { text: t + '（' + n + '）' }), h('ul', {}, list.map(function (x) { return h('li', { text: f(x) }); }).concat(n > list.length ? [h('li', { text: '…其餘 ' + (n - list.length) + ' 檔' })] : []))]) : null; }
+  function show(j, d) {
+    var nothing = !j.link && !j.change;
+    var ok = h('button', { text: j.isNew ? '建立商品並寫入' : '確認寫入', onclick: function () {
+      ok.disabled = true; ok.textContent = '寫入中…'; bad('');
+      call('upload', d).then(function (r) {
+        $('file').value = ''; rows = null;
+        $('out').replaceChildren(h('p', { className: 'panel', text: '✅ 已寫入「' + d.product + '」：新增 ' + r.link + ' 檔，更新 ' + r.change + ' 檔。這個商品現在有 ' + (r.before + r.link) + ' 檔基金。' }));
+        load().then(function () { $('co').value = d.company; var o = $('out').firstChild; products(d.code); if (o) $('out').replaceChildren(o); });
+      }).catch(function (e) { ok.disabled = false; ok.textContent = '再試一次'; bad(e.message); });
+    } });
+    $('out').replaceChildren.apply($('out'), [
+      h('h2', { text: (j.isNew ? '新商品：' : '') + d.company + ' ' + d.product }),
+      h('div', { className: 'nums' }, [['檔案裡的基金', j.total], ['會加入商品', j.link], ['名稱或風險更新', j.change], ['檔案裡沒有', j.gone]].map(function (x) { return h('div', {}, [h('b', { text: x[1] }), x[0]]); })),
+      more('會加入的基金', j.link, j.linkList, function (x) { return x.code + '　' + x.name; }),
+      more('會更新的基金', j.change, j.changeList, function (x) { return x.code + '　' + x.from + (x.to ? ' → ' + x.to : '') + (x.risk ? '，風險改為 ' + x.risk : ''); }),
+      more('資料庫有、檔案沒有，不會自動移除', j.gone, j.goneList, function (x) { return x.code + '　' + x.name; }),
+      nothing ? h('p', { text: '內容跟資料庫一樣，不用寫入。' }) : h('div', { className: 'two' }, [ok])].filter(Boolean));
+  }
+  load().then(function () { products(); });
+})();
+</script>
+</body>
+</html>
