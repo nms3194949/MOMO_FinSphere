@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>名片分享</title>
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
+<link rel="preconnect" href="https://lh3.googleusercontent.com">
+<link rel="icon" href="/favicon.ico">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; gap: 18px;
+    padding: 24px 18px calc(24px + env(safe-area-inset-bottom)); background: #0c152a; color: #f6f1e7;
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; text-align: center; }
+  #cards { display: flex; flex-direction: column; gap: 12px; align-items: center; }
+  #cards img { display: block; width: 100%; max-width: 460px; max-height: 60vh; object-fit: contain; border-radius: 10px; background: #16213b; }
+  #status { min-height: 26px; margin: 0; color: #d2c696; }
+  #btns { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+  button { width: 100%; max-width: 320px; min-height: 48px; border-radius: 999px; font: inherit; font-weight: 700; cursor: pointer; border: 1px solid #a88a3d; }
+  #share { background: #d2c696; color: #0c152a; }
+  #close { background: transparent; color: #d2c696; }
+  button:disabled { opacity: .55; }
+  button:focus-visible { outline: 3px solid #f6f1e7; outline-offset: 2px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+  <div id="cards"></div>
+  <p id="status" role="status" aria-live="polite">準備中…</p>
+  <div id="btns">
+    <button type="button" id="share" hidden>分享給好友</button>
+    <button type="button" id="close" hidden>關閉</button>
+  </div>
+<script>
+// 名片分享頁（LIFF）：先顯示名片 → 同時做「LINE 初始化」和「效期驗證」→ 自動跳出好友選單
+(function () {
+  'use strict';
+  var LIFF_ID = '2010103902-wpnEOInb', BOT_ID = '%40347atadw';
+  var API = 'https://script.google.com/macros/s/AKfycbzMva3AAJfWxcnpFC_EiwT7M4tGBJU9rsKkFQ9w1vWeCVgrIje1yToK5o6d4PGDJGvf/exec';
+  var $ = function (id) { return document.getElementById(id); };
+  var say = function (t) { $('status').textContent = t; };
+
+  // LINE 有時把參數包在 liff.state 裡
+  var q = new URLSearchParams(location.search);
+  if (!q.get('img1') && !q.get('mode') && q.get('liff.state')) q = new URLSearchParams(q.get('liff.state').replace(/^[^?]*\?/, ''));
+
+  var driveId = function (u) { var m = /(?:\/d\/|[?&]id=)([\w-]{20,})/.exec(u || ''); return m ? m[1] : ''; };
+  var img = function (u) { var id = driveId(u); return id ? 'https://lh3.googleusercontent.com/d/' + id + '=w1080' : /^https:\/\//.test(u || '') ? u : ''; };
+  var ratio = (q.get('ratio') || '').replace('-', ':'); if (!/^[1-9]\d{0,4}:[1-9]\d{0,4}$/.test(ratio)) ratio = '16:9';
+  var card = { row: q.get('row') || '', name: q.get('name') || '', imgs: [img(q.get('img1')), img(q.get('img2'))].filter(Boolean), id: driveId(q.get('img1')) };
+  var referral = q.get('mode') === 'referral';
+
+  // 1. 名片先顯示出來，不用等 LINE
+  card.imgs.forEach(function (u, i) {
+    var el = new Image(); el.alt = (card.name || '') + (i ? ' 名片背面' : ' 名片正面'); el.style.aspectRatio = ratio.replace(':', '/');
+    el.onerror = function () { el.remove(); }; el.src = u; $('cards').appendChild(el);
+  });
+
+  // 2. 效期驗證：跟 LINE 初始化同時跑；24 小時內驗證過就不等（背景仍會更新）
+  var KEY = 'card_ok_' + (card.id || card.row + '_' + card.name);
+  var saved = 0; try { saved = Number(localStorage.getItem(KEY)) || 0; } catch (e) {}
+  function verify() {
+    return fetch(API + '?api=verify&row=' + encodeURIComponent(card.row) + '&name=' + encodeURIComponent(card.name) + '&img=' + encodeURIComponent(card.id))
+      .then(function (r) { return r.json(); })
+      .then(function (j) { try { j.valid ? localStorage.setItem(KEY, Date.now()) : j.retry || localStorage.removeItem(KEY); } catch (e) {} return j; });
+  }
+  var needCard = !referral && card.imgs.length;
+  var checking = needCard ? verify() : Promise.resolve({ valid: true });
+  checking.catch(function () {});
+  if (Date.now() - saved < 864e5) checking = Promise.resolve({ valid: true });
+
+  function message() {
+    if (referral) {
+      var who = q.get('rname');
+      return { type: 'text', text: '🎁 ' + (who ? '「' + who + '」' : '好友') + ' 送你一張【MOMO 數位名片體驗券】！\n\n加入即獲得 15 天免費試用，無限轉發專屬數位名片 😊\n\n📲 點連結加入，推薦碼會自動帶入 👇\n' +
+        'https://line.me/R/oaMessage/' + BOT_ID + '/?' + encodeURIComponent('推薦碼 ' + (q.get('code') || '')) };
+    }
+    // 朋友點名片一樣能再轉分享，所以參數要完整帶過去
+    var next = 'https://liff.line.me/' + LIFF_ID + '?row=' + encodeURIComponent(card.row) + '&name=' + encodeURIComponent(card.name) +
+      '&img1=' + encodeURIComponent(card.imgs[0]) + '&ratio=' + encodeURIComponent(ratio) + (card.imgs[1] ? '&img2=' + encodeURIComponent(card.imgs[1]) : '');
+    var bubbles = card.imgs.map(function (u) {
+      return { type: 'bubble', size: 'giga', body: { type: 'box', layout: 'vertical', paddingAll: '0px', contents: [
+        { type: 'image', url: u, size: 'full', aspectMode: 'fit', aspectRatio: ratio, gravity: 'center', action: { type: 'uri', uri: next } }] } };
+    });
+    return { type: 'flex', altText: (card.name + ' 的專屬名片').slice(0, 400), contents: bubbles.length > 1 ? { type: 'carousel', contents: bubbles } : bubbles[0] };
+  }
+
+  // 記分享次數：丟出去就好，不等它回來
+  function track() {
+    var b = JSON.stringify({ api: 'trackShare', row: card.row, name: card.name, img: card.id });
+    try { if (navigator.sendBeacon && navigator.sendBeacon(API, b)) return; } catch (e) {}
+    fetch(API, { method: 'POST', body: b, keepalive: true, mode: 'no-cors' }).catch(function () {});
+  }
+
+  function ready(text) { say(text); $('share').disabled = false; $('share').hidden = false; $('close').hidden = !liff.isInClient(); }
+
+  function share() {
+    $('share').disabled = true; say('選擇要分享的好友…');
+    return liff.shareTargetPicker([message()], { isMultiple: true }).then(function (res) {
+      if (!res) return ready(referral ? '還沒分享出去' : '還沒分享出去，要分享時按下面的按鈕');
+      if (needCard) track();
+      say('✅ 已分享');
+      if (liff.isInClient()) setTimeout(function () { liff.closeWindow(); }, 250); else ready('✅ 已分享');
+    }).catch(function (e) { ready('沒有開啟成功，請再按一次（' + (e.message || e) + '）'); });
+  }
+  $('share').onclick = share;
+  $('close').onclick = function () { liff.closeWindow(); };
+
+  function start() {
+    if (!referral && !needCard) return say('❌ 找不到名片資料，請回聊天室重新點名片');
+    say(referral ? '準備分享推薦訊息…' : '正在開啟好友選單…');
+    liff.init({ liffId: LIFF_ID }).then(function () {
+      if (!liff.isLoggedIn()) {                      // 電腦或一般瀏覽器：登入 LINE 後一樣能分享
+        $('share').textContent = '用 LINE 登入並分享'; $('share').hidden = false; say('登入 LINE 就能分享這張名片');
+        $('share').onclick = function () { liff.login({ redirectUri: location.href }); };
+        return;
+      }
+      if (!liff.isApiAvailable('shareTargetPicker')) return say('⚠️ 這個版本的 LINE 不支援分享，請更新 LINE 後再試');
+      return checking.then(function (v) {
+        if (!v.valid) { $('close').hidden = !liff.isInClient(); return say(v.message || '⏰ 名片已過期，請洽專人開通。'); }
+        // 在 LINE 裡直接跳出好友選單；一般瀏覽器要使用者自己按，否則彈出視窗會被擋
+        if (liff.isInClient()) return share();
+        ready('按下面的按鈕選擇好友');
+      }, function () {
+        $('share').hidden = false; $('share').textContent = '重試'; say('連線不穩，請再試一次');
+        $('share').onclick = function () { location.reload(); };
+      });
+    }).catch(function (e) { say('LINE 開啟失敗，請關掉再點一次名片（' + (e.message || e) + '）'); });
+  }
+
+  var s = document.createElement('script');
+  s.src = 'https://static.line-scdn.net/liff/edge/2/sdk.js'; s.charset = 'utf-8';
+  s.onload = start; s.onerror = function () { say('網路不穩，請關掉再點一次名片'); };
+  document.head.appendChild(s);
+})();
+</script>
+</body>
+</html>
