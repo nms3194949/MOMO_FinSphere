@@ -23,7 +23,9 @@ const GROUPS = [
   { k:'cross', n:'跨市場監控', s:'cm', m:'list', rule:BD(1,3), d:'燈號紀錄；週報另寄 Email' },
   { k:'kalshi', n:'Kalshi 金融預測監控', s:'ks', m:'list', rule:H(3,12), d:'每小時抓一次，Telegram 通知' },
   { k:'iv', n:'權證隱波紀錄', s:'wr', m:'list', rule:BD(2,4), d:'IVHistory 每日一欄' },
-  { k:'twse', n:'台股監測', s:'tw', m:'ms', rule:BD(1,2), d:'盤中更新，看檔案最後異動時間' } ]],
+  { k:'twse', n:'台股監測', s:'tw', m:'ms', rule:BD(1,2), d:'盤中更新，看檔案最後異動時間' },
+  { k:'stockbase', n:'低檔均線糾結', site:1, m:'one', rule:BD(1,2), d:'網站上的資料交易日；平日 18:30 掃描、20:30 補跑' },
+  { k:'snapshot', n:'網站數據快照', site:1, m:'one', rule:H(32,50), d:'經濟指標、配置策略、配息健康度；每天約 06:17' } ]],
  ['內容與社群', [
   { k:'news', n:'財經新聞整理', s:'news', m:'list', rule:H(26,50), d:'每天約 09:30 新聞評分' },
   { k:'hot', n:'熱門話題蒐集', s:'hot', m:'list', rule:D(1,2), d:'每日話題、YouTube 發燒' },
@@ -62,14 +64,14 @@ const SCHEDULE = [
   { n:'Daily_Lab', src:'gas', p:'市場季節性分析_MRI', d:ALL7, t:['05:50', '08:20'], job:'計算每日季節性比較並推送網站 /daily/；資料過期 45 分鐘後自動重試' },
   { n:'龍虎榜爬蟲', src:'gas', p:'基金龍虎榜', d:ALL7, t:['06:00'], job:'抓 MoneyDJ 龍虎榜，接著跑全市場類別表現（lbpRunAll）' },
   { n:'MRI 指數版', src:'gas', p:'市場季節性分析_MRI', d:ALL7, t:['06:10', '08:40'], job:'mrixDaily：抓 6 類資產近 90 天價格接上已存歷史，計算指數版 MRI 與兩版比較；08:40 為補救重跑' },
-  { n:'網站數據快照', src:'gh', p:'MOMO_FinSphere（snapshot.yml）', d:ALL7, t:['06:17'], job:'FRED 經濟指標、配置策略、配息健康度、龍虎榜資料寫回網站' },
+  { n:'網站數據快照', src:'gh', p:'MOMO_FinSphere（snapshot.yml）', d:ALL7, t:['~06:17'], job:'由 MOMO_StatusAPI 準時觸發。FRED 經濟指標、配置策略、配息健康度、龍虎榜資料寫回網站' },
   { n:'平台基金同步', src:'gas', p:'元大安達基金同步', d:ALL7, t:['~07:30'], job:'元大（鉅亨）、安達（MoneyDJ）基金績效與風險寫入 Latest' },
   { n:'每日備份', src:'gas', p:'備份', d:ALL7, t:['08:00'], job:'複製基金資料庫與 LineCRM 各一份' },
   { n:'Heartbeat', src:'claude', p:'Claude 排程', d:ALL7, t:['08:08', '14:08', '20:08'], job:'每 6 小時看信箱與行事曆，有需要處理的才通知' },
   { n:'Morning brief', src:'claude', p:'Claude 排程', d:ALL7, t:['08:38'], job:'早上簡報：今天行程、重要信件' },
   { n:'ShareGo 帳號數據', src:'gas', p:'ShareGO', d:ALL7, t:['09:00'], job:'寫入 IG 帳號與貼文成效' },
   { n:'理財動物摘要', src:'gas', p:'現金流人生地圖_作答', d:ALL7, t:['09:00'], job:'寄昨日作答摘要（有新作答才寄）' },
-  { n:'MRI 圖卡', src:'gh', p:'MOMO_FinSphere（mri.yml）', d:ALL7, t:['09:07', '13:07', '22:37'], job:'更新 MRI 頁與圖卡；09:07、13:07 是前一晚延遲時的備援' },
+  { n:'MRI 圖卡', src:'gh', p:'MOMO_FinSphere（mri.yml）', d:ALL7, t:['~23:15'], job:'由 MOMO_StatusAPI 準時觸發，更新 MRI 頁與圖卡；GitHub 自己的排程留作備援，常晚好幾小時' },
   { n:'保單抗損檢查', src:'gas', p:'moneyDJ爬蟲整合（保單風控通知）', d:ALL7, t:['09:10'], job:'抗損低於 15% 寄信；再跌一級或恢復也通知' },
   { n:'保單本金週報', src:'gas', p:'moneyDJ爬蟲整合（保單風控通知）', d:[1], t:['09:20'], job:'每張保單近一週／一個月變動、水位、抗損' },
   { n:'自動化日報', src:'gas', p:'MOMO_StatusAPI（自動化監控通知）', d:ALL7, t:['09:30'], job:'全部正常也寄，列出異常與各資料最後更新' },
@@ -80,7 +82,7 @@ const SCHEDULE = [
   { n:'理財百科', src:'claude', p:'Claude 排程', d:[1, 4], t:['14:17'], job:'寫 1 篇理財百科，排程 2 天後 20:30 上架' },
   { n:'方格子文章包', src:'claude', p:'Claude 排程', d:[3, 6], t:['15:23'], job:'寫 1 篇長文＋封面與內文圖，交給你手動發' },
   { n:'基金淨值爬蟲', src:'gas', p:'moneyDJ爬蟲整合（基金戰情室）', d:ALL7, t:['~18:00'], job:'抓 MoneyDJ 淨值寫入 Database（約 18–19 點）' },
-  { n:'低檔均線糾結', src:'gh', p:'MOMO_FinSphere（stock-base-scan.yml）', d:[1, 2, 3, 4, 5], t:['18:30', '20:30'], job:'收盤後掃描上市櫃底部型態；20:30 是補跑' },
+  { n:'低檔均線糾結', src:'gh', p:'MOMO_FinSphere（stock-base-scan.yml）', d:[1, 2, 3, 4, 5], t:['~18:30', '~20:30'], job:'由 MOMO_StatusAPI 準時觸發，收盤後掃描上市櫃底部型態；20:30 是補跑' },
   { n:'ShareGo IG 發文', src:'claude', p:'Claude 排程', d:[2, 4, 6], t:['19:47'], job:'做 1 則輪播交給 GAS 發文＋限動；週二加做週報' },
   { n:'IG → 部落格', src:'claude', p:'Claude 排程', d:ALL7, t:['21:47'], job:'IG 新貼文轉成部落格文章上架；沒新貼文就略過' },
   { n:'MRI 計算', src:'gas', p:'moneyDJ爬蟲整合（MRI_Lab）', d:ALL7, t:['22:00'], job:'用基金淨值算 MRI（基金版），寫入 MRI_Lab' }
@@ -148,6 +150,11 @@ const KEYS = [
    uses:['stock-base-scan.yml：平日 18:30／20:30 把個股 K 線圖推到 stock-base-data'],
    mon:['低檔均線糾結（GitHub Actions）'], fail:'掃描照跑，但個股圖表不更新（Actions 紀錄寫「未設定 STOCK_DATA_TOKEN」或 push 失敗）',
    life:'Fine-grained token，到期日是你建立時設定的', perm:'stock-base-data：Contents 讀寫', renew:GH_RENEW.replace('貼到下面的位置', '在 Secrets 按 STOCK_DATA_TOKEN 的鉛筆更新'), exp:'' },
+ { id:'gh-dispatch', kind:'gh', n:'GitHub token（準時觸發用）', acct:'repo：MOMO_FinSphere',
+   where:'GAS「MOMO_StatusAPI」→ 指令碼屬性', prop:'GH_DISPATCH_TOKEN',
+   uses:['準時觸發低檔均線糾結、網站數據快照、MRI 圖卡'],
+   mon:['低檔均線糾結', '網站數據快照'], fail:'收到 Apps Script 執行失敗信；網站資料改由 GitHub 自己的排程更新，會晚好幾小時',
+   life:'Fine-grained token，到期日是你建立時設定的', perm:'MOMO_FinSphere：Actions 讀寫', renew:GH_RENEW, exp:'' },
  { id:'gh-claude', kind:'gh', n:'Claude 的 GitHub 連線（不是 token）', acct:'所有網站 repo',
    where:'GitHub → Settings → Applications → Claude（GitHub App）', prop:'—',
    uses:['Claude 直接推送 MOMO_FinSphere、momo-blog、nms3194949.github.io、CRM_MOMO、momo-story-video', 'Claude 排程：IG → 部落格、理財百科、CRM 網站'],
@@ -156,9 +163,9 @@ const KEYS = [
  { id:'o-fred', kind:'other', n:'FRED API key', acct:'MOMO_FinSphere',
    where:'GitHub → MOMO_FinSphere → Secrets', prop:'FRED_API_KEY', uses:['snapshot.yml／check-indicators.yml：經濟指標頁'], mon:['網站數據快照'], fail:'經濟指標停更', life:'不會過期', renew:'fred.stlouisfed.org → My Account → API Keys', exp:'' },
  { id:'o-finmind', kind:'other', n:'FinMind token', acct:'MOMO_FinSphere',
-   where:'GitHub → MOMO_FinSphere → Secrets', prop:'FINMIND_TOKEN', uses:['stock-base-scan.yml：台股資料與籌碼'], mon:['低檔均線糾結'], fail:'掃描失敗或籌碼空白', life:'依 FinMind 帳號方案', renew:'finmindtrade.com 會員中心重新取得', exp:'' },
+   where:'GitHub → MOMO_FinSphere → Secrets', prop:'FINMIND_TOKEN', uses:['stock-base-scan.yml：台股基本面（EPS、營收）'], mon:['低檔均線糾結'], check:'2026-12-22 查到目前沒有設定；沒設也能跑，但每天可查的次數較少', fail:'基本面更新變慢（掃描照跑）', life:'依 FinMind 帳號方案', renew:'finmindtrade.com 會員中心重新取得', exp:'' },
  { id:'o-line', kind:'other', n:'LINE Messaging API token', acct:'MOMO_FinSphere',
-   where:'GitHub → MOMO_FinSphere → Secrets', prop:'LINE_CHANNEL_ACCESS_TOKEN、LINE_TO', uses:['stock-base-scan.yml：重大事件 LINE 通知'], mon:['低檔均線糾結'], fail:'收不到 LINE 通知（掃描照跑）', life:'長效 token 不會過期，除非重新發行', renew:'LINE Developers → 該 Channel → Messaging API → Channel access token', exp:'' },
+   where:'GitHub → MOMO_FinSphere → Secrets', prop:'LINE_CHANNEL_ACCESS_TOKEN、LINE_TO', uses:['stock-base-scan.yml：重大事件 LINE 通知'], check:'2026-12-22 查到目前沒有設定，所以 LINE 通知沒有送出', mon:['低檔均線糾結'], fail:'收不到 LINE 通知（掃描照跑）', life:'長效 token 不會過期，除非重新發行', renew:'LINE Developers → 該 Channel → Messaging API → Channel access token', exp:'' },
  { id:'o-render', kind:'other', n:'RENDER_KEY（限動產圖 Worker 密碼）', acct:'Cloudflare Worker momo-story',
    where:'GitHub → momo-story-video、CRM_MOMO → Secrets；Worker 端同一把', prop:'RENDER_KEY', uses:['限動動畫上傳到 story.momowinwin.com', 'CRM_MOMO 的產圖流程'], mon:['MRI 每日限動'], fail:'影片傳不上去，自動改發靜態圖', life:'自訂密碼，不會過期', renew:'要換的話 Worker 與兩個 repo 的 Secret 要一起改（交給 Claude 改 Worker）', exp:'' }
 ];
@@ -200,7 +207,18 @@ function judge(ts, r) {
   return v <= r.ok ? 'ok' : v <= r.warn ? 'warn' : 'bad';
 }
 
+// 直接讀網站檔案的監控項目（網頁與 GAS「自動化監控通知」共用）：抓 SITE[].path 的 JSON，用 siteValue 取出日期放進 items
+const SITE = [
+  { k:'stockbase', path:'/MOMO_FinSphere/data/stock-base/status.json' },
+  { k:'snapshot', path:'/MOMO_FinSphere/data/portfolio.json' }
+];
+function siteValue(k, j) {
+  const v = k === 'stockbase' ? j.trade_date : Date.parse(j.generated);
+  if (!v) throw new Error('檔案裡沒有日期');
+  return v;
+}
 function interpret(c, it, items) {
+  if (!it && c.site) return { state:'off', msg:'這次沒有讀到（自動化監控通知要更新成新版才會檢查）' };
   if (!it) return { state:'bad', err:'API 沒有回傳這一項（MOMO_StatusAPI 可能是舊版）' };
   if (it.err) return { state:'bad', err:it.err };
   const v = it.v; let ts = null, msg = '';
@@ -278,5 +296,5 @@ function evaluate(DATA) {
   return { cnt, alerts, tasks, groups, logRows };
 }
 
-return { KEYS, keyAlerts, SCHEDULE, RECURRING, MONTHLY, UNKNOWN, SHEET, ID, GROUPS, TASKS, TASK_CHANGES, TZ, p2, tp, parseTs, lastTs, fmt, dayNo, bdays, ago, judge, interpret, riseInfo, taskInfo, evaluate };
+return { SITE, siteValue, KEYS, keyAlerts, SCHEDULE, RECURRING, MONTHLY, UNKNOWN, SHEET, ID, GROUPS, TASKS, TASK_CHANGES, TZ, p2, tp, parseTs, lastTs, fmt, dayNo, bdays, ago, judge, interpret, riseInfo, taskInfo, evaluate };
 })();

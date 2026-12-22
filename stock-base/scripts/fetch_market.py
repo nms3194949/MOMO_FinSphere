@@ -9,10 +9,12 @@
 """
 from __future__ import annotations
 
+import csv
 import io
+import json
 import re
 import time
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 
 import pandas as pd
 import requests
@@ -110,27 +112,74 @@ def fetch_universe() -> pd.DataFrame:
 # 官方當日收盤
 # ---------------------------------------------------------------------------
 
+def _twse_rows(fields, data, d) -> list[dict]:
+    fi = {str(f).strip(): k for k, f in enumerate(fields)}
+    ic, iv, ino, inm = fi["收盤價"], fi["成交股數"], fi["證券代號"], fi["證券名稱"]
+    return [{"ticker": str(x[ino]).strip(), "market": "TWSE", "name": str(x[inm]).strip(),
+             "close": _num(x[ic]), "volume": _num(x[iv]), "trade_date": d} for x in data if len(x) > max(ic, iv, ino, inm)]
+
+
+def parse_twse_mi_index(j: dict) -> tuple[list[dict], date | None]:
+    """MI_INDEX（type=ALLBUT0999）：找出有「證券代號＋收盤價」的那張表；非交易日沒有 tables。"""
+    for t in j.get("tables") or []:
+        f = [str(x).strip() for x in t.get("fields") or []]
+        if "證券代號" in f and "收盤價" in f and t.get("data"):
+            d = _parse_date(j.get("date"))
+            return _twse_rows(f, t["data"], d), d
+    return [], None
+
+
+def parse_twse_day_all(raw: bytes) -> tuple[list[dict], date | None]:
+    """STOCK_DAY_ALL：證交所現在固定回 CSV（日期為民國年）；保留舊的 JSON 格式。"""
+    txt = raw.decode("utf-8-sig", "replace").strip()
+    if txt.startswith("{"):
+        j = json.loads(txt)
+        d = _parse_date(j.get("date"))
+        return _twse_rows(j.get("fields") or [], j.get("data") or [], d), d
+    rows = list(csv.reader(io.StringIO(txt)))
+    head = [h.strip() for h in rows[0]]
+    d = _parse_date(rows[1][head.index("日期")])
+    return _twse_rows(head, rows[1:], d), d
+
+
+def _twse_mi_index(back: int = 12) -> tuple[list[dict], date | None]:
+    """從台灣今天往回找最近一個有收盤資料的交易日（盤中、休市日查無資料會往前一天）。"""
+    today = datetime.now(timezone(timedelta(hours=8))).date()
+    for k in range(back):
+        day = today - timedelta(days=k)
+        if day.weekday() >= 5:
+            continue
+        r = _get(f"https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date={day:%Y%m%d}&type=ALLBUT0999&response=json")
+        if r is None:
+            return [], None
+        try:
+            rows, d = parse_twse_mi_index(r.json())
+        except Exception as e:  # noqa: BLE001
+            log(f"[official] TWSE MI_INDEX 解析失敗 {e!r}")
+            return [], None
+        if rows:
+            return rows, d
+        time.sleep(3)
+    return [], None
+
+
 def fetch_official_quotes() -> tuple[pd.DataFrame, dict]:
     """回傳 (quotes, dates)。quotes 欄位 ticker,market,name,close,volume,trade_date。"""
     out, dates = [], {}
 
-    # 上市
-    r = _get("https://www.twse.com.tw/rwd/zh/afterTrading/STOCK_DAY_ALL?response=json")
-    ok = False
-    if r is not None:
-        try:
-            j = r.json()
-            d = _parse_date(j.get("date"))
-            fields = j.get("fields") or []
-            fi = {f: k for k, f in enumerate(fields)}
-            ic, iv, ino, inm = fi.get("收盤價"), fi.get("成交股數"), fi.get("證券代號"), fi.get("證券名稱")
-            for row in j.get("data") or []:
-                out.append({"ticker": str(row[ino]).strip(), "market": "TWSE", "name": str(row[inm]).strip(),
-                            "close": _num(row[ic]), "volume": _num(row[iv]), "trade_date": d})
-            dates["TWSE"] = d
-            ok = d is not None and len(out) > 0
-        except Exception as e:  # noqa: BLE001
-            log(f"[official] TWSE rwd 解析失敗 {e!r}")
+    # 上市：指定日期查「每日收盤行情」→ STOCK_DAY_ALL（CSV）→ openapi（通常慢一個交易日，最後才用）
+    rows, d = _twse_mi_index()
+    if not rows:
+        r = _get("https://www.twse.com.tw/rwd/zh/afterTrading/STOCK_DAY_ALL?response=json")
+        if r is not None:
+            try:
+                rows, d = parse_twse_day_all(r.content)
+            except Exception as e:  # noqa: BLE001
+                log(f"[official] TWSE STOCK_DAY_ALL 解析失敗 {e!r}")
+    ok = bool(rows) and d is not None
+    if ok:
+        out.extend(rows)
+        dates["TWSE"] = d
     if not ok:
         r = _get("https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL")
         if r is not None:

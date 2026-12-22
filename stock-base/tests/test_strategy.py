@@ -273,3 +273,21 @@ def test_chips_parse_and_summary():
     assert s["trust_streak"] == -3 and s["trust_5d"] == -150
     assert s["margin_balance"] == 1050 and s["margin_chg_5d"] == 50 and s["margin_usage_pct"] == 21.0
     assert not s["inst_stale"]
+
+
+# ---------- 官方收盤來源 ----------
+
+def test_twse_day_all_csv():
+    raw = ('日期,證券代號,證券名稱,成交股數,成交金額,開盤價,最高價,最低價,收盤價,漲跌價差,成交筆數\r\n'
+           '"1151222","2330","台積電","30,000,000","1","1","1","1","1,500.00","1","1"\r\n').encode("utf-8")
+    rows, d = fm.parse_twse_day_all(raw)
+    assert str(d) == "2026-12-22" and rows[0]["ticker"] == "2330" and rows[0]["close"] == 1500.0 and rows[0]["volume"] == 3e7
+
+
+def test_twse_mi_index():
+    f = ["證券代號", "證券名稱", "成交股數", "成交筆數", "成交金額", "開盤價", "最高價", "最低價", "收盤價"]
+    j = {"stat": "OK", "date": "20261221", "tables": [{"fields": ["指數", "收盤指數"], "data": [["x", "1"]]},
+                                                     {"fields": f, "data": [["1101", "台泥", "1,000", "1", "1", "1", "1", "1", "--"]]}]}
+    rows, d = fm.parse_twse_mi_index(j)
+    assert str(d) == "2026-12-21" and rows[0]["close"] is None and rows[0]["volume"] == 1000
+    assert fm.parse_twse_mi_index({"stat": "很抱歉，沒有符合條件的資料!"}) == ([], None)

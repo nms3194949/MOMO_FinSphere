@@ -162,7 +162,7 @@
 {
 // 部署好 MOMO_StatusAPI 後，可把網址填在這裡（留空則用這台裝置儲存的網址）
 const API_DEFAULT = 'https://script.google.com/macros/s/AKfycbyxDKODv9Znxr6eOJPYrfLC3PjYI-3jcFEIEJ_9wMAlqr67FPr2LYxATTbyW6AywFU/exec';
-const { KEYS, keyAlerts, SCHEDULE, RECURRING, MONTHLY, UNKNOWN, SHEET, ID, GROUPS, TASKS, TASK_CHANGES, TZ, p2, tp, parseTs, lastTs, fmt, dayNo, bdays, ago, judge, interpret, riseInfo, taskInfo, evaluate } = MOMO_AUTO;
+const { SITE, siteValue, KEYS, keyAlerts, SCHEDULE, RECURRING, MONTHLY, UNKNOWN, SHEET, ID, GROUPS, TASKS, TASK_CHANGES, TZ, p2, tp, parseTs, lastTs, fmt, dayNo, bdays, ago, judge, interpret, riseInfo, taskInfo, evaluate } = MOMO_AUTO;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 
@@ -222,6 +222,13 @@ async function run(refresh) {
     const r = await fetch(`${api}?k=${encodeURIComponent(getKey())}${refresh ? '&refresh=1' : ''}`);
     const j = await r.json();
     if (!j.ok) throw new Error(j.error === 'auth' ? '密碼不符：MOMO_StatusAPI 的 GATE_HASH 和自用工具密碼不同' : (j.error || '未知錯誤'));
+    await Promise.all(SITE.map(async s => {
+      try {
+        const f = await fetch(s.path + '?t=' + Date.now(), { cache: 'no-store' });
+        if (!f.ok) throw new Error('HTTP ' + f.status);
+        j.items[s.k] = { v: siteValue(s.k, await f.json()) };
+      } catch (e) { j.items[s.k] = { err: String(e.message || e) }; }
+    }));
     DATA = j;
     const d = tp(j.generatedAt);
     $('stamp').textContent = `資料時間 ${d.getUTCMonth() + 1}/${p2(d.getUTCDate())} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`;

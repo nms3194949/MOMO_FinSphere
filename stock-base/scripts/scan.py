@@ -172,7 +172,7 @@ def main(argv=None):
     neg_map = {x["ticker"]: x for x in negs}
     out = Path(a.out)
     prev = read_json(out / "latest.json", {})
-    status = {"run_at": now_tpe(), "ok": False, "delayed": False, "messages": []}
+    status = {"run_at": now_tpe(), "ok": False, "delayed": False, "messages": [], "trade_date": prev.get("trade_date")}
 
     # 1. 交易日與官方收盤
     official = pd.DataFrame()
@@ -187,9 +187,12 @@ def main(argv=None):
         trade_date = a.trade_date or (str(d_tw) if d_tw else (str(d_tp) if d_tp else None))
         if d_tw and d_tp and d_tw != d_tp:
             status["messages"].append(f"上市（{d_tw}）與上櫃（{d_tp}）日期不一致，以上市日期為準")
+        if trade_date and not official.empty:   # 只拿同一天的官方收盤來核對，避免跨日比價
+            official = official[official.trade_date.astype(str) == trade_date]
         if trade_date and prev.get("trade_date") == trade_date and prev.get("data_status") == "verified" and not a.force:
             print(f"[scan] {trade_date} 已有正式快照，休市或已執行過 → 跳過（--force 可重算）")
-            status.update(ok=True, skipped=True, messages=status["messages"] + [f"{trade_date} 已處理，跳過"])
+            status.update(ok=True, skipped=True, trade_date=trade_date,
+                          messages=status["messages"] + [f"{trade_date} 已處理，跳過"])
             write_json_atomic(out / "status.json", status, indent=1)
             return 0
         universe = fm.fetch_universe()
