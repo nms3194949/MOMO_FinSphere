@@ -89,7 +89,9 @@
 
   // 記分享次數：丟出去就好，不等它回來
   function track() {
-    var b = JSON.stringify({ api: 'trackShare', row: card.row, name: card.name, img: card.id });
+    var uid = '';                                    // 只給後台比對「是不是名片主人」，不會存下來
+    try { uid = (liff.getContext() || {}).userId || (liff.getDecodedIDToken() || {}).sub || ''; } catch (e) {}
+    var b = JSON.stringify({ api: 'trackShare', row: card.row, name: card.name, img: card.id, uid: uid });
     try { if (navigator.sendBeacon && navigator.sendBeacon(API, b)) return; } catch (e) {}
     fetch(API, { method: 'POST', body: b, keepalive: true, mode: 'no-cors' }).catch(function () {});
   }
