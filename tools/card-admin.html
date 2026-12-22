@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<script src="/MOMO_FinSphere/assets/momo-gate.js"></script>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>名片後台｜自用</title>
+<meta name="theme-color" content="#0c152a">
+<link rel="icon" href="/MOMO_FinSphere/assets/icons/card-admin.svg" type="image/svg+xml">
+<style>
+  :root { --bg: #f6f1e7; --surface: #fffdf8; --ink: #0c152a; --muted: #5c5a52; --line: #e0d6bf; --gold: #a88a3d; --gold-d: #7d6426; --soft: #e8dfc8; --bad: #a33a2c;
+    --sans: -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 var(--sans); padding-bottom: env(safe-area-inset-bottom); }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 16px; }
+  .top { background: var(--ink); color: #f6f1e7; padding-bottom: 20px; }
+  .top a { display: inline-flex; align-items: center; min-height: 48px; color: #c9c5b8; text-decoration: none; font-weight: 700; font-size: 14px; }
+  h1 { margin: 0; font-size: 28px; line-height: 1.25; color: #d2c696; }
+  .top p { margin: 4px 0 0; color: #c9c5b8; font-size: 15px; }
+  button, .btn { font: 700 15px var(--sans); min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--ink); background: var(--ink); color: #f6f1e7; cursor: pointer; }
+  button.soft { background: var(--soft); border-color: #d8caa6; color: var(--ink); } button.bad { background: var(--bad); border-color: var(--bad); }
+  button[disabled] { opacity: .6; cursor: wait; }
+  :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 6px; } .bar input { flex: 1 1 200px; width: auto; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+  .chips button { min-height: 40px; background: transparent; color: var(--ink); border-color: #cdbf9b; font-weight: 600; } .chips button[aria-pressed=true] { background: var(--ink); color: #f6f1e7; border-color: var(--ink); }
+  .list { display: grid; gap: 10px; padding-bottom: 40px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: grid; grid-template-columns: 112px 1fr auto; gap: 14px; align-items: center; }
+  .card img, .noimg { width: 112px; height: 72px; object-fit: contain; background: #efe6cf; border-radius: 8px; display: grid; place-items: center; font-size: 13px; color: var(--muted); }
+  .card b { font-size: 17px; overflow-wrap: anywhere; } .meta { color: var(--muted); font-size: 14px; } .meta .exp { color: var(--bad); font-weight: 700; }
+  .tag { display: inline-block; font-size: 13px; font-weight: 700; padding: 1px 9px; border-radius: 99px; background: #f1e8cf; color: var(--gold-d); margin-left: 6px; vertical-align: 2px; }
+  .act { display: flex; flex-direction: column; gap: 8px; }
+  @media (max-width: 620px) { .card { grid-template-columns: 88px 1fr; } .card img, .noimg { width: 88px; height: 58px; } .act { grid-column: 1 / -1; flex-direction: row; } .act button { flex: 1; padding: 0 8px; } }
+  .msg { padding: 28px 0; text-align: center; color: var(--muted); }
+  dialog { width: min(480px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; border: 1px solid var(--line); border-radius: 16px; padding: 20px; background: var(--bg); color: var(--ink); }
+  dialog::backdrop { background: rgba(12, 21, 42, .6); }
+  dialog h2 { margin: 0 0 8px; font-size: 20px; } dialog p { margin: 8px 0; }
+  label { display: block; font-weight: 700; font-size: 15px; margin-top: 12px; } label small { font-weight: 400; color: var(--muted); }
+  input, select { width: 100%; min-height: 46px; margin-top: 4px; padding: 8px 12px; border: 1px solid #cdbf9b; border-radius: 10px; background: #fff; color: var(--ink); font: 16px var(--sans); }
+  [hidden] { display: none !important; }
+  .two { display: flex; gap: 10px; margin-top: 18px; } .two button { flex: 1; } .err { color: var(--bad); font-weight: 700; } .err:empty { display: none; }
+  .quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .quick button { min-height: 40px; padding: 0 12px; font-size: 14px; }
+  .shot { display: block; max-width: 100%; max-height: 150px; margin-top: 8px; border-radius: 8px; border: 1px solid var(--line); }
+  #toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: #f6f1e7; padding: 12px 20px; border-radius: 99px; font-weight: 700; } #toast:empty { display: none; }
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap"><a href="/MOMO_FinSphere/me/">← 專用工具</a><h1>名片後台</h1><p id="sum">讀取中…</p></div></div>
+<main class="wrap">
+  <div class="bar"><input id="q" type="search" placeholder="搜尋姓名、備註" aria-label="搜尋姓名、備註"><button id="add">＋ 新增名片</button><button id="reload" class="soft">重新整理</button></div>
+  <div class="chips" id="chips" role="group" aria-label="篩選"></div>
+  <div class="list" id="list" aria-live="polite"></div>
+</main>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+<script src="/MOMO_FinSphere/assets/momo-data.js?v=5"></script>
+<script>
+(function () {
+  'use strict';
+  var API = 'https://script.google.com/macros/s/AKfycbzMva3AAJfWxcnpFC_EiwT7M4tGBJU9rsKkFQ9w1vWeCVgrIje1yToK5o6d4PGDJGvf/exec';
+  var all = [], liff = '', kind = 'all', $ = function (id) { return document.getElementById(id); }, dlg = $('dlg');
+  var call = function (op, d) { return MOMO_DATA.call(op, Object.assign({ api: 'admin' }, d), API); };
+  // 文字一律用 textContent，名片內容不會被當成 HTML 執行
+  function h(tag, a, kids) {
+    var e = document.createElement(tag); a = a || {};
+    Object.keys(a).forEach(function (k) { if (k === 'text') e.textContent = a[k]; else if (k in e) e[k] = a[k]; else e.setAttribute(k, a[k]); });
+    (kids || []).forEach(function (x) { if (x) e.append(x); }); return e;
+  }
+  function btn(t, fn, c) { return h('button', { type: 'button', text: t, onclick: fn, className: c || '' }); }
+  function pic(id, w) { return 'https://lh3.googleusercontent.com/d/' + id + '=w' + w; }
+  function title(c) { return c.name + (c.note ? '（' + c.note + '）' : ''); }
+  function day(n) { return new Date(Date.now() + 288e5 + n * 864e5).toISOString().slice(0, 10); }
+  function soon(c) { return !!c.expire && !c.expired && c.expire <= day(30); }
+  var timer; function toast(t) { $('toast').textContent = t; clearTimeout(timer); timer = setTimeout(function () { $('toast').textContent = ''; }, 2600); }
+
+  var KINDS = [['all', '全部', function () { return true; }], ['soon', '30 天內到期', soon], ['expired', '已過期', function (c) { return c.expired; }], ['wait', '等客戶領取', function (c) { return c.wait; }], ['noimg', '還沒放圖', function (c) { return !c.front; }]];
+  function load() {
+    $('sum').textContent = '讀取中…'; $('reload').disabled = true;
+    return call('list').then(function (j) { all = j.cards; liff = j.liff; draw(); }).catch(function (e) {
+      $('sum').textContent = '沒有讀到資料'; $('list').replaceChildren(h('p', { className: 'msg', text: e.message }), btn('再試一次', load));
+    }).finally(function () { $('reload').disabled = false; });
+  }
+  function draw() {
+    var q = $('q').value.trim().toLowerCase(), f = KINDS.find(function (k) { return k[0] === kind; })[2];
+    $('sum').textContent = '共 ' + all.length + ' 張，別人分享累計 ' + all.reduce(function (a, c) { return a + c.others; }, 0) + ' 次';
+    $('chips').replaceChildren.apply($('chips'), KINDS.map(function (k) { var b = btn(k[1] + ' ' + all.filter(k[2]).length, function () { kind = k[0]; draw(); }); b.setAttribute('aria-pressed', k[0] === kind); return b; }));
+    var list = all.filter(function (c) { return f(c) && title(c).toLowerCase().indexOf(q) >= 0; });
+    $('list').replaceChildren.apply($('list'), list.length ? list.map(row) : [h('p', { className: 'msg', text: '沒有符合的名片' })]);
+  }
+  function row(c) {
+    return h('article', { className: 'card' }, [
+      c.front ? h('img', { src: pic(c.front, 240), alt: '', loading: 'lazy' }) : h('div', { className: 'noimg', text: '沒有圖' }),
+      h('div', {}, [h('b', { text: title(c) }), c.wait && h('span', { className: 'tag', text: '等客戶領取' }), !c.uid && h('span', { className: 'tag', text: '公開' }),
+        h('div', { className: 'meta' }, [h('span', { className: c.expired ? 'exp' : '', text: !c.expire ? '沒有期限' : c.expired ? '已於 ' + c.expire + ' 到期' : '效期到 ' + c.expire }), '｜分享 ' + c.shares + '，別人 ' + c.others])]),
+      h('div', { className: 'act' }, [btn('修改', function () { edit(c); }), c.wait && btn('領取連結', function () { claim(c); }, 'soft')])]);
+  }
+
+  // ── 對話框 ──
+  function open(t, kids) { dlg.replaceChildren.apply(dlg, [h('h2', { text: t })].concat(kids.filter(Boolean), [h('p', { className: 'err', id: 'err', role: 'alert' })])); if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
+  function bad(t) { var e = $('err'); if (e) { e.textContent = t; e.scrollIntoView({ block: 'nearest' }); } }
+  function run(b, p, done) {
+    var t = b.textContent; b.disabled = true; b.textContent = '處理中…'; $('err').textContent = '';
+    p().then(done).catch(function (e) { b.disabled = false; b.textContent = t; bad(e.message); });
+  }
+  function field(t, tip, el) { return h('label', {}, [t, tip && h('small', { text: '　' + tip }), el]); }
+  function dates(i, base) {
+    return h('div', { className: 'quick' }, [['加一年', function () { var b = base && base > day(0) ? base : day(0), d = new Date(b + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + 365); return d.toISOString().slice(0, 10); }], ['7 天', function () { return day(7); }], ['30 天', function () { return day(30); }], ['沒有期限', function () { return ''; }]].map(function (x) { return btn(x[0], function () { i.value = x[1](); }, 'soft'); }));
+  }
+  function id(c) { return { key: c.key, row: c.row, oldName: c.name }; }
+
+  function edit(c) {
+    var n = h('input', { value: c.name, maxLength: 40 }), m = h('input', { value: c.note, maxLength: 40 }), e = h('input', { type: 'date', value: c.expire }), u = h('input', { value: c.wait ? '' : c.uid, spellcheck: false, autocapitalize: 'off' });
+    var ok = btn('儲存', function () { run(ok, function () { return call('save', Object.assign(id(c), { name: n.value, note: m.value, expire: e.value, uid: c.wait && !u.value.trim() ? '待認領' : u.value.trim() })); }, function () { dlg.close(); toast('✅ 已儲存'); load(); }); });
+    open('修改名片', [c.front && h('img', { className: 'shot', src: pic(c.front, 600), alt: '名片正面' }), field('姓名', '', n), field('備註', '', m), field('到期日', '空白＝沒有期限', e), dates(e, c.expire),
+      field('綁定的 LINE UID', c.wait ? '等客戶領取中，不用填' : '空白＝公開，所有人的「我的名片」都看得到', u),
+      h('div', { className: 'two' }, [ok, btn('取消', function () { dlg.close(); }, 'soft')]),
+      h('div', { className: 'two' }, [c.front && !c.wait && btn('改發領取連結', function () { remake(c); }, 'soft'), btn('刪除', function () { del(c); }, 'bad')])]);
+  }
+  function del(c) {
+    var ok = btn('確定刪除', function () { run(ok, function () { return call('delete', id(c)); }, function () { dlg.close(); toast('已刪除'); load(); }); }, 'bad');
+    open('刪除「' + title(c) + '」？', [h('p', { text: '名片資料會刪掉，圖片會移到雲端硬碟垃圾桶。已經分享出去的名片也會失效。' }), h('div', { className: 'two' }, [ok, btn('取消', function () { edit(c); }, 'soft')])]);
+  }
+  function remake(c) {
+    var ok = btn('產生連結', function () { run(ok, function () { return call('claim', id(c)); }, function (j) { c.claim = j.claim; c.wait = true; link(c); load(); }); });
+    open('改發領取連結', [h('p', { text: '現在綁定的人會看不到這張名片，由下一個打開連結的人領走。' }), h('div', { className: 'two' }, [ok, btn('取消', function () { edit(c); }, 'soft')])]);
+  }
+  function claim(c) { c.claim ? link(c) : remake(c); }
+  function link(c) {
+    var i = h('input', { value: liff + '?mode=claim&k=' + c.claim, readOnly: true, onfocus: function () { i.select(); } });
+    open('領取連結', [h('p', { text: '傳給「' + c.name + '」。他用 LINE 打開後，名片就綁到他的帳號；連結只能用一次。' }), field('連結', '', i),
+      h('div', { className: 'two' }, [btn('複製', function () { navigator.clipboard.writeText(i.value).then(function () { toast('✅ 已複製'); }, function () { i.focus(); }); }), btn('關閉', function () { dlg.close(); }, 'soft')])]);
+  }
+
+  // 照片先縮到長邊 1600 再上傳
+  function shrink(file) {
+    if (!file) return Promise.resolve('');
+    return new Promise(function (res, rej) {
+      var u = URL.createObjectURL(file), im = new Image();
+      im.onerror = function () { URL.revokeObjectURL(u); rej(new Error('照片讀不出來，請換一張')); };
+      im.onload = function () {
+        var k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'), g = c.getContext('2d');
+        c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', 0.9).split(',')[1]);
+      }; im.src = u;
+    });
+  }
+  function add() {
+    var n = h('input', { maxLength: 40 }), m = h('input', { maxLength: 40 }), f = h('input', { type: 'file', accept: 'image/*' }), b = h('input', { type: 'file', accept: 'image/*' }), e = h('input', { type: 'date', value: day(365) });
+    var u = h('input', { placeholder: 'U 開頭，共 33 個字', spellcheck: false }), uf = field('客戶的 LINE UID', '', u); uf.hidden = true;
+    var o = h('select', { onchange: function () { uf.hidden = o.value !== 'uid'; } }, [['claim', '產生領取連結，傳給客戶'], ['uid', '我知道他的 UID'], ['public', '公開，所有人都看得到']].map(function (x) { return h('option', { value: x[0], text: x[1] }); }));
+    var ok = btn('建立', function () {
+      if (!f.files[0]) return bad('請放正面照片'); if (!n.value.trim()) { n.focus(); return bad('請填姓名'); }
+      run(ok, function () { return Promise.all([shrink(f.files[0]), shrink(b.files[0])]).then(function (x) { return call('add', { name: n.value, note: m.value, expire: e.value, owner: o.value === 'uid' ? u.value.trim() || 'x' : o.value, front: x[0], back: x[1] }); }); },
+        function (j) { toast('✅ 已建立'); if (j.claim) link({ name: n.value, claim: j.claim }); else dlg.close(); load(); });
+    });
+    open('新增名片', [h('p', { text: '照片需要裁切或轉正時，請改用 LINE 裡的「上傳名片」。' }), field('正面照片', '', f), field('背面照片', '可不放', b), field('姓名', '', n), field('備註', '', m), field('給誰用', '', o), uf, field('到期日', '空白＝沒有期限', e), dates(e, ''),
+      h('div', { className: 'two' }, [ok, btn('取消', function () { dlg.close(); }, 'soft')])]);
+  }
+  $('q').oninput = draw; $('add').onclick = add; $('reload').onclick = load; load();
+})();
+</script>
+</body>
+</html>

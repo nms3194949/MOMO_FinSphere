@@ -62,7 +62,7 @@
 
   // app：併入同一個後台的其他工具（policy、loan、funds…），沒填＝原本的資料 API
   function call(op, params, app) {
-    var url = API + (app ? '?app=' + app : '');
+    var url = /^https:/.test(app || '') ? app : API + (app ? '?app=' + app : '');   // 也可以給其他後台的完整網址
     var body = Object.assign({}, params || {}, { op: op });
     var t = getTk();
     var start = t ? Promise.resolve(t) : login();
