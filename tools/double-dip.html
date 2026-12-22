@@ -224,22 +224,13 @@
   <!-- MOMO財商智庫：網站圖示、GA4、統一頁尾與免責聲明 -->
   <link rel="icon" href="/MOMO_FinSphere/assets/icons/double-dip.svg?v=2" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <script src="/MOMO_FinSphere/assets/momo-data.js?v=4"></script>
   <script defer src="/MOMO_FinSphere/assets/momo-site.js"></script>
 </head>
 <body>
 
-<div id="loginGate">
-  <div class="login-card">
-    <div class="eyebrow">MOMO財商智庫</div>
-    <h1>請輸入密碼</h1>
-    <p>一魚雙吃比例試算 — 僅供內部使用</p>
-    <input type="password" id="loginPassword" placeholder="輸入密碼" autocomplete="off">
-    <button id="loginBtn">登入</button>
-    <div class="login-error" id="loginError"></div>
-  </div>
-</div>
 
-<div id="appContent" style="display:none;">
+<div id="appContent">
 <div class="wrap">
 
   <div class="hero">
@@ -367,16 +358,13 @@
 
   <div class="note" style="text-align:center;">
     試算採「配息率簡單相加」估算合併報酬，未逐日計算實際持有天數與配息基準日，正式下單前請以實際申贖與除息日程為準。<br>
-    基金總表由 GAS Web App 讀取「Config」分頁提供，請將程式碼裡的 GAS_URL 換成你部署後的 /exec 網址。<br>
-    本頁密碼為輕量門檔，用來擋非技術人員誤點使用，並非高強度的帳號安全機制。
+    基金總表讀取「Config」分頁的名稱與配息率，登入跟 MOMO專用工具 共用。
   </div>
 
 </div>
 </div>
 
 <script>
-/* ====== 請把這個換成你部署後的 GAS Web App /exec 網址 ====== */
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbzkJnn2nkTaT7Xv7JCdR4jLfb5ViF32z-Qf7jifI9IRH8DPQSKgEnVJbUm5n4RwAmSJTA/exec';
 const DEFAULT_F1_MATCH = 'AMg7月收';
 
 const $ = (id)=>document.getElementById(id);
@@ -389,53 +377,6 @@ function formatMoneyInput(el){
 }
 
 let sheetFunds = [];
-let SITE_PASSWORD = '';
-
-// text/plain 避免瀏覽器對 GAS 發出 CORS 預檢請求（OPTIONS），GAS 不支援預檢會直接失敗
-async function callApi(action){
-  const res = await fetch(GAS_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ action, password: SITE_PASSWORD })
-  });
-  if(!res.ok) throw new Error('HTTP ' + res.status);
-  return res.json();
-}
-
-/* ---------- 登入 ---------- */
-$('loginBtn').addEventListener('click', doLogin);
-$('loginPassword').addEventListener('keydown', e=>{
-  if(e.key === 'Enter'){ e.preventDefault(); doLogin(); }
-});
-
-async function doLogin(){
-  const pw = $('loginPassword').value;
-  const errEl = $('loginError');
-  const btn = $('loginBtn');
-  if(!pw){ errEl.textContent = '請輸入密碼'; return; }
-
-  btn.disabled = true;
-  btn.textContent = '登入中…';
-  errEl.textContent = '';
-
-  try{
-    SITE_PASSWORD = pw;
-    const data = await callApi('login');
-    if(data && data.ok){
-      $('loginGate').style.display = 'none';
-      $('appContent').style.display = 'block';
-      fetchSheetFunds();
-    } else {
-      SITE_PASSWORD = '';
-      errEl.textContent = '密碼錯誤，請再試一次';
-    }
-  } catch(err){
-    errEl.textContent = '連線失敗：' + err.message + '（請確認 GAS_URL 是否正確、已部署為「任何人」可存取）';
-  } finally {
-    btn.disabled = false;
-    btn.textContent = '登入';
-  }
-}
 
 /* ---------- 基金總表 ---------- */
 async function fetchSheetFunds(){
@@ -444,7 +385,7 @@ async function fetchSheetFunds(){
   dotEl.className = 'dot loading';
   statusEl.textContent = '讀取中…';
   try{
-    const data = await callApi('funds');
+    const data = await MOMO_DATA.call('list', {}, 'funds');   // 統一登入，不用另外輸入密碼
     if(!data || !data.ok || !Array.isArray(data.funds)){
       throw new Error(data && data.error ? data.error : '回傳格式錯誤');
     }
@@ -577,6 +518,7 @@ $('applyBothAmt').addEventListener('click', ()=>{
   recalc();
 });
 
+fetchSheetFunds();   // 已通過專用工具密碼頁，直接讀取
 </script>
 </body>
 </html>

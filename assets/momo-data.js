@@ -60,17 +60,19 @@
     return pending;
   }
 
-  function call(op, params) {
+  // app：併入同一個後台的其他工具（policy、loan、funds…），沒填＝原本的資料 API
+  function call(op, params, app) {
+    var url = API + (app ? '?app=' + app : '');
     var body = Object.assign({}, params || {}, { op: op });
     var t = getTk();
     var start = t ? Promise.resolve(t) : login();
     return start.then(function (tk) {
       body.token = tk;
-      return post(body);
+      return post(body, url);
     }).then(function (j) {
       if (j.auth === false) {            // token 過期或被重設 → 重新登入一次
         setTk('');
-        return login().then(function (tk) { body.token = tk; return post(body); });
+        return login().then(function (tk) { body.token = tk; return post(body, url); });
       }
       return j;
     }).then(function (j) {
@@ -79,20 +81,14 @@
     });
   }
 
-  // 健康檢查 API：用統一登入的 token。quiet＝true 時沒登入就回錯誤，不跳登入框（首頁用）
-  // MOMO_StatusAPI 還沒換成新版時，已信任的舊裝置會退回舊的讀法；換好後自動失效
+  // 健康檢查：用統一登入的 token。quiet＝true 時沒登入就回錯誤，不跳登入框（首頁用）
   function status(url, refresh, quiet) {
-    var h = ''; try { h = (JSON.parse(localStorage.getItem('momo_gate_v1') || 'null') || {}).h || ''; } catch (e) {}
     function viaToken(tk) { return post({ token: tk, refresh: !!refresh }, url); }
-    function old() { return fetch(url + '?k=' + encodeURIComponent(h) + (refresh ? '&refresh=1' : '')).then(function (r) { return r.json(); }); }
-    function relogin() {
+    var t = getTk();
+    return (t ? viaToken(t) : Promise.resolve({ ok: false, auth: false })).then(function (j) {
+      if (j.ok || j.auth !== false) return j;
       if (quiet) throw new Error('尚未登入');
       setTk(''); return login().then(viaToken);
-    }
-    var t = getTk();
-    var p = t ? viaToken(t).catch(function (e) { if (h) return old(); throw e; }) : h ? old() : Promise.resolve({ auth: false });
-    return p.then(function (j) {
-      return !j.ok && (j.auth === false || j.error === 'auth' || j.error === 'use_post') ? relogin() : j;
     }).then(function (j) { if (!j.ok) throw new Error(j.error || '讀取失敗'); return j; });
   }
 

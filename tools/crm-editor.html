@@ -90,8 +90,9 @@
   </div>
 </div></div>
 <script>
-const API = 'https://script.google.com/macros/s/AKfycbzFPiKiSIjq4gE5qDagMxPDvfkwiJrjK34b2AGisEFoUNP3U8FCIVq8KxNtxURzBbATSw/exec';
-const TK = 'momo_pw_token';
+const API = 'https://script.google.com/macros/s/AKfycby_KUuE_Jrr3gGGXy8poK1r1uqX2c6R8p4EIDB7c7n0edvcpDEXICkuHzxtzM_zxF86/exec?app=policy';
+const TK = 'momo_data_token';
+try { localStorage.removeItem('momo_pw_token'); } catch (e) {}   // 舊的戰情室登入已停用
 // 分頁設定：title＝卡片標題欄、sub＝副標欄、group＝分組欄、filters＝上方下拉篩選欄、long＝用大文字框的欄
 const TABS = [
   { tab: 'Policies', name: '持倉', title: '基金名稱', sub: ['單位數', '平均價格', '日期'], group: '保單名稱', filters: ['客戶名稱', '保單名稱'] },
@@ -106,8 +107,8 @@ const TABS = [
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let CUR = TABS[0], D = null, F = {}, EDIT = null;
-// 先用舊的戰情室 token，沒有就用 MOMO專用工具 統一登入的 token
-function getTk() { try { return localStorage.getItem(TK) || localStorage.getItem('momo_data_token') || ''; } catch (e) { return ''; } }
+// 統一登入：跟 MOMO專用工具 共用同一把 token
+function getTk() { try { return localStorage.getItem(TK) || ''; } catch (e) { return ''; } }
 function setTk(t) { try { t ? localStorage.setItem(TK, t) : localStorage.removeItem(TK); } catch (e) {} }
 async function api(body) { const r = await fetch(API, { method: 'POST', body: JSON.stringify(Object.assign({ token: getTk() }, body)) }); return r.json(); }
 

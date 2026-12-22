@@ -282,7 +282,7 @@
 
     // 抗損：由保單戰情室自己計算（同一套公式），這裡只讀張數；沒登入過戰情室的裝置不讀
     function policy() {
-      var s = get('momo_pw_sum', null), t = null; try { t = localStorage.getItem('momo_pw_token') || localStorage.getItem('momo_data_token'); } catch (e) {}
+      var s = get('momo_pw_sum', null), t = null; try { t = localStorage.getItem('momo_data_token'); } catch (e) {}
       if (!t || !s) return !!t;
       tile('tPolicy', s.over ? 'bad' : s.low ? 'warn' : 'ok', s.low + ' 張', (s.over ? s.over + ' 張水位超過 90%' : '借款 ' + s.n + ' 張・低於 ' + s.target + '%') + '・' + hm(s.t));
       return Date.now() - s.t > 30 * 6e4;

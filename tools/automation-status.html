@@ -133,7 +133,7 @@
 
 <main><div class="wrap">
   <div id="setup" class="setup" hidden>
-    <strong>第一次使用：貼上 MOMO_StatusAPI 的網址</strong>
+    <strong>第一次使用：貼上 MOMO_PrivateDataAPI 的網址</strong>
     <div class="ds">在 Apps Script 部署成「網頁應用程式」後，複製結尾是 /exec 的網址貼在這裡。這台裝置會記住。</div>
     <input id="apiInput" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
     <button id="apiSave" type="button">儲存並檢查</button>
@@ -144,7 +144,7 @@
   <div id="alerts"><div class="allgood">檢查中…</div></div>
   <div id="groups"></div>
   <div class="legend"><span><i style="background:var(--ok)"></i>正常</span><span><i style="background:var(--warn)"></i>比平常晚，留意</span><span><i style="background:var(--bad)"></i>沒更新或失敗</span><span><i style="background:var(--off)"></i>暫停中／只記錄異動</span></div>
-  <p class="note">交易日資料（淨值、指數）以工作天計算，週末不會誤判。時間一律為台北時間。資料由 MOMO_StatusAPI 讀取，每 2 分鐘最多重算一次。</p>
+  <p class="note">交易日資料（淨值、指數）以工作天計算，週末不會誤判。時間一律為台北時間。資料由 MOMO_PrivateDataAPI 讀取，每 2 分鐘最多重算一次。</p>
   </section>
 
   <section data-p="smap" hidden>
@@ -171,7 +171,7 @@
 <script src="/MOMO_FinSphere/assets/automation-rules.js"></script>
 <script>
 {
-// 部署好 MOMO_StatusAPI 後，可把網址填在這裡（留空則用這台裝置儲存的網址）
+// 部署好 MOMO_PrivateDataAPI 後，可把網址填在這裡（留空則用這台裝置儲存的網址）
 const API_DEFAULT = MOMO_AUTO.API_URL;
 const { SITE, siteValue, KEYS, keyAlerts, SCHEDULE, RECURRING, MONTHLY, UNKNOWN, SHEET, ID, GROUPS, TASKS, TASK_CHANGES, TZ, p2, tp, parseTs, lastTs, fmt, dayNo, bdays, ago, judge, interpret, riseInfo, taskInfo, evaluate } = MOMO_AUTO;
 const $ = id => document.getElementById(id);
@@ -241,7 +241,7 @@ async function run(refresh) {
     const d = tp(j.generatedAt);
     $('stamp').textContent = `資料時間 ${d.getUTCMonth() + 1}/${p2(d.getUTCDate())} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`;
   } catch (e) {
-    $('page-msg').innerHTML = `<div class="alert"><strong>讀不到 MOMO_StatusAPI</strong><p>${esc(e.message || e)}。確認網址正確、部署時「誰可以存取」選了「所有人」。</p></div>`;
+    $('page-msg').innerHTML = `<div class="alert"><strong>讀不到 MOMO_PrivateDataAPI</strong><p>${esc(e.message || e)}。確認網址正確、部署時「誰可以存取」選了「所有人」。</p></div>`;
     $('stamp').textContent = '讀取失敗';
   }
   busy = false; $('go').disabled = false; render();
