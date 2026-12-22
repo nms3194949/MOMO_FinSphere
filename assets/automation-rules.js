@@ -66,10 +66,12 @@ const SCHEDULE = [
   { n:'MRI 指數版', src:'gas', p:'市場季節性分析_MRI', d:ALL7, t:['06:10', '08:40'], job:'mrixDaily：抓 6 類資產近 90 天價格接上已存歷史，計算指數版 MRI 與兩版比較；08:40 為補救重跑' },
   { n:'網站數據快照', src:'gh', p:'MOMO_FinSphere（snapshot.yml）', d:ALL7, t:['~06:17'], job:'由 MOMO_StatusAPI 準時觸發。FRED 經濟指標、配置策略、配息健康度、龍虎榜資料寫回網站' },
   { n:'平台基金同步', src:'gas', p:'元大安達基金同步', d:ALL7, t:['~07:30'], job:'元大（鉅亨）、安達（MoneyDJ）基金績效與風險寫入 Latest' },
+  { n:'跨市場監控', src:'gas', p:'基金龍虎榜（跨市場監控）', d:ALL7, t:['~07:30'], job:'匯率、資金流、股市、趨勢燈號；有變化才寄信' },
   { n:'匯率 USDTWD', src:'gas', p:'moneyDJ爬蟲整合（匯率.gs）', d:ALL7, t:['~08:00', '~21:00'], job:'抓央行收盤匯率寫入 FX；早上那次補前一晚還沒公布的' },
   { n:'每日備份', src:'gas', p:'備份', d:ALL7, t:['08:00'], job:'複製基金資料庫與 LineCRM 各一份' },
   { n:'Heartbeat', src:'claude', p:'Claude 排程', d:ALL7, t:['08:08', '14:08', '20:08'], job:'每 6 小時看信箱與行事曆，有需要處理的才通知' },
   { n:'Morning brief', src:'claude', p:'Claude 排程', d:ALL7, t:['08:38'], job:'早上簡報：今天行程、重要信件' },
+  { n:'跨市場週報', src:'gas', p:'基金龍虎榜（跨市場監控）', d:[6], t:['~09:00'], job:'每週六固定寄一封週報' },
   { n:'ShareGo 帳號數據', src:'gas', p:'ShareGO', d:ALL7, t:['09:00'], job:'寫入 IG 帳號與貼文成效' },
   { n:'理財動物摘要', src:'gas', p:'現金流人生地圖_作答', d:ALL7, t:['09:00'], job:'寄昨日作答摘要（有新作答才寄）' },
   { n:'MRI 圖卡', src:'gh', p:'MOMO_FinSphere（mri.yml）', d:ALL7, t:['~23:15'], job:'由 MOMO_StatusAPI 準時觸發，更新 MRI 頁與圖卡；GitHub 自己的排程留作備援，常晚好幾小時' },
@@ -86,6 +88,7 @@ const SCHEDULE = [
   { n:'低檔均線糾結', src:'gh', p:'MOMO_FinSphere（stock-base-scan.yml）', d:[1, 2, 3, 4, 5], t:['~18:30', '~20:30'], job:'由 MOMO_StatusAPI 準時觸發，收盤後掃描上市櫃底部型態；20:30 是補跑' },
   { n:'ShareGo IG 發文', src:'claude', p:'Claude 排程', d:[2, 4, 6], t:['19:47'], job:'做 1 則輪播交給 GAS 發文＋限動；週二加做週報' },
   { n:'IG → 部落格', src:'claude', p:'Claude 排程', d:[2, 4, 6], t:['21:47'], job:'IG 新貼文轉成部落格文章上架；沒新貼文就略過' },
+  { n:'起漲雷達', src:'gas', p:'基金龍虎榜（起漲雷達）', d:[1, 2, 3, 4, 5], t:['~21:50'], job:'淨值更新後計算燈號，寫入起漲雷達分頁並寄信' },
   { n:'MRI 計算', src:'gas', p:'moneyDJ爬蟲整合（MRI_Lab）', d:ALL7, t:['22:00'], job:'用基金淨值算 MRI（基金版），寫入 MRI_Lab' }
 ];
 // 整天每隔一段時間就跑（不放進行事曆，避免洗版）
@@ -101,8 +104,6 @@ const MONTHLY = [
 ];
 // 時間還沒確認的（確認後移到 SCHEDULE）
 const UNKNOWN = [
-  { n:'起漲雷達', src:'gas', p:'基金起漲通知', job:'起漲雷達分頁' },
-  { n:'跨市場監控', src:'gas', p:'跨市場監控', job:'燈號紀錄；週報寄 Email' },
   { n:'權證隱波', src:'gas', p:'股票監測', job:'IVHistory 每日一欄' },
   { n:'台股監測', src:'gas', p:'台股監測（StockMonitor.gs）', job:'盤中更新' },
   { n:'熱門話題蒐集', src:'gas', p:'熱門話題蒐集', job:'每日話題、YouTube 發燒' },
