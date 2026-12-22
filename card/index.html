@@ -15,7 +15,7 @@
     padding: 24px 18px calc(24px + env(safe-area-inset-bottom)); background: #0c152a; color: #f6f1e7;
     font: 16px/1.6 -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; text-align: center; }
   #cards { display: flex; flex-direction: column; gap: 12px; align-items: center; }
-  #cards img { display: block; width: 100%; max-width: 460px; max-height: 60vh; object-fit: contain; border-radius: 10px; background: #16213b; }
+  #cards img { display: block; width: 100%; max-width: 460px; max-height: 60vh; object-fit: contain; border-radius: 10px; background: #f6f1e7; }
   #status { min-height: 26px; margin: 0; color: #d2c696; }
   #btns { display: flex; flex-direction: column; gap: 10px; align-items: center; }
   button { width: 100%; max-width: 320px; min-height: 48px; border-radius: 999px; font: inherit; font-weight: 700; cursor: pointer; border: 1px solid #a88a3d; }
@@ -51,8 +51,8 @@
     window.CARD = { LIFF_ID: LIFF_ID, API: API, mode: q.get('mode'), k: q.get('k') || '' };
     document.title = q.get('mode') === 'claim' ? '領取名片' : '上傳名片';
     say('開啟中…');
-    var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'upload.css?v=1'; document.head.appendChild(css);
-    ['https://static.line-scdn.net/liff/edge/2/sdk.js', 'upload.js?v=1'].forEach(function (u) {
+    var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'upload.css?v=2'; document.head.appendChild(css);
+    ['https://static.line-scdn.net/liff/edge/2/sdk.js', 'upload.js?v=2'].forEach(function (u) {
       var t = document.createElement('script'); t.src = u; t.async = false; t.charset = 'utf-8';
       t.onerror = function () { say('網路不穩，請關掉再打開一次'); }; document.head.appendChild(t);
     });
@@ -95,7 +95,7 @@
       '&img1=' + encodeURIComponent(card.imgs[0]) + '&ratio=' + encodeURIComponent(ratio) + (card.imgs[1] ? '&img2=' + encodeURIComponent(card.imgs[1]) : '');
     var bubbles = card.imgs.map(function (u) {
       return { type: 'bubble', size: 'giga', body: { type: 'box', layout: 'vertical', paddingAll: '0px', contents: [
-        { type: 'image', url: u, size: 'full', aspectMode: 'fit', aspectRatio: ratio, gravity: 'center', action: { type: 'uri', uri: next } }] } };
+        { type: 'image', url: u, size: 'full', aspectMode: 'fit', aspectRatio: ratio, backgroundColor: '#f6f1e7', gravity: 'center', action: { type: 'uri', uri: next } }] } };
     });
     return { type: 'flex', altText: (card.name + ' 的專屬名片').slice(0, 400), contents: bubbles.length > 1 ? { type: 'carousel', contents: bubbles } : bubbles[0] };
   }

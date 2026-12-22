@@ -49,6 +49,15 @@
     })));
   }
 
+  // 朋友收到時，正反面都用正面的比例；LINE 規定高度最多是寬度的 3 倍
+  function frontAR() {
+    var a = f.size_front ? f.size_front.w / f.size_front.h : 0, m = f.card && /^(\d+):(\d+)$/.exec(f.card.ratio || '');
+    if (!a && m) a = m[1] / m[2];
+    return a ? Math.max(a, 1 / 3) : 0;
+  }
+  function small(side) { var z = f['size_' + side]; return z && z.w < 800 ? note('這張圖偏小（寬 ' + z.w + ' px），朋友看到時可能會模糊，建議換清楚一點的。', 'warn') : null; }
+  function shot(src, alt) { return h('img', { className: 'shot', src: src, alt: alt, style: 'aspect-ratio:' + (frontAR() || 'auto') }); }
+
   // ── 2. 填資料（新增和修改同一個畫面）──
   function form(c, other) {
     f = { card: c, other: !!other, name: c ? c.name : '', note: c ? c.note : '', front: null, back: null, noBack: false, rid: Date.now().toString(36) + Math.random().toString(36).slice(2), term: '365' };
@@ -67,7 +76,7 @@
       src && !locked && h('div', { className: 'row' }, [
         f['raw_' + side] && btn('重新裁切', function () { keep(); openCrop(f['raw_' + side], side); }, 'soft'),
         btn('換一張', pick, 'soft'),
-        side === 'back' && btn('拿掉', function () { keep(); f.back = null; f.raw_back = null; f.noBack = !!(c && c.back); draw(); }, 'soft')])])]);
+        side === 'back' && btn('拿掉', function () { keep(); f.back = null; f.raw_back = null; f.size_back = null; f.noBack = !!(c && c.back); draw(); }, 'soft')])]), src && small(side)]);
   }
 
   function draw() {
@@ -94,7 +103,8 @@
     var back = f.back || (f.noBack ? '' : c && c.back ? pic(c.back) : '');
     var save = btn(c ? '確認修改' : '確認建立', send);
     page('確認內容', [note('朋友收到的名片會長這樣：'),
-      h('img', { className: 'shot', src: f.front || pic(c.front), alt: '名片正面' }), back && h('img', { className: 'shot', src: back, alt: '名片背面' }),
+      shot(f.front || pic(c.front), '名片正面'), small('front'), back && shot(back, '名片背面'), back && small('back'),
+      back && f.size_back && Math.abs(f.size_back.w / f.size_back.h / (frontAR() || 1) - 1) > 0.03 && note('背面和正面比例不同，旁邊會補米白色。想填滿的話，回去重新裁切背面，選「同正面」。'),
       h('div', { className: 'box' }, [h('b', { text: name + (f.note.trim() ? '（' + f.note.trim() + '）' : '') }), note(c ? until(c) : expireText()),
         c && changed && c.swap === 'credit' && note('換圖會用掉 1 次')]),
       h('p', { id: 'err', className: 'err', role: 'alert' }), save, btn('回去修改', function () { if (!busy) draw(); }, 'link')]);
@@ -137,7 +147,7 @@
       h('img', { className: 'shot', src: f && f.front || pic(c.front), alt: '名片正面' }),
       liff.isApiAvailable('shareTargetPicker') && btn('用 LINE 傳給客戶', function () {
         liff.shareTargetPicker([{ type: 'flex', altText: '你的數位名片做好了，點一下領取', contents: { type: 'bubble', size: 'kilo',
-          hero: { type: 'image', url: pic(c.front, 1080), size: 'full', aspectMode: 'fit', aspectRatio: c.ratio, backgroundColor: '#ffffff' },
+          hero: { type: 'image', url: pic(c.front, 1080), size: 'full', aspectMode: 'fit', aspectRatio: c.ratio, backgroundColor: '#f6f1e7' },
           body: { type: 'box', layout: 'vertical', backgroundColor: '#f6f1e7', paddingAll: '16px', spacing: 'md', contents: [
             { type: 'text', text: c.name + '，你的數位名片做好了', color: '#0c152a', weight: 'bold', size: 'md', wrap: true },
             { type: 'text', text: '點下面的按鈕領取，就能分享給朋友。', color: '#5c5a52', size: 'sm', wrap: true },
@@ -163,13 +173,20 @@
     im.src = url;
   }
   function crop(im, file, side, end) {
-    var scale = Math.min(1, 2400 / Math.max(im.naturalWidth, im.naturalHeight)), quarter = 0, tilt = 0, r = { x: 0, y: 0, w: 1, h: 1 }, box = {};
+    var scale = Math.min(1, 2400 / Math.max(im.naturalWidth, im.naturalHeight)), quarter = 0, tilt = 0, r = { x: 0, y: 0, w: 1, h: 1 }, box = {}, ar = 0;
     var cv = h('canvas'), corners = ['nw', 'ne', 'sw', 'se'], frame = h('div', { id: 'frame' }, corners.map(function (k) { return h('i', { 'data-k': k, style: (k[0] === 'n' ? 'top:0;' : 'top:100%;') + (k[1] === 'w' ? 'left:0' : 'left:100%') }); }));
     var stage = h('div', { id: 'stage' }, [cv, frame]);
-    var range = h('input', { type: 'range', min: -15, max: 15, step: 0.5, value: 0, oninput: function () { tilt = Number(range.value); paint(); } });
-    var ui = h('div', { id: 'crop', role: 'dialog', 'aria-label': '裁切照片' }, [h('b', { text: '拖曳四個角，框住名片' }), stage,
+    var range = h('input', { type: 'range', min: -15, max: 15, step: 0.5, value: 0, oninput: function () { tilt = Number(range.value); paint(); if (ar) { r.w = Math.min(r.w, 1 - r.x, (1 - r.y) / tall()); r.h = r.w * tall(); place(); } } });
+    // 固定比例：tall() 是框的高／寬（換算成佔整張圖的比例）
+    function tall() { return cv.width / cv.height / ar; }
+    function setAR(v) { ar = v; r = { x: 0, y: 0, w: 1, h: 1 }; if (ar) { r.w = Math.min(1, 1 / tall()); r.h = r.w * tall(); r.x = (1 - r.w) / 2; r.y = (1 - r.h) / 2; } place(); }
+    var same = side === 'back' ? frontAR() : 0;
+    var kinds = [same && ['同正面', same], ['自由', 0], ['名片', 5 / 3], ['直式', 3 / 5], ['方形', 1]].filter(Boolean);
+    var picks = kinds.map(function (k, i) { return btn(k[0], function () { setAR(k[1]); mark(i); }, 'pick'); });
+    function mark(n) { picks.forEach(function (b, i) { b.setAttribute('aria-pressed', i === n ? 'true' : 'false'); }); }
+    var ui = h('div', { id: 'crop', role: 'dialog', 'aria-label': '裁切照片' }, [h('b', { text: '拖曳四個角，框住名片' }), stage, h('div', { className: 'row', role: 'group', 'aria-label': '裁切比例' }, picks),
       h('label', {}, ['微調歪斜', range]),
-      h('div', { className: 'row' }, [btn('轉 90°', function () { quarter = (quarter + 1) % 4; r = { x: 0, y: 0, w: 1, h: 1 }; paint(); }, 'soft'), btn('取消', close, 'soft'), btn('完成', ok, 'go')])]);
+      h('div', { className: 'row' }, [btn('轉 90°', function () { quarter = (quarter + 1) % 4; paint(); setAR(ar); }, 'soft'), btn('取消', close, 'soft'), btn('完成', ok, 'go')])]);
     document.body.appendChild(ui); addEventListener('resize', place);
 
     function paint() {
@@ -190,7 +207,12 @@
       if (!drag) return;
       var dx = (e.clientX - drag.x) / box.w, dy = (e.clientY - drag.y) / box.h, o = drag.r, k = drag.k, m = 0.12;
       if (!k) { r.x = lim(o.x + dx, 0, 1 - o.w); r.y = lim(o.y + dy, 0, 1 - o.h); }
-      else {
+      else if (ar) {                                  // 固定比例：對角不動，寬高一起變
+        var t = tall(), L = k[1] === 'w', T = k[0] === 'n', W = o.w + (L ? -dx : dx), hh = (o.h + (T ? -dy : dy)) / t;
+        W = Math.abs(W - o.w) > Math.abs(hh - o.w) ? W : hh;
+        W = Math.min(Math.max(W, m, m / t), L ? o.x + o.w : 1 - o.x, (T ? o.y + o.h : 1 - o.y) / t);
+        r = { x: L ? o.x + o.w - W : o.x, y: T ? o.y + o.h - W * t : o.y, w: W, h: W * t };
+      } else {
         if (k[1] === 'w') { r.x = lim(o.x + dx, 0, o.x + o.w - m); r.w = o.x + o.w - r.x; } else r.w = lim(o.w + dx, m, 1 - o.x);
         if (k[0] === 'n') { r.y = lim(o.y + dy, 0, o.y + o.h - m); r.h = o.y + o.h - r.y; } else r.h = lim(o.h + dy, m, 1 - o.y);
       }
@@ -202,10 +224,10 @@
       var sw = r.w * cv.width, sh = r.h * cv.height, k = Math.min(1, 1600 / Math.max(sw, sh)), out = h('canvas');
       out.width = Math.max(1, Math.round(sw * k)); out.height = Math.max(1, Math.round(sh * k));
       out.getContext('2d').drawImage(cv, r.x * cv.width, r.y * cv.height, sw, sh, 0, 0, out.width, out.height);
-      f[side] = out.toDataURL('image/jpeg', 0.9); f['raw_' + side] = file; if (side === 'back') f.noBack = false;
+      f[side] = out.toDataURL('image/jpeg', 0.9); f['raw_' + side] = file; f['size_' + side] = { w: out.width, h: out.height }; if (side === 'back') f.noBack = false;
       close(); draw();
     }
-    paint();
+    paint(); setAR(same); mark(0);
   }
 
   // ── 開始 ──
