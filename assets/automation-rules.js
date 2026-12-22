@@ -44,7 +44,7 @@ const GROUPS = [
 const TASKS = [
  { id:'trig_01Y4a8twUZRuX9w8KpSCxCgN', n:'ShareGo IG 發文', sch:'週二、四、六 19:47', w:3, model:'Sonnet', cost:'中', gap:72,
    job:'做 1 則 sharego.club 輪播貼文，交給 GAS 自動發文＋限動；週二加做成效週報與回留言', d:'任務成功≠貼文已發，請對照 GAS 發文結果；GAS 沒回報會在下次補確認' },
- { id:'trig_01YWP1GWkbqdTDvnaWnyS6Hc', n:'IG 新貼文 → 部落格', sch:'每天 21:47', w:7, model:'Sonnet', cost:'低', gap:24,
+ { id:'trig_01YWP1GWkbqdTDvnaWnyS6Hc', n:'IG 新貼文 → 部落格', sch:'週二、四、六 21:47', w:3, model:'Sonnet', cost:'低', gap:72,
    job:'把 IG 同步到待處理區的新貼文轉成 momo-blog 文章上架，補 IG 自動回覆規則與 LINE 圖卡', d:'沒有新貼文時會記「略過」，屬正常' },
  { id:'trig_0176Mkp5RndAtoroZnGfBJPj', n:'方格子文章包', sch:'週三、週六 15:23', w:2, model:'Opus', cost:'高', gap:96,
    job:'挑熱門主題寫 1 篇長文＋封面與內文圖，交給你手動發到方格子', d:'做好文章包交給你手動發' },
@@ -52,7 +52,7 @@ const TASKS = [
    job:'週二做趨勢雷達研究；每次寫 1 篇新頁面（或修正過期頁面），查證後直接上線', d:'自我審核沒過會放 hold 分支等你確認' },
  { id:'trig_01QjEuUYx3ffL81boi7GuvS6', n:'理財百科', sch:'週一、週四 14:17', w:2, model:'Opus', cost:'低', gap:96,
    job:'從題目清單寫 1 篇理財百科，排程 2 天後 20:30 上架', d:'題目用完會通知你補題目' } ];
-const TASK_CHANGES = '12/08 省 token 調整：ShareGo、IG→部落格改用 Sonnet；IG→部落格從每天 2 次改 1 次；ShareGo 等 GAS 最多查 2 次；CRM 趨勢雷達只在週二做。';
+const TASK_CHANGES = '12/08 省 token 調整：ShareGo、IG→部落格改用 Sonnet；IG→部落格從每天 2 次改 1 次（12/22 再改成週二、四、六）；ShareGo 等 GAS 最多查 2 次；CRM 趨勢雷達只在週二做。';
 
 
 // ── 每週排程表（給「排程地圖」用；時間皆為台北時間）──
@@ -85,7 +85,7 @@ const SCHEDULE = [
   { n:'基金淨值爬蟲', src:'gas', p:'moneyDJ爬蟲整合（基金戰情室）', d:ALL7, t:['~18:00'], job:'抓 MoneyDJ 淨值寫入 Database（約 18–19 點）' },
   { n:'低檔均線糾結', src:'gh', p:'MOMO_FinSphere（stock-base-scan.yml）', d:[1, 2, 3, 4, 5], t:['~18:30', '~20:30'], job:'由 MOMO_StatusAPI 準時觸發，收盤後掃描上市櫃底部型態；20:30 是補跑' },
   { n:'ShareGo IG 發文', src:'claude', p:'Claude 排程', d:[2, 4, 6], t:['19:47'], job:'做 1 則輪播交給 GAS 發文＋限動；週二加做週報' },
-  { n:'IG → 部落格', src:'claude', p:'Claude 排程', d:ALL7, t:['21:47'], job:'IG 新貼文轉成部落格文章上架；沒新貼文就略過' },
+  { n:'IG → 部落格', src:'claude', p:'Claude 排程', d:[2, 4, 6], t:['21:47'], job:'IG 新貼文轉成部落格文章上架；沒新貼文就略過' },
   { n:'MRI 計算', src:'gas', p:'moneyDJ爬蟲整合（MRI_Lab）', d:ALL7, t:['22:00'], job:'用基金淨值算 MRI（基金版），寫入 MRI_Lab' }
 ];
 // 整天每隔一段時間就跑（不放進行事曆，避免洗版）
