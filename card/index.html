@@ -46,6 +46,19 @@
   var q = new URLSearchParams(location.search);
   if (!q.get('img1') && !q.get('mode') && q.get('liff.state')) q = new URLSearchParams(q.get('liff.state').replace(/^[^?]*\?/, ''));
 
+  // 上傳名片、認領名片：換成另一套畫面
+  if (/^(upload|claim)$/.test(q.get('mode') || '')) {
+    window.CARD = { LIFF_ID: LIFF_ID, API: API, mode: q.get('mode'), k: q.get('k') || '' };
+    document.title = q.get('mode') === 'claim' ? '領取名片' : '上傳名片';
+    say('開啟中…');
+    var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'upload.css?v=1'; document.head.appendChild(css);
+    ['https://static.line-scdn.net/liff/edge/2/sdk.js', 'upload.js?v=1'].forEach(function (u) {
+      var t = document.createElement('script'); t.src = u; t.async = false; t.charset = 'utf-8';
+      t.onerror = function () { say('網路不穩，請關掉再打開一次'); }; document.head.appendChild(t);
+    });
+    return;
+  }
+
   var driveId = function (u) { var m = /(?:\/d\/|[?&]id=)([\w-]{20,})/.exec(u || ''); return m ? m[1] : ''; };
   var img = function (u) { var id = driveId(u); return id ? 'https://lh3.googleusercontent.com/d/' + id + '=w1080' : /^https:\/\//.test(u || '') ? u : ''; };
   var ratio = (q.get('ratio') || '').replace('-', ':'); if (!/^[1-9]\d{0,4}:[1-9]\d{0,4}$/.test(ratio)) ratio = '16:9';
