@@ -79,8 +79,8 @@ const SCHEDULE = [
   { n:'保單本金週報', src:'gas', p:'moneyDJ爬蟲整合（保單風控通知）', d:[1], t:['09:20'], job:'每張保單近一週／一個月變動、水位、抗損' },
   { n:'自動化日報', src:'gas', p:'MOMO_StatusAPI（自動化監控通知）', d:ALL7, t:['09:30'], job:'全部正常也寄，列出異常與各資料最後更新' },
   { n:'財經新聞整理', src:'gas', p:'財經新聞整理', d:ALL7, t:['~09:30'], job:'新聞評分整理' },
-  { n:'MRI 限動', src:'gas', p:'IG限動_MRI', d:[1, 2, 3, 4, 5, 6], t:['~10:00'], job:'每日市場共振卡發 IG 限動' },
-  { n:'MRI 週回顧', src:'gas', p:'IG限動_MRI', d:[7], t:['~10:00'], job:'週日發一週 MRI 回顧限動' },
+  { n:'MRI 限動', src:'gas', p:'IG自動回應（每日限動）', d:[1, 2, 3, 4, 5, 6], t:['~10:00'], job:'每日市場共振卡發 IG 限動' },
+  { n:'MRI 週回顧', src:'gas', p:'IG自動回應（每日限動）', d:[7], t:['~10:00'], job:'週日發一週 MRI 回顧限動' },
   { n:'CRM 網站', src:'claude', p:'Claude 排程', d:[2, 5], t:['10:43'], job:'週二做趨勢雷達；每次寫 1 篇客帶客新頁面並上線' },
   { n:'理財百科', src:'claude', p:'Claude 排程', d:[1, 4], t:['14:17'], job:'寫 1 篇理財百科，排程 2 天後 20:30 上架' },
   { n:'方格子文章包', src:'claude', p:'Claude 排程', d:[3, 6], t:['15:23'], job:'寫 1 篇長文＋封面與內文圖，交給你手動發' },
@@ -119,14 +119,9 @@ const GH_RENEW = 'GitHub → Settings → Developer settings → Fine-grained to
 const KEYS = [
  { id:'ig-main', kind:'ig', n:'IG 權杖（momo_82786）', acct:'momo_82786',
    where:'GAS「IG自動回應」→ 專案設定 → 指令碼屬性', prop:'IG_TOKEN（IG_AutoPublish 也接受 IG_PUBLISH_TOKEN）',
-   uses:['Webhook_IG：留言／私訊／限動回覆自動回應、關鍵字圖卡', 'Auto_BlogSync：IG 新貼文同步到部落格待處理區', 'IG_AutoPublish：輪播排程自動發文（每 15 分鐘）'],
-   mon:['IG 自動回應', 'IG 新貼文 → 部落格'], fail:'留言不會自動回、新貼文沒進部落格、排程貼文沒發出',
-   life:'60 天；Webhook_IG 的 refreshToken 可自動續期（要有每月觸發器）', renew:IG_RENEW, exp:'', check:'refreshToken 的每月觸發器有沒有設：待確認' },
- { id:'ig-story', kind:'ig', n:'IG 權杖（momo_82786・限動）', acct:'momo_82786',
-   where:'GAS「MOMO每日限動」（排程地圖上的 IG限動_MRI）→ 指令碼屬性', prop:'IG 權杖（屬性名稱待確認）',
-   uses:['StoryDaily：每日 MRI 限動、週六／週日回顧'],
-   mon:['MRI 每日限動（排程任務紀錄）'], fail:'早上 10 點的限動沒發，監控表記「失敗」',
-   life:'60 天；每週日自動換新一次，換新失敗會寄信給你', renew:IG_RENEW, exp:'', check:'屬性名稱待確認' },
+   uses:['Webhook_IG：留言／私訊／限動回覆自動回應、關鍵字圖卡', 'Auto_BlogSync：IG 新貼文同步到部落格待處理區', 'IG_AutoPublish：輪播排程自動發文（每 15 分鐘）', '每日限動：每日 MRI 限動、週六／週日回顧'],
+   mon:['IG 自動回應', 'IG 新貼文 → 部落格', 'MRI 每日限動（排程任務紀錄）'], fail:'留言不會自動回、新貼文沒進部落格、排程貼文和早上的限動沒發出',
+   life:'60 天；每週日 03:00 自動換新（refreshIgToken），換新失敗會通知', renew:IG_RENEW, exp:'' },
  { id:'ig-sharego', kind:'ig', n:'IG 權杖（sharego.club）', acct:'sharego.club',
    where:'GAS「ShareGo_IG_發文」→ 指令碼屬性', prop:'IG_TOKEN_SHAREGO',
    uses:['發文佇列：每 10 分鐘檢查，到時間發貼文與限動', 'ShareGo 帳號數據：每天 09:00 寫入成效', 'Claude 排程「ShareGo IG 發文」做好的貼文靠它發出'],
@@ -143,7 +138,7 @@ const KEYS = [
    mon:['季節性 Daily_Lab'], fail:'/daily/ 頁不更新；Daily_Lab 分頁 A3 顯示 401 Bad credentials',
    life:'Fine-grained token，到期日是你建立時設定的', perm:'momo-blog：Contents 讀寫', renew:GH_RENEW, exp:'' },
  { id:'gh-story', kind:'gh', n:'GitHub token（限動影片用）', acct:'repo：momo-story-video',
-   where:'GAS「MOMO每日限動」→ 指令碼屬性', prop:'GH_TOKEN',
+   where:'GAS「IG自動回應」→ 指令碼屬性', prop:'STORY_GH_TOKEN',
    uses:['約 09:15 叫 GitHub Actions 錄 MRI 限動動畫'],
    mon:['MRI 每日限動（摘要會標「靜態」）'], fail:'不會漏發，但會自動改發靜態圖，監控摘要寫明原因',
    life:'Fine-grained token，到期日是你建立時設定的', perm:'momo-story-video：Contents 讀寫', renew:GH_RENEW, exp:'' },
@@ -169,7 +164,7 @@ const KEYS = [
  { id:'o-line', kind:'other', n:'LINE Messaging API token', acct:'MOMO_FinSphere',
    where:'GitHub → MOMO_FinSphere → Secrets', prop:'LINE_CHANNEL_ACCESS_TOKEN、LINE_TO', uses:['stock-base-scan.yml：重大事件 LINE 通知'], check:'2026-12-22 查到目前沒有設定，所以 LINE 通知沒有送出', mon:['低檔均線糾結'], fail:'收不到 LINE 通知（掃描照跑）', life:'長效 token 不會過期，除非重新發行', renew:'LINE Developers → 該 Channel → Messaging API → Channel access token', exp:'' },
  { id:'o-render', kind:'other', n:'RENDER_KEY（限動產圖 Worker 密碼）', acct:'Cloudflare Worker momo-story',
-   where:'GitHub → momo-story-video、CRM_MOMO → Secrets；Worker 端同一把', prop:'RENDER_KEY', uses:['限動動畫上傳到 story.momowinwin.com', 'CRM_MOMO 的產圖流程'], mon:['MRI 每日限動'], fail:'影片傳不上去，自動改發靜態圖', life:'自訂密碼，不會過期', renew:'要換的話 Worker 與兩個 repo 的 Secret 要一起改（交給 Claude 改 Worker）', exp:'' }
+   where:'GitHub → momo-story-video、CRM_MOMO → Secrets；GAS「IG自動回應」→ 指令碼屬性；Worker 端同一把', prop:'RENDER_KEY', uses:['限動動畫上傳到 story.momowinwin.com', 'CRM_MOMO 的產圖流程'], mon:['MRI 每日限動'], fail:'影片傳不上去，自動改發靜態圖', life:'自訂密碼，不會過期', renew:'要換的話 Worker 與兩個 repo 的 Secret、GAS 屬性要一起改（交給 Claude 改 Worker）', exp:'' }
 ];
 // 到期提醒：14 天內 → 留意；已過期 → 異常
 function keyAlerts() {
