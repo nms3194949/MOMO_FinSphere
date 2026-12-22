@@ -262,7 +262,8 @@ async function api(body) {
   const r = await fetch(API, { method: 'POST', body: JSON.stringify(body) });
   return r.json();
 }
-function getTk() { try { return localStorage.getItem(TK) || ''; } catch (e) { return ''; } }
+// 先用舊的戰情室 token，沒有就用 MOMO專用工具 統一登入的 token
+function getTk() { try { return localStorage.getItem(TK) || localStorage.getItem('momo_data_token') || ''; } catch (e) { return ''; } }
 function setTk(t) { try { t ? localStorage.setItem(TK, t) : localStorage.removeItem(TK); } catch (e) {} }
 
 let MKT = null;
@@ -274,7 +275,7 @@ async function boot(force) {
   $('#loading').hidden = false;
   try {
     const j = await api({ op: 'data', token: t, force: !!force });
-    if (!j.ok) { if (j.auth === false) { setTk(''); return showLogin(); } throw new Error(j.error); }
+    if (!j.ok) { if (j.auth === false) { setTk(''); return getTk() && getTk() !== t ? boot(force) : showLogin(); } throw new Error(j.error); }
     DATA = j; await MKT_P; build(); render(); saveSum();
     $('#login').hidden = true; $('#app').hidden = false; $('#loading').hidden = true;
   } catch (e) { $('#loading').textContent = '讀取失敗：' + e.message; }
@@ -826,7 +827,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#lo
 $('#btnMask').classList.toggle('on', MASK);
 $('#btnMask').onclick = () => { MASK = !MASK; try { localStorage.setItem('momo_pw_mask', MASK ? '1' : '0'); } catch (e) {} $('#btnMask').classList.toggle('on', MASK); if (DATA) { build(); render(); if ($('#detail').classList.contains('show') && CUR) openDetail(CUR.policy); } };
 $('#btnReload').onclick = () => { $('#asof').textContent = '重新讀取中…'; boot(true); };
-$('#btnLogout').onclick = async () => { const t = getTk(); setTk(''); try { await api({ op: 'logout', token: t }); } catch (e) {} showLogin(); };
+$('#btnLogout').onclick = async () => { const t = getTk(); setTk(''); try { localStorage.removeItem('momo_pw_sum'); } catch (e) {} try { await api({ op: 'logout', token: t }); } catch (e) {} momoGateLogout(); };
 boot();
 </script>
 </body>

@@ -106,7 +106,8 @@ const TABS = [
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let CUR = TABS[0], D = null, F = {}, EDIT = null;
-function getTk() { try { return localStorage.getItem(TK) || ''; } catch (e) { return ''; } }
+// 先用舊的戰情室 token，沒有就用 MOMO專用工具 統一登入的 token
+function getTk() { try { return localStorage.getItem(TK) || localStorage.getItem('momo_data_token') || ''; } catch (e) { return ''; } }
 function setTk(t) { try { t ? localStorage.setItem(TK, t) : localStorage.removeItem(TK); } catch (e) {} }
 async function api(body) { const r = await fetch(API, { method: 'POST', body: JSON.stringify(Object.assign({ token: getTk() }, body)) }); return r.json(); }
 
@@ -125,9 +126,10 @@ function renderTabs() {
 async function load() {
   if (!getTk()) return showLogin();
   $('#loading').hidden = false; $('#app').hidden = true;
+  const used = getTk();
   try {
     const j = CUR.tab === '__rb' ? await api({ op: 'edRbGet' }) : await api({ op: 'edGet', tab: CUR.tab });
-    if (!j.ok) { if (j.auth === false) { setTk(''); return showLogin(); } throw new Error(j.error); }
+    if (!j.ok) { if (j.auth === false) { setTk(''); return getTk() && getTk() !== used ? load() : showLogin(); } throw new Error(j.error); }
     D = j; F = {};
     $('#loading').hidden = true; $('#app').hidden = false;
     CUR.tab === '__rb' ? renderRb() : render();
