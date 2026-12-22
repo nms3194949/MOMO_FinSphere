@@ -10,7 +10,7 @@ const GROUPS = [
   { k:'nav', n:'基金淨值 Database', s:'dj', m:'one', rule:BD(1,2), d:'每天 18–19 點抓 MoneyDJ 淨值' },
   { k:'mri', n:'MRI 市場共振指數', s:'dj', m:'one', rule:BD(2,3), d:'MRI_Lab，晚一個交易日屬正常' },
   { k:'qw', n:'全委帳戶淨值', s:'dj', m:'one', rule:BD(2,3), d:'復華／元大全委每日淨值' },
-  { k:'fx', n:'匯率 USDTWD', s:'dj', m:'list', rule:BD(1,2), d:'FX 分頁，回測換算台幣用' } ]],
+  { k:'fx', n:'匯率 USDTWD', s:'dj', m:'list', rule:BD(1,2), d:'FX 分頁，央行收盤匯率；每天 21:00 更新、08:00 補抓' } ]],
  ['平台基金同步', [
   { k:'yuanta', n:'元大人壽（Latest）', s:'ins', m:'one', rule:H(26,50), d:'每天約 07:30 同步績效與風險' },
   { k:'chubb', n:'安達人壽（Chubb_Latest）', s:'ins', m:'one', rule:H(26,50), d:'每天約 07:30 同步' },
@@ -66,6 +66,7 @@ const SCHEDULE = [
   { n:'MRI 指數版', src:'gas', p:'市場季節性分析_MRI', d:ALL7, t:['06:10', '08:40'], job:'mrixDaily：抓 6 類資產近 90 天價格接上已存歷史，計算指數版 MRI 與兩版比較；08:40 為補救重跑' },
   { n:'網站數據快照', src:'gh', p:'MOMO_FinSphere（snapshot.yml）', d:ALL7, t:['~06:17'], job:'由 MOMO_StatusAPI 準時觸發。FRED 經濟指標、配置策略、配息健康度、龍虎榜資料寫回網站' },
   { n:'平台基金同步', src:'gas', p:'元大安達基金同步', d:ALL7, t:['~07:30'], job:'元大（鉅亨）、安達（MoneyDJ）基金績效與風險寫入 Latest' },
+  { n:'匯率 USDTWD', src:'gas', p:'moneyDJ爬蟲整合（匯率.gs）', d:ALL7, t:['~08:00', '~21:00'], job:'抓央行收盤匯率寫入 FX；早上那次補前一晚還沒公布的' },
   { n:'每日備份', src:'gas', p:'備份', d:ALL7, t:['08:00'], job:'複製基金資料庫與 LineCRM 各一份' },
   { n:'Heartbeat', src:'claude', p:'Claude 排程', d:ALL7, t:['08:08', '14:08', '20:08'], job:'每 6 小時看信箱與行事曆，有需要處理的才通知' },
   { n:'Morning brief', src:'claude', p:'Claude 排程', d:ALL7, t:['08:38'], job:'早上簡報：今天行程、重要信件' },
@@ -106,7 +107,7 @@ const UNKNOWN = [
   { n:'台股監測', src:'gas', p:'台股監測（StockMonitor.gs）', job:'盤中更新' },
   { n:'熱門話題蒐集', src:'gas', p:'熱門話題蒐集', job:'每日話題、YouTube 發燒' },
   { n:'新奇資訊題目', src:'gas', p:'新奇資訊紀錄', job:'每 3 天產出 YouTube 題目' },
-  { n:'全委淨值、匯率', src:'gas', p:'moneyDJ爬蟲整合', job:'全委淨值、USDTWD' }
+  { n:'全委淨值', src:'gas', p:'moneyDJ爬蟲整合', job:'復華／元大全委每日淨值' }
 ];
 
 // ── 金鑰與 Token 清單（哪個專案用哪一把；失效時去哪裡換）──
