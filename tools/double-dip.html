@@ -11,215 +11,98 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --navy-deep:#0c152a;
-    --navy-card:#141f3a;
-    --navy-card-2:#182548;
-    --navy-line: rgba(210,198,150,0.16);
-    --gold:#d2c696;
-    --gold-soft: rgba(210,198,150,0.55);
-    --bull:#c98a4a;
-    --bear:#5a7a9e;
-    --ink:#e9e6db;
-    --ink-dim:#9aa3b8;
+    --bg:#f6f1e7; --surface:#fffdf8; --surface-2:#faf6ec;
+    --ink:#0c152a; --ink-2:#44506a; --muted:#7a8296;
+    --line:#e4dccb; --gold:#a88a3d; --gold-soft:#a88a3d; --gold-bg:#f1e8cf;
+    --bull:#b4562b; --bear:#3d5a80;
+    --sans:-apple-system,BlinkMacSystemFont,'PingFang TC','Noto Sans TC','Microsoft JhengHei',sans-serif;
+    --serif:'Noto Serif TC',serif;
   }
   *{box-sizing:border-box;}
-  body{
-    margin:0;
-    background:
-      radial-gradient(circle at 15% -10%, rgba(210,198,150,0.08), transparent 40%),
-      radial-gradient(circle at 100% 0%, rgba(90,122,158,0.10), transparent 45%),
-      var(--navy-deep);
-    color:var(--ink);
-    font-family:'Noto Sans TC', sans-serif;
-    line-height:1.6;
-    padding-bottom:80px;
-  }
-  h1,h2,h3{ font-family:'Noto Serif TC', serif; margin:0; }
+  body{ margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans); line-height:1.6; padding-bottom:80px; }
+  h1,h2,h3{ font-family:var(--serif); margin:0; }
   .wrap{ max-width:920px; margin:0 auto; padding:0 20px; }
-
-  .hero{ padding:56px 0 36px; text-align:center; }
-  .eyebrow{
-    color:var(--gold); letter-spacing:0.35em; font-size:12px; font-weight:700;
-    text-transform:uppercase; margin-bottom:14px;
-  }
-  .hero h1{ font-size:34px; font-weight:900; color:var(--ink); }
+  .hero{ padding:48px 0 28px; text-align:center; }
+  .eyebrow{ color:var(--gold); letter-spacing:.35em; font-size:12px; font-weight:700; margin-bottom:12px; }
+  .hero h1{ font-size:32px; font-weight:900; color:var(--ink); }
   .hero h1 span{ color:var(--gold); }
-  .hero p{ color:var(--ink-dim); margin-top:10px; font-size:14.5px; }
-
-  .cycle{ margin:36px auto 0; max-width:640px; }
+  .hero p{ color:var(--ink-2); margin-top:10px; font-size:14.5px; }
+  .cycle{ margin:28px auto 0; max-width:640px; background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:14px 12px 10px; }
   .cycle svg{ width:100%; height:auto; display:block; }
-  .cycle-caption{
-    display:flex; justify-content:space-between; font-size:12px; color:var(--ink-dim);
-    margin-top:6px; padding:0 8px;
-  }
-
-  .card{
-    background:linear-gradient(180deg, var(--navy-card), var(--navy-card-2));
-    border:1px solid var(--navy-line);
-    border-radius:14px;
-    padding:26px 26px 28px;
-    margin-top:22px;
-    box-shadow:0 20px 40px -24px rgba(0,0,0,0.6);
-  }
-  .card.highlight{
-    border-color:var(--gold-soft);
-    box-shadow:0 20px 44px -20px rgba(210,198,150,0.25), 0 0 0 1px rgba(210,198,150,0.08) inset;
-    position:relative;
-  }
-  .card.highlight::before{
-    content:'';
-    position:absolute; top:0; left:26px; right:26px; height:2px;
-    background:linear-gradient(90deg, transparent, var(--gold), transparent);
-  }
-  .card h2{
-    font-size:18px; color:var(--gold); font-weight:700; margin-bottom:4px;
-    display:flex; align-items:center; gap:10px;
-  }
-  .card h2 .idx{
-    font-family:'Noto Serif TC',serif; font-size:13px; color:var(--navy-deep);
-    background:var(--gold); width:24px;height:24px;border-radius:50%;
-    display:inline-flex; align-items:center; justify-content:center; font-weight:900;
-  }
-  .card .sub{ color:var(--ink-dim); font-size:13px; margin-bottom:18px; }
-
+  .cycle-caption{ display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-top:4px; padding:0 8px; }
+  .card{ background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:24px 24px 26px; margin-top:20px; }
+  .card.highlight{ border-color:var(--gold-soft); position:relative; }
+  .card.highlight::before{ content:''; position:absolute; top:0; left:24px; right:24px; height:3px; border-radius:0 0 3px 3px; background:var(--gold); }
+  .card h2{ font-size:18px; color:var(--ink); font-weight:700; margin-bottom:4px; display:flex; align-items:center; gap:10px; }
+  .card h2 .idx{ font-size:13px; color:var(--surface); background:var(--ink); width:24px;height:24px;border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:900; }
+  .card .sub{ color:var(--ink-2); font-size:13px; margin-bottom:18px; }
   .row{ display:flex; gap:16px; flex-wrap:wrap; }
   .field{ flex:1; min-width:160px; }
-  .field label{ display:block; font-size:12.5px; color:var(--ink-dim); margin-bottom:6px; }
-  input[type=text], input[type=number], select{
-    width:100%; background:rgba(255,255,255,0.03); border:1px solid var(--navy-line);
-    color:var(--ink); padding:10px 12px; border-radius:8px; font-size:14.5px;
-    font-family:'Noto Sans TC',sans-serif;
+  .field label{ display:block; font-size:12.5px; color:var(--ink-2); margin-bottom:6px; font-weight:600; }
+  input[type=text], input[type=number], input[type=search], select{
+    width:100%; background:var(--surface-2); border:1px solid var(--line); color:var(--ink);
+    padding:10px 12px; border-radius:10px; font-size:14.5px; font-family:var(--sans);
   }
-  select{ appearance:none; cursor:pointer; }
-  select option{ background:var(--navy-card); color:var(--ink); }
-  input[type=text]:focus, input[type=number]:focus, select:focus{ outline:none; border-color:var(--gold-soft); }
+  select{ appearance:none; -webkit-appearance:none; cursor:pointer; padding-right:34px;
+    background-image:linear-gradient(45deg,transparent 50%,var(--gold) 50%),linear-gradient(135deg,var(--gold) 50%,transparent 50%);
+    background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%; background-size:5px 5px; background-repeat:no-repeat; }
+  input:focus, select:focus{ outline:none; border-color:var(--gold); box-shadow:0 0 0 3px var(--gold-bg); }
   .unit{ position:relative; }
-  .unit::after{
-    content:attr(data-unit); position:absolute; right:12px; top:50%; transform:translateY(-50%);
-    color:var(--ink-dim); font-size:12.5px; pointer-events:none;
-  }
-
-  .add-btn{
-    background:none; border:1px dashed var(--gold-soft); color:var(--gold);
-    padding:8px 14px; border-radius:8px; font-size:13px; cursor:pointer;
-  }
-  .add-btn:hover{ background:rgba(210,198,150,0.08); }
-
-  .data-status{
-    display:inline-flex; align-items:center; gap:8px; margin-top:22px;
-    background:rgba(255,255,255,0.03); border:1px solid var(--navy-line);
-    border-radius:999px; padding:7px 14px; font-size:12.5px; color:var(--ink-dim);
-  }
-  .data-status .dot{
-    width:9px; height:9px; border-radius:50%; background:var(--ink-dim); flex-shrink:0;
-    box-shadow:0 0 0 3px rgba(255,255,255,0.03);
-  }
-  .data-status .dot.ok{ background:var(--gold); box-shadow:0 0 0 3px rgba(210,198,150,0.18); }
-  .data-status .dot.err{ background:var(--bear); box-shadow:0 0 0 3px rgba(90,122,158,0.2); }
-  .data-status .dot.loading{ background:var(--ink-dim); animation:pulse 1.1s ease-in-out infinite; }
-  @keyframes pulse{ 0%,100%{ opacity:1; } 50%{ opacity:0.35; } }
-  .data-status button{
-    background:none; border:none; color:var(--gold); cursor:pointer; font-size:14px;
-    padding:0; line-height:1; margin-left:2px;
-  }
-  .data-status button:hover{ opacity:0.75; }
-
-  .result-grid{ display:grid; grid-template-columns:repeat(2,1fr); gap:14px; margin-top:6px; }
-  .stat{
-    background:rgba(255,255,255,0.02); border:1px solid var(--navy-line); border-radius:10px;
-    padding:16px 18px;
-  }
-  .stat .label{ font-size:12px; color:var(--ink-dim); margin-bottom:6px; }
-  .stat .value{ font-size:22px; font-weight:700; color:var(--gold); font-family:'Noto Serif TC',serif; }
-  .stat .value small{ font-size:13px; color:var(--ink-dim); font-weight:400; }
+  .unit::after{ content:attr(data-unit); position:absolute; right:12px; top:50%; transform:translateY(-50%); color:var(--muted); font-size:12.5px; pointer-events:none; }
+  .fund-pick{ display:flex; flex-direction:column; gap:8px; }
+  .chips{ display:flex; gap:6px; flex-wrap:wrap; }
+  .chip{ border:1px solid var(--line); background:var(--surface); color:var(--ink-2); border-radius:999px; padding:5px 12px; font:600 12.5px var(--sans); cursor:pointer; }
+  .chip.on{ background:var(--ink); border-color:var(--ink); color:var(--surface); }
+  .fund-meta{ font-size:12.5px; color:var(--muted); }
+  .fund-meta b{ color:var(--gold); }
+  .data-status{ display:inline-flex; align-items:center; gap:8px; margin-top:20px; background:var(--surface); border:1px solid var(--line); border-radius:999px; padding:7px 14px; font-size:12.5px; color:var(--ink-2); }
+  .data-status .dot{ width:9px; height:9px; border-radius:50%; background:var(--muted); flex-shrink:0; }
+  .data-status .dot.ok{ background:var(--gold); box-shadow:0 0 0 3px var(--gold-bg); }
+  .data-status .dot.err{ background:var(--bull); }
+  .data-status .dot.loading{ animation:pulse 1.1s ease-in-out infinite; }
+  @keyframes pulse{ 0%,100%{ opacity:1; } 50%{ opacity:.35; } }
+  .data-status button{ background:none; border:none; color:var(--gold); cursor:pointer; font-size:14px; padding:0; line-height:1; margin-left:2px; }
+  .result-grid{ display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin-top:6px; }
+  .stat{ background:var(--surface-2); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+  .stat .label{ font-size:12px; color:var(--ink-2); margin-bottom:6px; }
+  .stat .value{ font-size:22px; font-weight:700; color:var(--ink); font-family:var(--serif); font-variant-numeric:tabular-nums; }
+  .stat .value small{ font-size:13px; color:var(--muted); font-weight:400; }
   .stat.wide{ grid-column:1/-1; }
-  .mini-btn{
-    margin-top:10px; background:none; border:1px solid var(--navy-line); color:var(--gold);
-    padding:6px 10px; border-radius:7px; font-size:12px; cursor:pointer;
-    font-family:'Noto Sans TC',sans-serif;
-  }
-  .mini-btn:hover{ background:rgba(210,198,150,0.08); border-color:var(--gold-soft); }
-
-  .bar{
-    height:28px; border-radius:8px; overflow:hidden; display:flex; margin-top:10px;
-    border:1px solid var(--navy-line);
-  }
-  .bar .seg-div, .bar .seg-stk{
-    display:flex; align-items:center; justify-content:center;
-    font-size:11.5px; font-weight:700; white-space:nowrap; transition:width .25s ease;
-  }
-  .bar .seg-div{ background:linear-gradient(90deg,#8a7a4c,var(--gold)); color:var(--navy-deep); }
-  .bar .seg-stk{ background:linear-gradient(90deg,var(--bear),#7fa0c4); color:#0c1424; }
-  .bar-legend{ display:flex; justify-content:space-between; font-size:12px; color:var(--ink-dim); margin-top:8px; }
+  .stat.key{ background:var(--ink); border-color:var(--ink); }
+  .stat.key .label{ color:#cdd5e3; } .stat.key .value{ color:#f6f1e7; } .stat.key .value small{ color:var(--gold-soft); }
+  .mini-btn{ margin-top:10px; background:var(--surface); border:1.5px solid var(--ink); color:var(--ink); padding:6px 12px; border-radius:999px; font:700 12px var(--sans); cursor:pointer; }
+  .mini-btn:hover{ background:var(--ink); color:var(--surface); }
+  .bar{ height:28px; border-radius:8px; overflow:hidden; display:flex; margin-top:10px; border:1px solid var(--line); }
+  .bar .seg-div, .bar .seg-stk{ display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:700; white-space:nowrap; transition:width .25s ease; }
+  .bar .seg-div{ background:var(--gold); color:var(--surface); }
+  .bar .seg-stk{ background:var(--ink); color:var(--surface); }
+  .bar-legend{ display:flex; justify-content:space-between; gap:10px; font-size:12px; color:var(--ink-2); margin-top:8px; }
   .bar-legend span.dot{ display:inline-block; width:8px;height:8px;border-radius:50%; margin-right:6px; }
-  .dot.gold{ background:var(--gold); } .dot.blue{ background:var(--bear); }
-
-  .action-box{
-    margin-top:16px; padding:16px 18px; border-radius:10px; border:1px solid var(--navy-line);
-    background:rgba(255,255,255,0.02);
-    border-left-width:4px;
-  }
+  .dot.gold{ background:var(--gold); } .dot.blue{ background:var(--ink); }
+  .action-box{ margin-top:16px; padding:16px 18px; border-radius:12px; border:1px solid var(--line); background:var(--surface-2); border-left-width:4px; }
   .action-box.buy-div{ border-left-color:var(--bear); }
   .action-box.buy-stk{ border-left-color:var(--bull); }
   .action-box .headline{ font-size:15.5px; font-weight:700; margin-bottom:4px; }
   .action-box.buy-div .headline{ color:var(--bear); }
   .action-box.buy-stk .headline{ color:var(--bull); }
-  .action-box .amount{ font-size:26px; font-weight:900; font-family:'Noto Serif TC',serif; }
-  .action-box .detail{ font-size:13px; color:var(--ink-dim); margin-top:6px; }
+  .action-box .amount{ font-size:26px; font-weight:900; font-family:var(--serif); font-variant-numeric:tabular-nums; }
+  .action-box .detail{ font-size:13px; color:var(--ink-2); margin-top:6px; }
   .action-box .detail .hl{ color:var(--gold); font-weight:700; font-size:14.5px; }
-  .action-box .detail .sub-line{ display:block; margin-top:10px; padding-top:10px; border-top:1px dashed var(--navy-line); }
-
-  .note{ font-size:12px; color:var(--ink-dim); margin-top:16px; border-top:1px solid var(--navy-line); padding-top:14px; }
-
-  @media (max-width:640px){
-    .result-grid{ grid-template-columns:1fr; }
-  }
-
+  .action-box .detail .sub-line{ display:block; margin-top:10px; padding-top:10px; border-top:1px dashed var(--line); }
+  .note{ font-size:12px; color:var(--muted); margin-top:18px; border-top:1px solid var(--line); padding-top:14px; }
+  @media (max-width:640px){ .result-grid{ grid-template-columns:1fr; } }
   @media (max-width:480px){
     .row{ flex-direction:column; gap:12px; }
     .field{ min-width:100%; max-width:100% !important; }
     .card{ padding:20px 18px 22px; }
-    .hero{ padding:40px 0 28px; }
+    .hero{ padding:36px 0 24px; }
     .hero h1{ font-size:27px; }
-    .add-btn, .mini-btn{ padding:11px 16px; font-size:13.5px; width:100%; }
+    .mini-btn{ padding:11px 16px; font-size:13.5px; width:100%; }
     .data-status{ width:100%; justify-content:center; }
-    select, input[type=text], input[type=number]{ font-size:16px; padding:12px 14px; }
-    .stat{ padding:14px 16px; }
+    select, input[type=text], input[type=number], input[type=search]{ font-size:16px; padding:12px 14px; }
+    select{ padding-right:34px; }
     .stat .value{ font-size:19px; }
   }
-
-  /* ---------- LOGIN GATE ---------- */
-  #loginGate{
-    min-height:100vh; display:flex; align-items:center; justify-content:center;
-    padding:20px;
-  }
-  .login-card{
-    background:linear-gradient(180deg, var(--navy-card), var(--navy-card-2));
-    border:1px solid var(--gold-soft);
-    border-radius:16px;
-    padding:40px 32px;
-    max-width:360px;
-    width:100%;
-    text-align:center;
-    box-shadow:0 30px 60px -30px rgba(0,0,0,0.7), 0 0 0 1px rgba(210,198,150,0.08) inset;
-  }
-  .login-card .eyebrow{ margin-bottom:10px; }
-  .login-card h1{ font-size:22px; color:var(--ink); margin-bottom:6px; }
-  .login-card p{ color:var(--ink-dim); font-size:13px; margin-bottom:22px; }
-  .login-card input[type=password]{
-    width:100%; background:rgba(255,255,255,0.03); border:1px solid var(--navy-line);
-    color:var(--ink); padding:12px 14px; border-radius:8px; font-size:16px;
-    font-family:'Noto Sans TC',sans-serif; text-align:center; letter-spacing:0.15em;
-  }
-  .login-card input[type=password]:focus{ outline:none; border-color:var(--gold-soft); }
-  .login-card button{
-    width:100%; margin-top:14px; background:var(--gold); color:var(--navy-deep);
-    border:none; padding:12px 14px; border-radius:8px; font-size:14.5px; font-weight:700;
-    cursor:pointer; font-family:'Noto Sans TC',sans-serif;
-  }
-  .login-card button:hover{ background:#e2d7a8; }
-  .login-card button:disabled{ opacity:0.6; cursor:not-allowed; }
-  .login-error{ color:var(--bear); font-size:12.5px; margin-top:12px; min-height:16px; }
 </style>
   <!-- MOMO財商智庫：網站圖示、GA4、統一頁尾與免責聲明 -->
   <link rel="icon" href="/MOMO_FinSphere/assets/icons/double-dip.svg?v=2" type="image/svg+xml">
@@ -242,19 +125,19 @@
       <svg viewBox="0 0 640 130" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <marker id="arrow" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto">
-            <path d="M0,0 L0,6 L7,3 z" fill="#d2c696"/>
+            <path d="M0,0 L0,6 L7,3 z" fill="#a88a3d"/>
           </marker>
         </defs>
-        <circle cx="140" cy="65" r="52" fill="none" stroke="#d2c696" stroke-width="1.4" opacity="0.55"/>
-        <circle cx="500" cy="65" r="52" fill="none" stroke="#5a7a9e" stroke-width="1.4" opacity="0.55"/>
-        <text x="140" y="60" text-anchor="middle" fill="#e9e6db" font-family="Noto Serif TC" font-size="15" font-weight="700">基金1</text>
-        <text x="140" y="78" text-anchor="middle" fill="#9aa3b8" font-family="Noto Sans TC" font-size="11">月中買入</text>
-        <text x="500" y="60" text-anchor="middle" fill="#e9e6db" font-family="Noto Serif TC" font-size="15" font-weight="700">基金2</text>
-        <text x="500" y="78" text-anchor="middle" fill="#9aa3b8" font-family="Noto Sans TC" font-size="11">月底轉入</text>
-        <path d="M195,50 C 300,10 340,10 445,50" fill="none" stroke="#d2c696" stroke-width="1.6" marker-end="url(#arrow)"/>
-        <path d="M445,82 C 340,122 300,122 195,82" fill="none" stroke="#d2c696" stroke-width="1.6" marker-end="url(#arrow)" opacity="0.6"/>
-        <text x="320" y="18" text-anchor="middle" fill="#d2c696" font-family="Noto Sans TC" font-size="11">賣出轉申購</text>
-        <text x="320" y="128" text-anchor="middle" fill="#9aa3b8" font-family="Noto Sans TC" font-size="10">次月循環</text>
+        <circle cx="140" cy="65" r="52" fill="none" stroke="#a88a3d" stroke-width="1.4" opacity="0.8"/>
+        <circle cx="500" cy="65" r="52" fill="none" stroke="#0c152a" stroke-width="1.4" opacity="0.8"/>
+        <text x="140" y="60" text-anchor="middle" fill="#0c152a" font-family="Noto Serif TC" font-size="15" font-weight="700">基金1</text>
+        <text x="140" y="78" text-anchor="middle" fill="#7a8296" font-family="Noto Sans TC" font-size="11">月中買入</text>
+        <text x="500" y="60" text-anchor="middle" fill="#0c152a" font-family="Noto Serif TC" font-size="15" font-weight="700">基金2</text>
+        <text x="500" y="78" text-anchor="middle" fill="#7a8296" font-family="Noto Sans TC" font-size="11">月底轉入</text>
+        <path d="M195,50 C 300,10 340,10 445,50" fill="none" stroke="#a88a3d" stroke-width="1.6" marker-end="url(#arrow)"/>
+        <path d="M445,82 C 340,122 300,122 195,82" fill="none" stroke="#a88a3d" stroke-width="1.6" marker-end="url(#arrow)" opacity="0.6"/>
+        <text x="320" y="18" text-anchor="middle" fill="#a88a3d" font-family="Noto Sans TC" font-size="11">賣出轉申購</text>
+        <text x="320" y="128" text-anchor="middle" fill="#7a8296" font-family="Noto Sans TC" font-size="10">次月循環</text>
       </svg>
       <div class="cycle-caption"><span>同一筆本金</span><span>兩段配息週期／月</span></div>
     </div>
@@ -285,14 +168,14 @@
     <div class="row" style="margin-top:14px;">
       <div class="field">
         <label>月中基金1</label>
-        <select id="f1Select"><option>讀取中…</option></select>
+        <div class="fund-pick"><div class="chips" id="f1Chips"></div><input type="search" id="f1Q" placeholder="輸入關鍵字篩選，例如 安聯、債、AMg7"><select id="f1Select"><option>讀取中…</option></select><div class="fund-meta" id="f1Meta"></div></div>
         <input type="hidden" id="f1rate" value="9.12">
       </div>
     </div>
     <div class="row" style="margin-top:14px;">
       <div class="field">
         <label>月底基金2（依市場狀況選擇，配息率越高＝股票型比重可留越多）</label>
-        <select id="f2Select"><option>讀取中…</option></select>
+        <div class="fund-pick"><div class="chips" id="f2Chips"></div><input type="search" id="f2Q" placeholder="輸入關鍵字篩選，例如 安聯、債、AMg7"><select id="f2Select"><option>讀取中…</option></select><div class="fund-meta" id="f2Meta"></div></div>
         <input type="hidden" id="f2rate" value="16.74">
       </div>
     </div>
@@ -309,7 +192,7 @@
         <div class="label">合併年化配息率（基金1＋基金2）</div>
         <div class="value" id="rCombined">--</div>
       </div>
-      <div class="stat">
+      <div class="stat key">
         <div class="label">一魚雙吃部位比例（配息基金）</div>
         <div class="value" id="rDivRatio">--</div>
       </div>
@@ -392,7 +275,7 @@ async function fetchSheetFunds(){
     sheetFunds = data.funds;
     dotEl.className = 'dot ok';
     const now = new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'});
-    statusEl.textContent = `已讀取 ${sheetFunds.length} 檔基金（${now} 更新）`;
+    statusEl.textContent = `已讀取 ${sheetFunds.filter(f=>parseFloat(f.rate)>0).length} 檔配息基金（${now} 更新）`;
     populateSelects();
   } catch(err){
     dotEl.className = 'dot err';
@@ -400,42 +283,63 @@ async function fetchSheetFunds(){
   }
 }
 
+/* ---------- 選單：只留有配息率的基金，分類＋排序＋篩選 ---------- */
+const CATS = ['全部','債券','多重資產','股息／收益股','其他'];
+function fundCat(f){
+  if(f.type || f.category){ const t = String(f.type||f.category);
+    if(/債/.test(t)) return '債券'; if(/平衡|多重|資產|配置/.test(t)) return '多重資產'; if(/股/.test(t)) return '股息／收益股'; }
+  const n = f.name;
+  if(/多重|平衡|資產配置|收益成長|股債|智慧數據|入息|收益組合|策略收益/.test(n)) return '多重資產';
+  if(/債|票券|房貸|收益證券|信用|特別股/.test(n)) return '債券';
+  if(/股息|高息|價值|股票|基礎建設|基建|股利|紅利|優質/.test(n)) return '股息／收益股';
+  return '其他';
+}
+const pick = { '1':{cat:'全部',q:''}, '2':{cat:'全部',q:''} };
+function divFunds(){ return sheetFunds.filter(f=> parseFloat(f.rate) > 0).map(f=>({...f, rate:parseFloat(f.rate), cat:fundCat(f)})); }
+
+function renderPick(n, keepName){
+  const sel = $('f'+n+'Select'); const st = pick[n];
+  const cur = keepName || sel.value;
+  const q = st.q.trim().toLowerCase();
+  const list = divFunds().filter(f=> (st.cat==='全部' || f.cat===st.cat) && (!q || f.name.toLowerCase().includes(q)));
+  const groups = (st.cat==='全部' ? CATS.slice(1) : [st.cat]);
+  let html = '';
+  groups.forEach(g=>{
+    const fs = list.filter(f=>f.cat===g).sort((a,b)=>b.rate-a.rate);
+    if(!fs.length) return;
+    html += `<optgroup label="${g}（${fs.length}）">` + fs.map(f=>`<option value="${f.name}" data-rate="${f.rate}">${f.rate.toFixed(2)}%｜${f.name}</option>`).join('') + '</optgroup>';
+  });
+  sel.innerHTML = html || '<option value="">沒有符合的基金</option>';
+  if(cur && list.some(f=>f.name===cur)) sel.value = cur;
+  syncPick(n);
+  $('f'+n+'Chips').innerHTML = CATS.map(c=>{
+    const cnt = c==='全部' ? divFunds().length : divFunds().filter(f=>f.cat===c).length;
+    return cnt ? `<button type="button" class="chip${st.cat===c?' on':''}" data-c="${c}">${c} ${cnt}</button>` : '';
+  }).join('');
+}
+function syncPick(n){
+  const opt = $('f'+n+'Select').selectedOptions[0];
+  const rate = opt && opt.dataset.rate !== undefined ? opt.dataset.rate : 0;
+  $('f'+n+'rate').value = rate;
+  $('f'+n+'Meta').innerHTML = opt && opt.value ? `已選：${opt.value}　配息率 <b>${parseFloat(rate).toFixed(2)}%</b>` : '';
+}
+['1','2'].forEach(n=>{
+  $('f'+n+'Chips').addEventListener('click', e=>{
+    const b = e.target.closest('.chip'); if(!b) return;
+    pick[n].cat = b.dataset.c; renderPick(n); recalc();
+  });
+  $('f'+n+'Q').addEventListener('input', e=>{ pick[n].q = e.target.value; renderPick(n); recalc(); });
+  $('f'+n+'Select').addEventListener('change', ()=>{ syncPick(n); recalc(); });
+});
+
 function populateSelects(){
-  const opts = sheetFunds.map(f=>`<option value="${f.name}" data-rate="${f.rate}">${f.name}（${f.rate}%）</option>`).join('');
-  $('f1Select').innerHTML = opts;
-  $('f2Select').innerHTML = opts;
-
-  const f1default = sheetFunds.find(f=>f.name.includes(DEFAULT_F1_MATCH));
-  if(f1default){
-    $('f1Select').value = f1default.name;
-    $('f1rate').value = f1default.rate;
-  } else if(sheetFunds.length){
-    $('f1Select').selectedIndex = 0;
-    $('f1rate').value = sheetFunds[0].rate;
-  }
-
-  const f2default = sheetFunds.find(f=>f.name.includes('新興市場債券 A 美元') || f.name.includes('新興市場債券A美元'));
-  if(f2default){
-    $('f2Select').value = f2default.name;
-    $('f2rate').value = f2default.rate;
-  } else if(sheetFunds.length){
-    $('f2Select').selectedIndex = 0;
-    $('f2rate').value = sheetFunds[0].rate;
-  }
-
+  const fs = divFunds();
+  const f1 = fs.find(f=>f.name.includes(DEFAULT_F1_MATCH)) || fs[0];
+  const f2 = fs.find(f=>/新興市場債券\s*A\s*美元/.test(f.name)) || fs[0];
+  renderPick('1', f1 && f1.name);
+  renderPick('2', f2 && f2.name);
   recalc();
 }
-
-$('f1Select').addEventListener('change', e=>{
-  const opt = e.target.selectedOptions[0];
-  if(opt && opt.dataset.rate !== undefined){ $('f1rate').value = opt.dataset.rate; }
-  recalc();
-});
-$('f2Select').addEventListener('change', e=>{
-  const opt = e.target.selectedOptions[0];
-  if(opt && opt.dataset.rate !== undefined){ $('f2rate').value = opt.dataset.rate; }
-  recalc();
-});
 
 $('refreshSheet').addEventListener('click', fetchSheetFunds);
 
@@ -444,7 +348,7 @@ function recalc(){
   const target = parseFloat($('target').value)||0;
   const r1 = parseFloat($('f1rate').value)||0;
   const r2 = parseFloat($('f2rate').value)||0;
-  const f2name = $('f2Select').options[$('f2Select').selectedIndex] ? $('f2Select').options[$('f2Select').selectedIndex].text : '基金2';
+  const f2name = $('f2Select').options[$('f2Select').selectedIndex] ? $('f2Select').options[$('f2Select').selectedIndex].value : '基金2';
 
   const combined = r1 + r2;
   const divRatio = combined > 0 ? Math.min(Math.max(target / combined, 0), 1) : 0;
