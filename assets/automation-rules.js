@@ -103,7 +103,7 @@ const MONTHLY = [
 const UNKNOWN = [
   { n:'起漲雷達', src:'gas', p:'基金起漲通知', job:'起漲雷達分頁' },
   { n:'跨市場監控', src:'gas', p:'跨市場監控', job:'燈號紀錄；週報寄 Email' },
-  { n:'權證隱波', src:'gas', p:'權證篩選', job:'IVHistory 每日一欄' },
+  { n:'權證隱波', src:'gas', p:'股票監測', job:'IVHistory 每日一欄' },
   { n:'台股監測', src:'gas', p:'台股監測（StockMonitor.gs）', job:'盤中更新' },
   { n:'熱門話題蒐集', src:'gas', p:'熱門話題蒐集', job:'每日話題、YouTube 發燒' },
   { n:'新奇資訊題目', src:'gas', p:'新奇資訊紀錄', job:'每 3 天產出 YouTube 題目' },

@@ -411,7 +411,7 @@ function mnClass(type,S,K){const r=type==='call'?(S-K)/K:(K-S)/K;if(r>0.015)retu
 function mnLabel(type,S,K){const r=type==='call'?(S-K)/K:(K-S)/K;if(r>0.015)return'ITM';if(r<-0.015)return'OTM';return'ATM';}
 
 /* ===== 篩選器資料載入 ===== */
-const GAS_URL="https://script.google.com/macros/s/AKfycbxtbwd2I9ZElRqtGF5EsieJnFtM-AZuarVDf8merOarSpgzkwwECbTjWwdXzAway5OLqw/exec";
+const GAS_URL="https://script.google.com/macros/s/AKfycbySBA23IAXyKP2xxNAd0n45EWBwRG1JRRJaoHdq51a5b2R_WdXwE2LkAYLNho60E21fZg/exec?app=warrant";  // 後台：GAS「股票監測」專案（權證篩選器已併入）
 const CACHE_NAME='momo-warrant-v3',CACHE_TS='momo-ts3',CACHE_EXP_AT='momo-exp3';  // 資料欄位有變動時改版號，讓各裝置的舊暫存失效
 const HAS_CACHE=typeof caches!=='undefined';
 
@@ -577,7 +577,7 @@ async function fetchLive(force=false){
   if(!need.length)return;
   liveBusy=true; setLiveNote('⚡ 抓即時股價…');
   try{
-    const res=await fetch(GAS_URL+'?op=quote&codes='+encodeURIComponent(need.join(',')));
+    const res=await fetch(GAS_URL+'&op=quote&codes='+encodeURIComponent(need.join(',')));
     const j=await res.json();
     const qs=j.quotes||{};
     for(const c of Object.keys(qs)) LIVE_Q[c]={p:qs[c].price,prev:qs[c].prev,t:qs[c].time,at:now};
