@@ -296,5 +296,7 @@ function evaluate(DATA) {
   return { cnt, alerts, tasks, groups, logRows };
 }
 
-return { SITE, siteValue, KEYS, keyAlerts, SCHEDULE, RECURRING, MONTHLY, UNKNOWN, SHEET, ID, GROUPS, TASKS, TASK_CHANGES, TZ, p2, tp, parseTs, lastTs, fmt, dayNo, bdays, ago, judge, interpret, riseInfo, taskInfo, evaluate };
+// 狀態 API 網址（健康檢查頁與 MOMO專用工具首頁共用）
+const API_URL = 'https://script.google.com/macros/s/AKfycbyxDKODv9Znxr6eOJPYrfLC3PjYI-3jcFEIEJ_9wMAlqr67FPr2LYxATTbyW6AywFU/exec';
+return { API_URL, SITE, siteValue, KEYS, keyAlerts, SCHEDULE, RECURRING, MONTHLY, UNKNOWN, SHEET, ID, GROUPS, TASKS, TASK_CHANGES, TZ, p2, tp, parseTs, lastTs, fmt, dayNo, bdays, ago, judge, interpret, riseInfo, taskInfo, evaluate };
 })();

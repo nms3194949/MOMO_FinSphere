@@ -422,7 +422,11 @@ body.theme-a .range-custom input[type="date"]{background:#fff;color:#0c152a;colo
 .ymode button:first-of-type{border-radius:999px 0 0 999px;} .ymode button:last-of-type{border-radius:0 999px 999px 0;border-left:0;}
 .ymode button.on{background:var(--gold);border-color:var(--gold);color:#0A1221;}
 body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{background:#a88a3d;border-color:#a88a3d;color:#fff;}
-  </style>
+  /* 手機：小於 12px 的字放大（桌機與匯出圖不變） */
+@media screen and (max-width:640px){
+  .contact-text .hint,#load-status,.preset-count,.preset-io,.link-btn,.preset-msg,.fund-item,.fund-name,.fund-group,.fund-group .g-count,.yield-tag,.sub-input label,.weight-row,.lock-hint,.pct,.section-title .hint,.sel-name,.sel-empty,.mdd-table .date-sub,.mdd-note,.corr-legend-labels,.theme-switch,.ymode,.ymode button,.range-chips button,.range-custom,.range-info{font-size:12.5px;}
+}
+</style>
   <!-- MOMO財商智庫：網站圖示、GA4、統一頁尾與免責聲明 -->
   <link rel="icon" href="/MOMO_FinSphere/assets/icons/momo-wealth-simulator.svg?v=2" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">

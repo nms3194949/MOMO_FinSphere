@@ -167,6 +167,7 @@
 </head>
 <body>
 <header class="top"><div class="in">
+  <a class="tbtn" href="/MOMO_FinSphere/me/" style="text-decoration:none">← 首頁</a>
   <h1>保單戰情室<small>自用</small></h1>
   <span class="sp"></span>
   <span class="asof" id="asof"></span>
@@ -274,9 +275,17 @@ async function boot(force) {
   try {
     const j = await api({ op: 'data', token: t, force: !!force });
     if (!j.ok) { if (j.auth === false) { setTk(''); return showLogin(); } throw new Error(j.error); }
-    DATA = j; await MKT_P; build(); render();
+    DATA = j; await MKT_P; build(); render(); saveSum();
     $('#login').hidden = true; $('#app').hidden = false; $('#loading').hidden = true;
   } catch (e) { $('#loading').textContent = '讀取失敗：' + e.message; }
+}
+// 給「MOMO專用工具」首頁的今日狀態：只存張數，不存客戶資料
+function saveSum() {
+  if (!DATA) return;
+  try {
+    const ls = POL.filter(p => p.loan);
+    localStorage.setItem('momo_pw_sum', JSON.stringify({ t: Date.now(), n: ls.length, low: ls.filter(p => p.loan.room < ROOM_T).length, over: ls.filter(p => p.loan.ratio > 0.9).length, target: T0() }));
+  } catch (e) {}
 }
 function showLogin() { $('#loading').hidden = true; $('#app').hidden = true; $('#login').hidden = false; $('#pw').focus(); }
 async function login() {
@@ -686,7 +695,7 @@ $('#fQ').addEventListener('input', render);
 $('#fRoom').value = T0();
 $('#fRoom').addEventListener('change', () => {
   const v = Math.min(40, Math.max(5, Math.round(+$('#fRoom').value || 15)));
-  $('#fRoom').value = v; ROOM_T = v / 100;
+  $('#fRoom').value = v; ROOM_T = v / 100; setTimeout(saveSum, 0);
   try { localStorage.setItem('momo_pw_room', String(v)); } catch (e) {}
   if (DATA) { build(); render(); if ($('#detail').classList.contains('show') && CUR) openDetail(CUR.policy); }
 });

@@ -117,7 +117,7 @@
     .preset { text-align: left; background: var(--card); border: 1px solid var(--line2); border-radius: 12px; padding: 9px 12px; color: var(--ink); font: inherit; cursor: pointer; }
     .preset b { display: flex; justify-content: space-between; font-size: 14px; }
     .preset b em { font-style: normal; color: var(--gold); font-variant-numeric: tabular-nums; }
-    .preset span { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.45; margin-top: 2px; }
+    .preset span { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.45; margin-top: 2px; }
     .preset.on { border-color: var(--gold); background: var(--gold-bg); }
     .flabel { font-size: 13px; color: var(--muted); }
     .adv { margin: 0 0 10px; }
@@ -144,7 +144,7 @@
     .st-FALSE_BREAKOUT, .st-INVALIDATED { color: var(--red); border-color: rgba(184,50,42,.45); background: rgba(184,50,42,.07); }
     .st-DATA_PENDING { color: var(--gray); border-color: rgba(122,130,150,.45); background: rgba(122,130,150,.07); }
     .st-EXCLUDED { color: #8a8f9c; border-color: #cfc8b8; }
-    .flag { display: inline-block; margin: 2px 3px 0 0; padding: 0 7px; border-radius: 6px; font-size: 11.5px; background: #f8e6e3; color: #9b2c22; }
+    .flag { display: inline-block; margin: 2px 3px 0 0; padding: 0 7px; border-radius: 6px; font-size: 12.5px; background: #f8e6e3; color: #9b2c22; }
     .flag.i { background: #e6ecf5; color: #2b4f80; }
     .buy { color: var(--red); font-weight: 700; } .sell { color: var(--green); font-weight: 700; }
     .card-g div b .buy, .card-g div b .sell, .card-g div b .na { display: inline; font-size: inherit; } .card-g div b .buy { color: var(--red); } .card-g div b .sell { color: var(--green); }
@@ -154,9 +154,9 @@
     .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; cursor: pointer; }
     .card-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .card-g { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 10px; margin-top: 10px; font-size: 13px; }
-    .card-g div span { display: block; color: var(--muted); font-size: 11.5px; }
+    .card-g div span { display: block; color: var(--muted); font-size: 12.5px; }
     .card-g div b { font-variant-numeric: tabular-nums; }
-    @media (max-width: 760px) { .tbl-wrap { display: none; } .cards { display: grid; } .top nav { display: none; } .kpis { grid-template-columns: repeat(3, 1fr); gap: 8px; } .kpi { padding: 8px 10px; } .kpi .v { font-size: 19px; } .kpi .k { font-size: 11.5px; } }
+    @media (max-width: 760px) { .tbl-wrap { display: none; } .cards { display: grid; } .top nav { display: none; } .kpis { grid-template-columns: repeat(3, 1fr); gap: 8px; } .kpi { padding: 8px 10px; } .kpi .v { font-size: 19px; } .kpi .k { font-size: 12.5px; } }
     .method .tbl-wrap, .box .tbl-wrap { display: block; }
     .empty { padding: 30px; text-align: center; color: var(--muted); }
     .note { color: var(--muted); font-size: 12.5px; margin: 10px 0 0; }
@@ -203,8 +203,8 @@
 <body data-momo-topbar="off">
   <header class="top">
     <div class="wrap top-in">
-      <a class="brand" href="/MOMO_FinSphere/"><img src="/icon-96.png" alt="" width="30" height="30">MOMO財商智庫 <small>· 型態研究</small></a>
-      <nav><a href="/MOMO_FinSphere/tools/">所有工具</a><a href="#method" data-jump="method">方法說明</a><a href="https://lin.ee/sdrEuGA" target="_blank" rel="noopener">官方 LINE</a></nav>
+      <a class="brand" href="/MOMO_FinSphere/me/"><img src="/icon-96.png" alt="" width="30" height="30">← MOMO專用工具</a>
+      <nav><a href="#method" data-jump="method">方法說明</a></nav>
     </div>
   </header>
 
@@ -531,8 +531,8 @@
       var all = S.market || [];
       var base = all.filter(baseFilter);
       $('presets').innerHTML = PRESETS.map(function (p) {
-        var n = base.filter(p[3]).length;
-        return '<button class="preset' + (S.preset === p[0] ? ' on' : '') + '" data-p="' + p[0] + '"><b>' + p[1] + '<em>' + n + '</em></b><span>' + p[2] + '</span></button>';
+        var n = base.filter(p[3]).length, tot = p[0] === 'pass' ? all.filter(p[3]).length : n;
+        return '<button class="preset' + (S.preset === p[0] ? ' on' : '') + '" data-p="' + p[0] + '"><b>' + p[1] + '<em>' + n + '</em></b><span>' + (tot > n ? '全市場 ' + tot + ' 檔，其中 ' + (tot - n) + ' 檔被下方篩選（流動性等）排除' : p[2]) + '</span></button>';
       }).join('');
       $('presets').querySelectorAll('button').forEach(function (b) { b.onclick = function () { S.preset = b.getAttribute('data-p'); renderMarket(); }; });
       $('f-ex').innerHTML = EXCL.map(function (e) { return '<button class="chip' + (S.ex[e[0]] ? ' on' : '') + '" data-x="' + e[0] + '">' + e[1] + '</button>'; }).join(' ');

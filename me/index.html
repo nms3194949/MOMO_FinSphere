@@ -52,6 +52,22 @@
     code { display: block; margin-top: 10px; padding: 10px; background: var(--gold-bg); border-radius: 8px; font-size: 12.5px; word-break: break-all; }
     .small { color: var(--muted); font-size: 13px; }
     .foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 18px 0 40px; flex-wrap: wrap; }
+    .ico img { width: 44px; height: 44px; border-radius: 12px; display: block; }
+    .today { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; }
+    .tl { background: var(--ink); color: #f6f1e7; border-radius: 14px; padding: 12px; text-decoration: none; line-height: 1.35; min-width: 0; border-bottom: 4px solid #5b6478; }
+    .tl span, .tl small { display: block; font-size: 12.5px; color: #cdd5e3; }
+    .tl b { display: block; font-size: 24px; font-variant-numeric: tabular-nums; }
+    .tl.ok { border-color: #2f9e5b; } .tl.warn { border-color: #d99a1e; } .tl.bad { border-color: #d2452f; }
+    .q { width: 100%; padding: 12px 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: 16px var(--sans); }
+    h2 small { font-size: 12.5px; color: var(--muted); letter-spacing: 0; font-weight: 400; margin-left: 6px; }
+    .favs { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 12px 8px; }
+    .favs a { text-align: center; text-decoration: none; font-size: 13px; font-weight: 700; line-height: 1.35; }
+    .favs .ico { margin: 0 auto 6px; width: 52px; height: 52px; font-size: 26px; } .favs img { width: 52px; height: 52px; }
+    .row { position: relative; } .row .item { padding-right: 56px; } .row .go { display: none; }
+    .star { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; border: 0; background: none; font-size: 22px; line-height: 1; color: #b9ae94; cursor: pointer; }
+    .star.on { color: var(--gold); }
+    .none { color: var(--muted); text-align: center; padding: 24px 0; }
+    [hidden] { display: none !important; }
   </style>
 </head>
 <body>
@@ -64,47 +80,54 @@
 
   <main class="wrap">
     <h1>自用工具</h1>
-    <p class="lead">只給自己用的工具。手機用 Safari／Chrome 開這頁，選「加入主畫面」，之後就像 App 一樣一鍵打開。</p>
+    <div class="today" id="today">
+      <a class="tl" id="tHealth" href="/MOMO_FinSphere/tools/automation-status.html"><span>自動化</span><b>…</b><small>檢查中</small></a>
+      <a class="tl" id="tPolicy" href="/MOMO_FinSphere/tools/policy-warroom.html"><span>抗損不足</span><b>—</b><small>登入戰情室後顯示</small></a>
+      <a class="tl" id="tMri" href="/MOMO_FinSphere/tools/mri-compare.html"><span>MRI</span><b>…</b><small>讀取中</small></a>
+    </div>
+    <input id="q" class="q" type="search" placeholder="搜尋工具，例如：配息、借款、權證" autocomplete="off" aria-label="搜尋工具">
+    <section id="favBox"><h2>常用 <small>點工具右邊的 ☆ 可加入或移除</small></h2><div class="favs" id="favs"></div></section>
+    <p class="none" id="none" hidden>找不到符合的工具</p>
 
     <h2>觀察與分析</h2>
     <div class="list">
       <a class="item" href="/MOMO_FinSphere/tools/policy-warroom.html">
-        <span class="ico">🛡️</span>
+        <span class="ico"><img src="/MOMO_FinSphere/assets/icons/policy-warroom.svg?v=3" alt="" width="44" height="44"></span>
         <span class="txt"><b>保單戰情室</b><span>所有客戶保單一覽：需要處理的排最前面，點進去看各基金、走勢、配息；自己的保單另看借款水位</span></span>
         <span class="go">→</span>
       </a>
       <a class="item" href="/MOMO_FinSphere/tools/crm-editor.html">
-        <span class="ico">✏️</span>
+        <span class="ico"><img src="/MOMO_FinSphere/assets/icons/crm-editor.svg?v=3" alt="" width="44" height="44"></span>
         <span class="txt"><b>資料編輯</b><span>LineCRM 系統試算表的手機版編輯：持倉、借款、再平衡設定、配息紀錄、客戶設定、關鍵字、分享卡、推播</span></span>
         <span class="go">→</span>
       </a>
       <a class="item" href="/MOMO_FinSphere/tools/cross-market.html">
-        <span class="ico">🌍</span>
+        <span class="ico"><img src="/MOMO_FinSphere/assets/icons/cross-market.svg?v=3" alt="" width="44" height="44"></span>
         <span class="txt"><b>全球資金輪動戰情室</b><span>彗星輪動雷達回放 12 週資金流向，搭配資金流排行、歷史燈號，有變化寄信</span></span>
         <span class="go">→</span>
       </a>
       <a class="item" href="/MOMO_FinSphere/tools/stock-trigger.html">
-        <span class="ico">🎯</span>
+        <span class="ico"><img src="/MOMO_FinSphere/assets/icons/stock-trigger.svg?v=3" alt="" width="44" height="44"></span>
         <span class="txt"><b>台股觸發價重設</b><span>台股監測的突破／跌破價一鍵以現價重設（個股 ±5%、大盤 ±3%），可全部或單檔</span></span>
         <span class="go">→</span>
       </a>
       <a class="item" href="/MOMO_FinSphere/tools/mri-compare.html">
-        <span class="ico">🌊</span>
+        <span class="ico"><img src="/MOMO_FinSphere/assets/icons/mri-compare.svg?v=3" alt="" width="44" height="44"></span>
         <span class="txt"><b>MRI 指數版 vs 基金版</b><span>同一套共振算法用指數／ETF 計算，2002 年起含 2008；兩版並排、危機期間誰先亮極端</span></span>
         <span class="go">→</span>
       </a>
       <a class="item" href="/MOMO_FinSphere/tools/stock-base.html">
-        <span class="ico">📉</span>
+        <span class="ico"><img src="/MOMO_FinSphere/assets/icons/stock-base.svg?v=3" alt="" width="44" height="44"></span>
         <span class="txt"><b>低檔均線糾結追蹤</b><span>每天收盤後掃描上市櫃，找低位階、長期盤整、均線糾結的底部型態，追蹤放量突破與跌破</span></span>
         <span class="go">→</span>
       </a>
       <a class="item" href="/MOMO_FinSphere/tools/fund_radar.html">
-        <span class="ico">📊</span>
+        <span class="ico"><img src="/MOMO_FinSphere/assets/icons/fund_radar.svg?v=3" alt="" width="44" height="44"></span>
         <span class="txt"><b>基金戰情室</b><span>1／3／7／14／30 天 NAV 報酬排行（可排序），以及乖離、回撤訊號卡片</span></span>
         <span class="go">→</span>
       </a>
       <a class="item" href="/MOMO_FinSphere/tools/fund-leaderboard.html">
-        <span class="ico">🏆</span>
+        <span class="ico"><img src="/MOMO_FinSphere/assets/icons/fund-leaderboard.svg?v=3" alt="" width="44" height="44"></span>
         <span class="txt"><b>基金龍虎榜</b><span>龍虎榜去重、全平台類別分布與龍虎榜溢價、平台可買標記</span></span>
         <span class="go">→</span>
       </a>
@@ -114,12 +137,12 @@
         <span class="go">↗</span>
       </a>
       <a class="item" href="/MOMO_FinSphere/tools/seasonality.html">
-        <span class="ico">📅</span>
+        <span class="ico"><img src="/MOMO_FinSphere/assets/icons/seasonality.svg?v=3" alt="" width="44" height="44"></span>
         <span class="txt"><b>市場季節性分析</b><span>S&amp;P 500 月內走勢、交易日勝率與板塊輪動</span></span>
         <span class="go">→</span>
       </a>
       <a class="item" href="/MOMO_FinSphere/tools/fund-yield-matrix.html">
-        <span class="ico">⚡</span>
+        <span class="ico"><img src="/MOMO_FinSphere/assets/icons/fund-yield-matrix.svg?v=3" alt="" width="44" height="44"></span>
         <span class="txt"><b>批量基金速選</b><span>匯入 Excel，計算 TWR／MWR／SAR／RSI 動能指標並排序</span></span>
         <span class="go">→</span>
       </a>
@@ -129,7 +152,7 @@
         <span class="go">↗</span>
       </a>
       <a class="item" href="/MOMO_FinSphere/tools/warrant-api.html">
-        <span class="ico">🎟️</span>
+        <span class="ico"><img src="/MOMO_FinSphere/assets/icons/warrant-api.svg?v=3" alt="" width="44" height="44"></span>
         <span class="txt"><b>權證工具箱</b><span>權證篩選、合理價與換證提醒</span></span>
         <span class="go">→</span>
       </a>
@@ -138,22 +161,22 @@
     <h2>給客戶的試算與簡報</h2>
     <div class="list">
       <a class="item" href="/MOMO_FinSphere/tools/dividend-simulator.html">
-        <span class="ico">🧮</span>
+        <span class="ico"><img src="/MOMO_FinSphere/assets/icons/dividend-simulator.svg?v=3" alt="" width="44" height="44"></span>
         <span class="txt"><b>配息計算機（含融資）</b><span>配息許願、配息強化試算，算好截圖給客戶</span></span>
         <span class="go">→</span>
       </a>
       <a class="item" href="/MOMO_FinSphere/tools/double-dip.html">
-        <span class="ico">🐟</span>
+        <span class="ico"><img src="/MOMO_FinSphere/assets/icons/double-dip.svg?v=3" alt="" width="44" height="44"></span>
         <span class="txt"><b>一魚雙吃</b><span>月中、月底兩檔配息基金的比例試算</span></span>
         <span class="go">→</span>
       </a>
       <a class="item" href="/MOMO_FinSphere/tools/MOMO-Wealth-Simulator.html">
-        <span class="ico">📈</span>
-        <span class="txt"><b>雙贏策略模擬</b><span>A／B 配置方案推演（Google Sheet 專業版），可匯出 IG 直式圖</span></span>
+        <span class="ico"><img src="/MOMO_FinSphere/assets/icons/momo-wealth-simulator.svg?v=3" alt="" width="44" height="44"></span>
+        <span class="txt"><b>配置策略推演</b><span>A／B 配置方案推演（Google Sheet 專業版），可匯出 IG 直式圖</span></span>
         <span class="go">→</span>
       </a>
       <a class="item" href="/MOMO_FinSphere/tools/policy-loan.html">
-        <span class="ico">⚖️</span>
+        <span class="ico"><img src="/MOMO_FinSphere/assets/icons/policy-loan.svg?v=3" alt="" width="44" height="44"></span>
         <span class="txt"><b>保單借款抗損試算</b><span>依抗損算可進場金額、還款或基金出場回到目標水位（免密碼，可直接傳網址）</span></span>
         <span class="go">→</span>
       </a>
@@ -162,12 +185,12 @@
     <h2>資料維護與其他</h2>
     <div class="list">
       <a class="item" href="/MOMO_FinSphere/tools/automation-status.html">
-        <span class="ico">🚦</span>
+        <span class="ico"><img src="/MOMO_FinSphere/assets/icons/automation-status.svg?v=3" alt="" width="44" height="44"></span>
         <span class="txt"><b>自動化健康檢查</b><span>所有 GAS 與排程任務一頁看：資料最後更新日期、沒跑或失敗的排最前面</span></span>
         <span class="go">→</span>
       </a>
       <a class="item" href="/MOMO_FinSphere/tools/fund-upload.html">
-        <span class="ico">🧰</span>
+        <span class="ico"><img src="/MOMO_FinSphere/assets/icons/fund-upload.svg?v=3" alt="" width="44" height="44"></span>
         <span class="txt"><b>基金超級工具箱 v4.9</b><span>整理淨值檔（CSV／Excel），預覽後上傳寫入基金資料庫</span></span>
         <span class="go">→</span>
       </a>
@@ -177,7 +200,7 @@
         <span class="go">↗</span>
       </a>
       <a class="item" href="/MOMO_FinSphere/tools/MOMO_Bazi.html">
-        <span class="ico">☯️</span>
+        <span class="ico"><img src="/MOMO_FinSphere/assets/icons/momo_bazi.svg?v=3" alt="" width="44" height="44"></span>
         <span class="txt"><b>八字推算</b><span>八字批次推算</span></span>
         <span class="go">→</span>
       </a>
@@ -189,6 +212,7 @@
       <a href="/MOMO_FinSphere/tools/cycle.html">景氣循環</a>
     </div>
 
+    <p class="small" style="margin-top:24px">手機用 Safari／Chrome 開這頁，選「加入主畫面」，之後就像 App 一樣一鍵打開。</p>
     <details>
       <summary>更換密碼</summary>
       <p class="small">輸入新密碼後按「產生」，把產生的那一行貼到 <b>MOMO_FinSphere/assets/momo-gate.js</b> 裡取代原本的 <b>var HASH = …</b>，上傳後所有裝置都要用新密碼重新登入。</p>
@@ -215,6 +239,81 @@
         out.textContent = "var HASH = '" + h + "';";
       });
     });
+  </script>
+  <script src="/MOMO_FinSphere/assets/automation-rules.js"></script>
+  <script>
+  (function () {
+    var $ = function (id) { return document.getElementById(id); };
+    var get = function (k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+    var set = function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+
+    // ── 常用與搜尋 ──
+    var items = [].slice.call(document.querySelectorAll('.list .item'));
+    var name = function (a) { return a.querySelector('.txt b').textContent; };
+    var FAV = get('momo_me_fav', ['保單戰情室', '資料編輯', '配置策略推演', '自動化健康檢查']);
+    items.forEach(function (a) {
+      var r = document.createElement('div'); r.className = 'row'; a.parentNode.insertBefore(r, a); r.appendChild(a);
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'star'; r.appendChild(b);
+      b.addEventListener('click', function () {
+        var n = name(a), i = FAV.indexOf(n); i < 0 ? FAV.push(n) : FAV.splice(i, 1); set('momo_me_fav', FAV); fav();
+      });
+    });
+    function fav() {
+      items.forEach(function (a) {
+        var on = FAV.indexOf(name(a)) >= 0, b = a.nextSibling;
+        b.textContent = on ? '★' : '☆'; b.classList.toggle('on', on); b.setAttribute('aria-label', (on ? '從常用移除 ' : '加入常用 ') + name(a));
+      });
+      $('favs').innerHTML = '';
+      FAV.forEach(function (n) {
+        var a = items.filter(function (x) { return name(x) === n; })[0]; if (!a) return;
+        var c = document.createElement('a'); c.href = a.href; if (a.target) { c.target = a.target; c.rel = 'noopener'; }
+        c.appendChild(a.querySelector('.ico').cloneNode(true)); c.appendChild(document.createTextNode(n)); $('favs').appendChild(c);
+      });
+      search();
+    }
+    function search() {
+      var q = $('q').value.trim().toLowerCase(), hit = 0;
+      items.forEach(function (a) { var ok = !q || a.textContent.toLowerCase().indexOf(q) >= 0; a.parentNode.hidden = !ok; if (ok) hit++; });
+      document.querySelectorAll('.list').forEach(function (l) { var any = !!l.querySelector('.row:not([hidden])'); l.hidden = !any; l.previousElementSibling.hidden = !any; });
+      $('favBox').hidden = !!q || !$('favs').children.length; $('none').hidden = hit > 0;
+    }
+    $('q').addEventListener('input', search); fav();
+
+    // ── 今日狀態 ──
+    function tile(id, st, big, small) { var t = $(id); t.className = 'tl ' + st; t.querySelector('b').textContent = big; t.querySelector('small').textContent = small; }
+    var hm = function (ms) { var d = MOMO_AUTO.tp(ms), h = MOMO_AUTO.p2(d.getUTCHours()) + ':' + MOMO_AUTO.p2(d.getUTCMinutes()); return MOMO_AUTO.dayNo(ms) === MOMO_AUTO.dayNo(Date.now()) ? h : (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + ' ' + h; };
+    function health(c) { tile('tHealth', c.bad ? 'bad' : c.warn ? 'warn' : 'ok', c.bad ? c.bad + ' 異常' : c.warn ? c.warn + ' 留意' : '正常', hm(c.t) + ' 檢查'); }
+    var H = get('momo_me_health', null); if (H) health(H);
+    var gate = get('momo_gate_v1', {});
+    fetch(MOMO_AUTO.API_URL + '?k=' + encodeURIComponent(gate.h || '')).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j.ok) throw new Error(j.error);
+      return Promise.all(MOMO_AUTO.SITE.map(function (s) {
+        return fetch(s.path + '?t=' + Date.now()).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+          .then(function (x) { j.items[s.k] = { v: MOMO_AUTO.siteValue(s.k, x) }; }).catch(function (e) { j.items[s.k] = { err: String(e.message || e) }; });
+      })).then(function () { var c = MOMO_AUTO.evaluate(j).alerts; H = { t: j.generatedAt, bad: c.filter(function (a) { return a.state === 'bad'; }).length, warn: c.filter(function (a) { return a.state === 'warn'; }).length }; set('momo_me_health', H); health(H); });
+    }).catch(function () { if (!H) tile('tHealth', 'warn', '—', '讀取失敗'); });
+
+    fetch('/MOMO_FinSphere/data/mri-latest.json?t=' + Date.now()).then(function (r) { return r.json(); }).then(function (m) {
+      tile('tMri', m.value >= 80 ? 'bad' : m.value >= 60 ? 'warn' : 'ok', m.value, m.band + '・' + m.as_of.slice(5).replace('-', '/'));
+    }).catch(function () { tile('tMri', '', '—', '讀取失敗'); });
+
+    // 抗損：由保單戰情室自己計算（同一套公式），這裡只讀張數；沒登入過戰情室的裝置不讀
+    function policy() {
+      var s = get('momo_pw_sum', null), t = null; try { t = localStorage.getItem('momo_pw_token'); } catch (e) {}
+      if (!t || !s) return !!t;
+      tile('tPolicy', s.over ? 'bad' : s.low ? 'warn' : 'ok', s.low + ' 張', (s.over ? s.over + ' 張水位超過 90%' : '借款 ' + s.n + ' 張・低於 ' + s.target + '%') + '・' + hm(s.t));
+      return Date.now() - s.t > 30 * 6e4;
+    }
+    if (policy()) {
+      if (!get('momo_pw_sum', null)) tile('tPolicy', '', '…', '計算中');
+      var f = document.createElement('iframe'); f.src = '/MOMO_FinSphere/tools/policy-warroom.html'; f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
+      f.style.cssText = 'position:absolute;width:390px;height:600px;left:-9999px;top:0;border:0;visibility:hidden';
+      var done = function () { policy(); f.remove(); clearTimeout(tm); window.removeEventListener('storage', on); };
+      var on = function (e) { if (e.key === 'momo_pw_sum') done(); };
+      var tm = setTimeout(function () { if (!get('momo_pw_sum', null)) tile('tPolicy', '', '—', '點進去查看'); f.remove(); }, 60000);
+      window.addEventListener('storage', on); document.body.appendChild(f);
+    }
+  })();
   </script>
   <script defer src="/MOMO_FinSphere/assets/momo-site.js"></script>
 </body>

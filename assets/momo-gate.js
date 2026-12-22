@@ -25,6 +25,14 @@
   m.name = 'robots'; m.content = 'noindex,nofollow';
   document.head.appendChild(m);
 
+  // iPhone／iPad：點小字輸入框時不自動放大（iOS 仍可用兩指縮放；Android 沒這問題，不動）
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+    document.addEventListener('DOMContentLoaded', function () {
+      var v = document.querySelector('meta[name="viewport"]');
+      if (v && !/maximum-scale/.test(v.content)) v.content += ', maximum-scale=1';
+    });
+  }
+
   function ok() {
     try {
       var t = JSON.parse(localStorage.getItem(KEY) || 'null');

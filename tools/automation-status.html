@@ -115,6 +115,9 @@
   .key .exp { font-weight: 700; } .key.warn .exp { color: #9a6a10; } .key.bad .exp { color: var(--bad); }
   .chipf.on { background: var(--navy); color: #f6f1e7; border-color: var(--navy); }
   .key .chk { margin-top: 6px; font-size: 13px; color: #9a6a10; }
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 16px; }
+  .tabs button { background: transparent; color: #cdd5e3; border-color: #3a4560; padding: 0 6px; }
+  .tabs button.on { background: #f6f1e7; color: var(--navy); border-color: #f6f1e7; }
 </style>
   <link rel="icon" href="/MOMO_FinSphere/assets/icons/automation-status.svg?v=2" type="image/svg+xml">
 </head>
@@ -123,8 +126,9 @@
   <div class="nav"><a href="/MOMO_FinSphere/me/">← MOMO專用工具</a><a href="#" id="cfg">設定</a></div>
   <h1>自動化健康檢查</h1>
   <p class="sub">GAS 看資料最後更新的日期；排程任務看最近一次的執行紀錄。日期沒跟上，就是那一支沒跑。</p>
-  <div class="bar"><button id="go" type="button">重新檢查</button><a href="#smap" style="color:#e8d9ae;font-weight:700;font-size:15px">📅 每週排程地圖</a><a href="#keys" style="color:#e8d9ae;font-weight:700;font-size:15px">🔑 金鑰與 Token</a><span class="stamp" id="stamp">準備中…</span></div>
+  <div class="bar"><button id="go" type="button">重新檢查</button><span class="stamp" id="stamp">準備中…</span></div>
   <div class="tiles" id="tiles"></div>
+  <div class="tabs" id="tabs"><button type="button" data-t="status">🚦 狀態</button><button type="button" data-t="smap">📅 排程</button><button type="button" data-t="keys">🔑 金鑰</button></div>
 </div></header>
 
 <main><div class="wrap">
@@ -135,10 +139,15 @@
     <button id="apiSave" type="button">儲存並檢查</button>
   </div>
   <div id="page-msg"></div>
+  <section data-p="status">
   <h2>需要處理</h2>
   <div id="alerts"><div class="allgood">檢查中…</div></div>
   <div id="groups"></div>
+  <div class="legend"><span><i style="background:var(--ok)"></i>正常</span><span><i style="background:var(--warn)"></i>比平常晚，留意</span><span><i style="background:var(--bad)"></i>沒更新或失敗</span><span><i style="background:var(--off)"></i>暫停中／只記錄異動</span></div>
+  <p class="note">交易日資料（淨值、指數）以工作天計算，週末不會誤判。時間一律為台北時間。資料由 MOMO_StatusAPI 讀取，每 2 分鐘最多重算一次。</p>
+  </section>
 
+  <section data-p="smap" hidden>
   <h2 id="smap">每週排程地圖 <small>每天幾點跑什麼；點一下看是哪個專案、做什麼。時間為台北時間，~ 表示大約</small></h2>
   <div class="smap-head" id="smapFilter"></div>
   <div class="smap-scroll" id="smapScroll"><div class="smap" id="smapGrid"></div></div>
@@ -148,20 +157,21 @@
     <div class="box"><h3>❔ 時間待確認</h3><div id="smapUnk"></div><p class="note" style="margin:6px 0 0">這幾支 GAS 的觸發時間還沒登記，告訴 Claude 時間就會排進上面的表。</p></div>
   </div>
   <div id="jobinfo" class="jobinfo" hidden></div>
+  </section>
 
+  <section data-p="keys" hidden>
   <h2 id="keys">金鑰與 Token <small>哪個專案用哪一把、失效時會看到什麼、去哪裡換。這裡只列名稱與位置，不放 token 本身</small></h2>
   <div class="smap-head" id="keyFilter"></div>
   <div class="keys" id="keyList"></div>
   <p class="note">同一個 IG 帳號在不同專案各存一份權杖，各自到期、各自換新：換了其中一個專案的，其他專案不會跟著更新。GitHub token 建議在 GitHub 上用專案名稱命名（例如「IG自動回應」），一眼就知道是哪一把。到期日告訴 Claude 登記後，這裡會倒數，14 天內到期會列進「需要處理」並寄信。</p>
-  <div class="legend"><span><i style="background:var(--ok)"></i>正常</span><span><i style="background:var(--warn)"></i>比平常晚，留意</span><span><i style="background:var(--bad)"></i>沒更新或失敗</span><span><i style="background:var(--off)"></i>暫停中／只記錄異動</span></div>
-  <p class="note">交易日資料（淨值、指數）以工作天計算，週末不會誤判。時間一律為台北時間。資料由 MOMO_StatusAPI 讀取，每 2 分鐘最多重算一次。</p>
+  </section>
 </div></main>
 
 <script src="/MOMO_FinSphere/assets/automation-rules.js"></script>
 <script>
 {
 // 部署好 MOMO_StatusAPI 後，可把網址填在這裡（留空則用這台裝置儲存的網址）
-const API_DEFAULT = 'https://script.google.com/macros/s/AKfycbyxDKODv9Znxr6eOJPYrfLC3PjYI-3jcFEIEJ_9wMAlqr67FPr2LYxATTbyW6AywFU/exec';
+const API_DEFAULT = MOMO_AUTO.API_URL;
 const { SITE, siteValue, KEYS, keyAlerts, SCHEDULE, RECURRING, MONTHLY, UNKNOWN, SHEET, ID, GROUPS, TASKS, TASK_CHANGES, TZ, p2, tp, parseTs, lastTs, fmt, dayNo, bdays, ago, judge, interpret, riseInfo, taskInfo, evaluate } = MOMO_AUTO;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
@@ -294,8 +304,8 @@ run(false);
   }
 
   draw();
-  // 手機：自動捲到今天那一欄
-  setTimeout(() => { const sc = $('smapScroll'), th = sc.querySelector('.hd.today'); if (th && sc.scrollWidth > sc.clientWidth) sc.scrollLeft = th.offsetLeft - 80; }, 0);
+  // 手機：自動捲到今天那一欄（切到排程分頁時才量得到寬度）
+  document.addEventListener('momo-tab', () => { const sc = $('smapScroll'), th = sc.querySelector('.hd.today'); if (th && sc.scrollWidth > sc.clientWidth) sc.scrollLeft = th.offsetLeft - 80; });
 
   $('smapFilter').addEventListener('click', e => {
     const b = e.target.closest('[data-src]'); if (!b) return;
@@ -344,6 +354,20 @@ run(false);
   }
   draw();
   $('keyFilter').addEventListener('click', e => { const b = e.target.closest('[data-kf]'); if (!b) return; only = b.dataset.kf; draw(); });
+})();
+
+// ── 分頁：網址 #smap、#keys 可直接打開 ──
+(function tabsView() {
+  const show = t => {
+    document.querySelectorAll('[data-p]').forEach(p => { p.hidden = p.dataset.p !== t; });
+    document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+    $('jobinfo').hidden = true;
+    if (t === 'smap') document.dispatchEvent(new Event('momo-tab'));
+  };
+  const cur = () => ['smap', 'keys'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'status';
+  $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; history.replaceState(null, '', b.dataset.t === 'status' ? location.pathname : '#' + b.dataset.t); show(b.dataset.t); });
+  window.addEventListener('hashchange', () => show(cur()));
+  show(cur());
 })();
 }
 </script>
