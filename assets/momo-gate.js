@@ -3,20 +3,17 @@
  * 放在自用頁面 <head> 的最前面（不要加 defer / async）：
  *   <script src="/MOMO_FinSphere/assets/momo-gate.js"></script>
  *
- * - 信任裝置：輸入一次密碼後，這台裝置的瀏覽器會記住；每次打開自用頁都會自動延長 365 天，
- *   只要一年內有用過就不會再問密碼（清除瀏覽器資料、無痕視窗、換瀏覽器才需要重新輸入）
- * - 更換密碼：開「自用工具」首頁 → 最下方「更換密碼」產生新的 HASH，貼到下面那一行
- * - 注意：這是前端密碼，用來擋一般人；repo 是公開的，原始碼在 GitHub 上仍看得到
+ * - 統一登入：密碼送到 GAS「MOMO_PrivateDataAPI」驗證，通過後發一把 token 存在這台裝置（一年有效），
+ *   資料 API、健康檢查等都用同一把，不用再各自登入。這個檔案裡沒有密碼，也沒有密碼的雜湊值。
+ * - 更換密碼：MOMO_PrivateDataAPI → 指令碼屬性 PASSWORD 改掉 → 執行 resetTokens()，所有裝置要重新登入
+ * - 真正的保護在各個 API（沒有 token 讀不到資料）；這一頁只是擋住畫面，網頁原始碼在 GitHub 上看得到
  */
 (function () {
   'use strict';
 
-  // ▼ 密碼的 SHA-256（計算方式：sha256('momo-gate:' + 密碼)）
-  var HASH = '553c74fc6f620b3dd7faa4ed69ed356184386b71acd3f9fc6c677cac5e3d5d0b';
-  // ▲
-  var SALT = 'momo-gate:';
-  var KEY = 'momo_gate_v1';
-  var DAYS = 365;
+  var API = window.__momoApi = 'https://script.google.com/macros/s/AKfycby_KUuE_Jrr3gGGXy8poK1r1uqX2c6R8p4EIDB7c7n0edvcpDEXICkuHzxtzM_zxF86/exec';
+  var TK = 'momo_data_token';     // 跟 momo-data.js 共用
+  var OLD = 'momo_gate_v1';       // 舊版密碼頁的紀錄：已信任的裝置先照常使用
 
   window.__momoPrivate = true; // 讓 momo-site.js 知道這是自用頁：不送 GA、不加公開頁尾
 
@@ -35,27 +32,19 @@
 
   function ok() {
     try {
-      var t = JSON.parse(localStorage.getItem(KEY) || 'null');
-      return t && t.h === HASH && t.exp > Date.now();
+      var m = /^(\d+)\./.exec(localStorage.getItem(TK) || '');
+      if (m && Number(m[1]) > Date.now()) return true;
+      var t = JSON.parse(localStorage.getItem(OLD) || 'null');
+      return !!(t && t.h && t.exp > Date.now());
     } catch (e) { return false; }
   }
 
   window.momoGateLogout = function () {
-    try { localStorage.removeItem(KEY); } catch (e) {}
+    try { localStorage.removeItem(TK); localStorage.removeItem(OLD); } catch (e) {}
     location.reload();
   };
 
-  window.momoGateHash = function (pw) {
-    var data = new TextEncoder().encode(SALT + pw);
-    return crypto.subtle.digest('SHA-256', data).then(function (buf) {
-      return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
-    });
-  };
-
-  if (ok()) {   // 信任裝置：每次使用自動延長
-    try { localStorage.setItem(KEY, JSON.stringify({ h: HASH, exp: Date.now() + DAYS * 864e5 })); } catch (e) {}
-    return;
-  }
+  if (ok()) return;
 
   // 未登入：先藏起整頁內容
   var hide = document.createElement('style');
@@ -81,7 +70,7 @@
       '<form class="g-box" autocomplete="on">' +
         '<img src="/icon-192.png" alt="">' +
         '<h1>MOMO專用工具</h1>' +
-        '<p>輸入一次即可，這台裝置會記住，之後不用再輸入</p>' +
+        '<p>輸入資料 API 密碼，這台裝置會記住一年</p>' +
         '<input type="password" name="password" autocomplete="current-password" placeholder="密碼" required autofocus>' +
         '<button type="submit">進入</button>' +
         '<div class="g-err" aria-live="polite"></div>' +
@@ -90,16 +79,20 @@
     var form = g.querySelector('form'), input = g.querySelector('input'), err = g.querySelector('.g-err');
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      window.momoGateHash(input.value).then(function (h) {
-        if (h === HASH) {
-          try { localStorage.setItem(KEY, JSON.stringify({ h: HASH, exp: Date.now() + DAYS * 864e5 })); } catch (x) {}
-          g.remove(); hide.remove();
-          window.dispatchEvent(new Event('resize')); // 讓圖表重新計算尺寸
-        } else {
-          err.textContent = '密碼不正確';
+      var btn = g.querySelector('button');
+      btn.disabled = true; btn.textContent = '登入中…'; err.textContent = '';
+      fetch(API, { method: 'POST', body: JSON.stringify({ op: 'login', password: input.value }) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (!j.ok) throw new Error(j.error || '登入失敗');
+          localStorage.setItem(TK, j.token);
+          location.reload();                       // 重新載入，讓頁面帶著 token 讀資料
+        })
+        .catch(function (e) {
+          btn.disabled = false; btn.textContent = '進入';
+          err.textContent = e instanceof TypeError ? '連線失敗，請稍後再試' : e.message;
           input.select();
-        }
-      });
+        });
     });
     setTimeout(function () { input.focus(); }, 50);
   }

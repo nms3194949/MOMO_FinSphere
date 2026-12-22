@@ -22,8 +22,8 @@
   function getTk() { try { return localStorage.getItem(TK) || ''; } catch (e) { return ''; } }
   function setTk(t) { try { t ? localStorage.setItem(TK, t) : localStorage.removeItem(TK); } catch (e) {} }
 
-  function post(body) {
-    return fetch(API, { method: 'POST', body: JSON.stringify(body) }).then(function (r) {
+  function post(body, url) {
+    return fetch(url || API, { method: 'POST', body: JSON.stringify(body) }).then(function (r) {
       if (!r.ok) throw new Error('API 連線失敗（HTTP ' + r.status + '）');
       return r.json();
     });
@@ -79,6 +79,23 @@
     });
   }
 
+  // 健康檢查 API：用統一登入的 token。quiet＝true 時沒登入就回錯誤，不跳登入框（首頁用）
+  // MOMO_StatusAPI 還沒換成新版時，已信任的舊裝置會退回舊的讀法；換好後自動失效
+  function status(url, refresh, quiet) {
+    var h = ''; try { h = (JSON.parse(localStorage.getItem('momo_gate_v1') || 'null') || {}).h || ''; } catch (e) {}
+    function viaToken(tk) { return post({ token: tk, refresh: !!refresh }, url); }
+    function old() { return fetch(url + '?k=' + encodeURIComponent(h) + (refresh ? '&refresh=1' : '')).then(function (r) { return r.json(); }); }
+    function relogin() {
+      if (quiet) throw new Error('尚未登入');
+      setTk(''); return login().then(viaToken);
+    }
+    var t = getTk();
+    var p = t ? viaToken(t).catch(function (e) { if (h) return old(); throw e; }) : h ? old() : Promise.resolve({ auth: false });
+    return p.then(function (j) {
+      return !j.ok && (j.auth === false || j.error === 'auth' || j.error === 'use_post') ? relogin() : j;
+    }).then(function (j) { if (!j.ok) throw new Error(j.error || '讀取失敗'); return j; });
+  }
+
   function toGviz(j) {
     return {
       table: {
@@ -91,6 +108,7 @@
   window.MOMO_DATA = {
     enabled: function () { return !!API; },
     call: call,
+    status: status,
     toGviz: toGviz,
     logout: function () { setTk(''); }
   };

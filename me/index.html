@@ -215,31 +215,16 @@
     <p class="small" style="margin-top:24px">手機用 Safari／Chrome 開這頁，選「加入主畫面」，之後就像 App 一樣一鍵打開。</p>
     <details>
       <summary>更換密碼</summary>
-      <p class="small">輸入新密碼後按「產生」，把產生的那一行貼到 <b>MOMO_FinSphere/assets/momo-gate.js</b> 裡取代原本的 <b>var HASH = …</b>，上傳後所有裝置都要用新密碼重新登入。</p>
-      <div class="pw-row">
-        <input id="newpw" type="text" placeholder="新密碼（建議 10 字以上）" autocomplete="off">
-        <button class="btn dark" id="mk" type="button">產生</button>
-      </div>
-      <code id="out" hidden></code>
+      <p class="small">1. 打開 GAS「MOMO_PrivateDataAPI」→ 專案設定 → 指令碼屬性，把 <b>PASSWORD</b> 改成新密碼（建議 12 字以上）。<br>2. 回編輯器執行一次 <b>resetTokens</b>。之後所有裝置都要用新密碼重新登入。</p>
     </details>
 
     <div class="foot">
-      <span class="small">✅ 這台裝置已信任：每次使用自動延長，一年內有用過就不用再輸入密碼。</span>
+      <span class="small">✅ 這台裝置已登入，登入後一年內不用再輸入密碼。</span>
       <button class="btn" type="button" onclick="momoGateLogout()">登出這台裝置</button>
     </div>
   </main>
 
-  <script>
-    document.getElementById('mk').addEventListener('click', function () {
-      var pw = document.getElementById('newpw').value;
-      var out = document.getElementById('out');
-      if (pw.length < 6) { out.hidden = false; out.textContent = '密碼至少 6 個字'; return; }
-      window.momoGateHash(pw).then(function (h) {
-        out.hidden = false;
-        out.textContent = "var HASH = '" + h + "';";
-      });
-    });
-  </script>
+  <script src="/MOMO_FinSphere/assets/momo-data.js"></script>
   <script src="/MOMO_FinSphere/assets/automation-rules.js"></script>
   <script>
   (function () {
@@ -284,9 +269,7 @@
     var hm = function (ms) { var d = MOMO_AUTO.tp(ms), h = MOMO_AUTO.p2(d.getUTCHours()) + ':' + MOMO_AUTO.p2(d.getUTCMinutes()); return MOMO_AUTO.dayNo(ms) === MOMO_AUTO.dayNo(Date.now()) ? h : (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + ' ' + h; };
     function health(c) { tile('tHealth', c.bad ? 'bad' : c.warn ? 'warn' : 'ok', c.bad ? c.bad + ' 異常' : c.warn ? c.warn + ' 留意' : '正常', hm(c.t) + ' 檢查'); }
     var H = get('momo_me_health', null); if (H) health(H);
-    var gate = get('momo_gate_v1', {});
-    fetch(MOMO_AUTO.API_URL + '?k=' + encodeURIComponent(gate.h || '')).then(function (r) { return r.json(); }).then(function (j) {
-      if (!j.ok) throw new Error(j.error);
+    MOMO_DATA.status(MOMO_AUTO.API_URL, false, true).then(function (j) {
       return Promise.all(MOMO_AUTO.SITE.map(function (s) {
         return fetch(s.path + '?t=' + Date.now()).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
           .then(function (x) { j.items[s.k] = { v: MOMO_AUTO.siteValue(s.k, x) }; }).catch(function (e) { j.items[s.k] = { err: String(e.message || e) }; });
