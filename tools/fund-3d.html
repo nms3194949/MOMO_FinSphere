@@ -51,9 +51,25 @@
   .dot.ok{background:var(--gold);box-shadow:0 0 0 3px var(--gold-bg)}
   .dot.err{background:var(--red)}
   #chart{width:100%;height:620px}
+  #chart3d{position:relative;width:100%;height:620px;overflow:hidden;border-radius:12px;background:var(--surface)}
+  #chart3d[hidden],#chart[hidden],#chartTools[hidden]{display:none}
+  .f3d-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+  .f3d-label{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:11px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+  .f3d-label.axis{font-size:13px;font-weight:700;color:var(--ink)}
+  .f3d-label.portfolio,.f3d-label.highlight{padding:3px 8px;border:1px solid var(--gold);border-radius:6px;color:var(--ink);background:var(--gold-bg);font-weight:700;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+  .f3d-tip{position:absolute;pointer-events:none;white-space:pre-line;max-width:210px;padding:8px 11px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:9px;box-shadow:0 4px 16px #0c152a12;font-size:12px;z-index:2}
+  .chart-tools{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .chart-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+  .chart-layout.has-detail{grid-template-columns:minmax(0,1fr) 250px}
+  .chart-layout #detail{margin:0;align-self:start;background:var(--surface-2)}
+  .chart-layout #detail .facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .chart-layout #detail .fact{min-width:0;padding:6px}
+  .chart-layout #detail .fact b{font-size:16px}
+  @media(max-width:900px){.chart-layout.has-detail{grid-template-columns:minmax(0,1fr)}}
+  @media(max-width:700px){#chart3d{height:480px}.f3d-label.axis{font-size:11px}.f3d-label{font-size:10px}}
   .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--ink-2);margin-top:6px}
   .legend b{color:var(--ink)}
-  .grad{display:inline-block;width:90px;height:9px;border-radius:5px;vertical-align:middle;margin:0 4px;background:linear-gradient(90deg,#3d5a80,#f6f1e7,#b4562b)}
+  .grad{display:inline-block;width:90px;height:9px;border-radius:5px;vertical-align:middle;margin:0 4px;background:linear-gradient(90deg,#3d5a80,#9da8b1,#b4562b)}
   .guide{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-top:10px}
   .guide div{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:12.5px;color:var(--ink-2)}
   .guide b{color:var(--ink);display:block;font-size:13px}
@@ -148,7 +164,8 @@
   </div>
 
   <div class="card">
-    <div id="chart"></div>
+    <div class="chart-tools" id="chartTools" hidden><span class="hint" id="chartHint">立體球體 · 拖曳旋轉／滾輪縮放／點擊定位</span><button class="btn ghost small" id="cameraReset">重置視角</button></div>
+    <div class="chart-layout" id="chartLayout"><div style="min-width:0"><div id="chart3d" hidden></div><div id="chart"></div></div></div>
     <div class="legend" id="legend"></div>
     <div class="guide" id="guide">
       <div><b>左上、偏藍、泡泡小</b>波動低、本金會長、跌得淺、能分散，適合融資保單</div>
@@ -202,6 +219,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
 <script src="/MOMO_FinSphere/assets/fund-3d-calc.js?v=1"></script>
+<script src="/MOMO_FinSphere/assets/fund-3d-render.js?v=2"></script>
 <script>
 (function(){
 'use strict';
@@ -297,18 +315,20 @@ function sizes(arr, k, R){
   var all = R.funds.concat(R.pfs).map(function(o){ return val(o,k); }).filter(isFinite);
   var lo=Math.min.apply(null,all), hi=Math.max.apply(null,all);
   if(k==='mdd'){ lo=0; }
-  return arr.map(function(o){ var v=val(o,k); if(!isFinite(v)) return 8; var t = hi>lo ? (v-lo)/(hi-lo) : .5; return 7 + Math.max(0,Math.min(1,t))*33; });
+  return arr.map(function(o){ var v=val(o,k); if(!isFinite(v)) return 8; var t = hi>lo ? (v-lo)/(hi-lo) : .5; return Math.sqrt(8*8 + Math.max(0,Math.min(1,t))*(28*28-8*8)); });
 }
 function colorRange(k, R){
-  if(k==='corr') return [0,1];
+  if(k==='corr') return [-1,1];
   var all = R.funds.concat(R.pfs).map(function(o){ return o[k]; }).filter(isFinite);
   return [Math.min.apply(null,all), Math.max.apply(null,all)];
 }
-var CS = [[0,'#3d5a80'],[0.5,'#e9dfc8'],[1,'#b4562b']];
+var CS = [[0,'#3d5a80'],[0.5,'#9da8b1'],[1,'#b4562b']];
 function hover(o){
   return '<b>'+esc(o.short)+'</b><br>本金年化 '+spct(o.cagr)+'　波動 '+pct(o.vol)+'<br>配息率 '+pct(o.yld)+'　回撤 '+pct(o.mdd)+'<br>相關 '+DIMS.corr.fmt(o.corr)+'<extra></extra>';
 }
-var lastR=null, shown=[];
+var lastR=null, shown=[], drawToken=0;
+$('cameraReset').onclick=function(){ if(window.MOMO_F3D_RENDER) MOMO_F3D_RENDER.reset(); };
+$('chartLayout').appendChild($('detail'));
 function render(){
   if(!P) return;
   var R = compute(); lastR = R;
@@ -327,10 +347,10 @@ function render(){
       hovertemplate: arr.map(hover), customdata: arr.map(function(o){ return o.name; }),
       marker:{
         size: sizes(arr, A.size, R), sizemode:'diameter',
-        color: arr.map(function(o){ return o[A.color]; }), cmin:cr[0], cmax:cr[1], colorscale:CS, showscale:false,
-        opacity: isPf? 1 : .82,
+        color: isPf ? '#a88a3d' : arr.map(function(o){ return o[A.color]; }), cmin:cr[0], cmax:cr[1], colorscale:CS, showscale:false,
+        opacity: isPf? 1 : .94,
         symbol: isPf ? (is3?'diamond':'star') : 'circle',
-        line:{ color: isPf? '#a88a3d' : '#0c152a', width: isPf? 3 : (is3? 0 : .6) }
+        line:{ color: isPf? '#a88a3d' : '#0c152a', width: isPf? 2 : .6 }
       },
       name: isPf? '投資組合' : '基金', showlegend:false
     };
@@ -345,17 +365,37 @@ function render(){
   }
   var ax = function(k){ return { title:{ text: DIMS[k].label + (k==='corr'?'':' %'), font:{size:12,color:'#44506a'} }, gridcolor:'#e4dccb', zerolinecolor:'#a88a3d', tickfont:{size:11,color:'#7a8296'}, backgroundcolor:'#fffdf8', showbackground:true }; };
   var layout = { paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'#fffdf8', margin:{l:is3?0:50,r:is3?0:10,t:10,b:is3?0:44}, font:{family:'-apple-system,"PingFang TC","Noto Sans TC",sans-serif'}, hoverlabel:{bgcolor:'#0c152a',font:{color:'#fffdf8'}}, dragmode: is3?'turntable':'pan' };
-  if(is3){ layout.scene = { xaxis:ax(A.x), yaxis:ax(A.y), zaxis:ax(A.z), camera:{ eye:{x:1.6,y:-1.6,z:.9} }, aspectmode:'cube' }; }
+  if(is3){ layout.scene = { xaxis:ax(A.x), yaxis:ax(A.y), zaxis:ax(A.z), camera:{ eye:{x:1.6,y:-1.6,z:.9} }, aspectmode:'cube', uirevision:'momo-3d' }; }
   else { layout.xaxis=ax(A.x); layout.yaxis=ax(A.y); }
-  Plotly.react('chart', traces, layout, { responsive:true, displaylogo:false, scrollZoom:!is3, modeBarButtonsToRemove:['toImage','lasso2d','select2d'] });
-  var cd = $('chart');
-  if(!cd._bound){ cd._bound=true; cd.on('plotly_click', function(ev){ var p=ev.points&&ev.points[0]; if(p) showDetail(p.customdata); }); }
+  var token=++drawToken;
+  function plotFallback(){
+    if(token!==drawToken)return;
+    $('chart3d').hidden=true;$('chart').hidden=false;$('chartTools').hidden=true;
+    Plotly.react('chart', traces, layout, { responsive:true, displaylogo:false, scrollZoom:!is3, modeBarButtonsToRemove:['toImage','lasso2d','select2d'] }).then(function(){
+      var cd=$('chart');
+      if(!cd._bound){cd._bound=true;cd.on('plotly_click',function(ev){var p=ev.points&&ev.points[0];if(p)showDetail(p.customdata);});}
+    });
+  }
+  if(is3&&window.MOMO_F3D_RENDER){
+    $('chart').hidden=true;$('chart3d').hidden=false;$('chartTools').hidden=false;
+    var sizesAll=sizes(shown,A.size,R), sizeMap=new Map(shown.map(function(o,i){return [o,sizesAll[i]];}));
+    MOMO_F3D_RENDER.render($('chart3d'),{
+      all:R.funds.concat(R.pfs),points:shown,keys:[A.x,A.y,A.z],
+      titles:[A.x,A.y,A.z].map(function(k){return DIMS[k].label+(k==='corr'?'':' %');}),
+      value:function(o,k){return o[k]*(k==='corr'?1:100);},
+      size:function(o){return sizeMap.get(o)||8;},
+      colorKey:A.color,range:cr,highlight:hlSet.map(function(o){return o.name;}),
+      describe:function(o){return o.short+'\n本金年化 '+spct(o.cagr)+' · 波動 '+pct(o.vol)+'\n配息 '+pct(o.yld)+' · 回撤 '+pct(o.mdd)+'\n相關 '+DIMS.corr.fmt(o.corr);},
+      onSelect:showDetail
+    },function(){return token===drawToken;}).catch(function(e){console.warn('Three.js fallback',e);plotFallback();});
+  }else{plotFallback();}
   // 圖例
   var bshort = F3D.shortName(st.bench);
   $('legend').innerHTML =
     '<span>X：<b>'+DIMS[A.x].label+'</b></span><span>Y：<b>'+DIMS[A.y].label+'</b></span>'+(is3?'<span>Z：<b>'+DIMS[A.z].label+'</b></span>':'')+
     '<span>泡泡越大：<b>'+DIMS[A.size].label+(A.size==='mdd'?'越深':'越高')+'</b></span>'+
-    '<span>顏色<span class="grad"></span>'+(A.color==='corr'?'藍＝能分散，紅＝和 <b>'+esc(bshort)+'</b> 同進同出':DIMS[A.color].label+' 低→高')+'</span>'+
+    '<span>顏色<span class="grad"></span>'+(A.color==='corr'?'藍＝負相關、灰＝接近零，紅＝和 <b>'+esc(bshort)+'</b> 同進同出':DIMS[A.color].label+' 低→高')+'</span>'+
+    (A.color==='corr'?'<span>色階：−1 / 0 / +1；灰色亦可能為資料不足（請看詳細值）</span>':'')+
     '<span>期間 <b>'+R.start+' ～ '+R.end+'</b>，'+(st.base==='USD'?'美元':'台幣')+'計價，'+vis.length+' 檔基金</span>';
   $('guide').style.display = (A.x==='vol'&&A.y==='cagr') ? '' : 'none';
   var short = P.funds.length - R.funds.length;
@@ -371,6 +411,8 @@ function showDetail(name){
   if(!lastR) return;
   var o = lastR.funds.concat(lastR.pfs).find(function(x){ return x.name===name; }); if(!o) return;
   $('detail').className='card show';
+  $('chartLayout').classList.add('has-detail');
+  if(st.mode==='3d'&&window.MOMO_F3D_RENDER) MOMO_F3D_RENDER.select(name);
   $('dName').textContent = o.isPf ? o.name : o.short;
   $('dMeta').textContent = o.isPf ? '投資組合' + (o.harvestMoves? '，期間內每季移轉 '+o.harvestMoves+' 次' : '') : (o.cat+'｜'+o.ccy+'｜資料從 '+o.first);
   var F = [['本金年化',spct(o.cagr,2),o.cagr],['配息率',pct(o.yld,2)],['波動度',pct(o.vol,2)],['標準差',pct(o.std,2)],['最大回撤',pct(o.mdd,2)],['相關係數',DIMS.corr.fmt(o.corr)],['近一年本金',spct(o.r1,2),o.r1]];
@@ -381,7 +423,7 @@ function showDetail(name){
   $('dExtra').innerHTML = esc(o.name===o.short?'':o.name) + (o.isPf?'':'<br>') + ex + '<br>相關係數對標：'+esc(F3D.shortName(st.bench));
   if(innerWidth<700) $('detail').scrollIntoView({behavior:'smooth',block:'start'});
 }
-$('dClose').onclick = function(){ $('detail').className='card'; };
+$('dClose').onclick = function(){ $('detail').className='card'; $('chartLayout').classList.remove('has-detail'); if(window.MOMO_F3D_RENDER) MOMO_F3D_RENDER.select(null); };
 
 // ── 表格 ──
 var COLS = [['short','名稱'],['cagr','本金年化'],['yld','配息率'],['vol','波動度'],['std','標準差'],['mdd','最大回撤'],['corr','相關係數'],['r1','近一年本金']];
