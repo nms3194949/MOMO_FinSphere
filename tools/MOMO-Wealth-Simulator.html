@@ -79,6 +79,9 @@
     .link-btn:hover{color:var(--gold);}
     .preset-msg{font-size:11px;font-weight:800;line-height:1.45;color:#a7f3d0;margin-top:4px;}
     .preset-msg:empty{display:none;}
+    .preset-cond{font-size:11px;line-height:1.55;color:#cbd5e1;background:rgba(249,226,124,0.06);border:1px dashed rgba(249,226,124,0.28);border-radius:10px;padding:7px 9px;margin-top:8px;}
+    .preset-cond:empty{display:none;} .preset-cond b{color:var(--gold-mid);} .preset-cond .pc-row{display:block;}
+    body.theme-a .preset-cond{color:#44506a;background:#fffdf8;border-color:#d2c696;} body.theme-a .preset-cond b{color:#8a6d24;}
     .preset-msg.warn{color:#fcd34d;}
     .sum-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,0.10);background:rgba(0,0,0,0.25);color:#9fb2c7;font-weight:900;font-size:12px;white-space:nowrap;}
     .sum-badge.good{border-color:rgba(52,211,153,0.25);color:#a7f3d0;}
@@ -523,6 +526,10 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
                 <label style="font-size:10px;color:#aaa;">配息紀錄 GID（Dividend_History）</label>
                 <input type="text" id="div-gid" value="428365034" style="font-size:11px;" />
               </div>
+              <div style="flex:1;">
+                <label style="font-size:10px;color:#aaa;">雲端組合 GID（AB組合）</label>
+                <input type="text" id="ab-gid" value="1221449690" style="font-size:11px;" />
+              </div>
             </div>
           </div>
           <button class="btn-action btn-load" id="btn-load" type="button" style="font-size:12px;padding:12px;margin-top:8px;">
@@ -551,6 +558,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
           <div class="preset-box" id="preset-box">
             <div class="preset-head"><span>📁 我的組合</span><span class="preset-count" id="preset-count">0 組</span></div>
             <select id="preset-select" title="選一組就會直接載入勾選、權重與設定"><option value="">— 選擇已儲存的組合（選了直接載入）—</option></select>
+            <div class="preset-cond" id="preset-cond"></div>
             <div class="selector-tools">
               <button class="tool-btn gold" id="preset-save" type="button" title="把目前勾選的 A／B／C、權重與鎖定、本金、進場起點存成新組合">💾 存成新組合</button>
               <button class="tool-btn" id="preset-reload" type="button" title="把選取中的組合重新載入一次（改亂了想還原時用）">↺ 重新載入</button>
@@ -1187,6 +1195,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
 
       setLed('nav', navOk ? 'ok' : 'fail', navOk ? `淨值 ${state.rawData.length} 筆${state.trustCount ? `（含全委 ${state.trustCount} 支）` : (tNavGid ? '（全委 ✗）' : '')}${snapAt ? `｜快照 ${fmtSnap(snapAt)}` : ''}` : '淨值 ✗');
       setLed('cfg', cfgOk ? 'ok' : (cfgGid ? 'fail' : ''), cfgOk ? `Config ${state.yieldMap.size} 支` : (cfgGid ? 'Config ✗' : 'Config —'));
+      fetchCloudPresets();
       setLed('div', divOk ? 'ok' : 'fail', divOk ? `配息 ${state.divRaw.count} 筆${state.divSrc === 'file' ? `（網站備份 ${state.divAt}）` : ''}` : '配息 ✗');
       scheduleUpdate();
 
@@ -2614,6 +2623,57 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       try { localStorage.setItem(PRESET_KEY, JSON.stringify(list)); return true; }
       catch (e) { alert('❌ 儲存失敗：這個瀏覽器不允許寫入本機儲存空間（無痕模式常會這樣）'); return false; }
     }
+    // ── 雲端組合：試算表「AB組合」分頁（客戶資料只放試算表，網站不留備份），只能讀，不能在這裡覆寫或刪除 ──
+    const CLOUD = 'cloud:';
+    state.cloudPresets = []; state.cloudSrc = '';
+    const pnum = v => { if (v === null || v === undefined || v === '') return null; const n = parseFloat(String(v).replace(/[%,\s]/g, '')); return Number.isFinite(n) ? n : null; };
+    function parseAbRows(rows){
+      const head = (rows[0] || []).map(h => String(h || '').trim());
+      const col = k => head.findIndex(h => h.startsWith(k));
+      const C = { name:col('組合名稱'), pol:col('保單'), grp:col('組別'), role:col('角色'), fund:col('基金名稱'), w:col('權重'), p0:col('本金'), entry:col('進場'), proj:col('推演'),
+        tc:col('本金年化目標'), ty:col('配息率目標'), tv:col('波動上限'), nd:col('配息基金上限'), cd:col('單檔配息上限'), cs:col('股票單檔上限'), md:col('回撤上限'), bm:col('對標'),
+        win:col('回測期間'), rc:col('回測本金年化'), rv:col('回測波動'), rm:col('回測最大回撤'), r1c:col('近1年本金'), r1m:col('近1年最大回撤'), ry:col('回測配息率'), note:col('備註'), at:col('更新日期') };
+      if (C.name < 0 || C.fund < 0) throw new Error('AB組合 分頁欄位不對');
+      const g = v => (v === undefined || v === null) ? '' : String(v).trim();
+      const map = new Map();
+      for (const r of rows.slice(1)){
+        const name = g(r[C.name]), fund = g(r[C.fund]); if (!name || !fund) continue;
+        let p = map.get(name);
+        if (!p){ p = { name, cloud:true, a:[], b:[], c:[], cond:{} }; map.set(name, p); }
+        const role = (g(r[C.role]) || 'A').toUpperCase().charAt(0), w = pnum(r[C.w]) || 0;
+        if (role === 'B') p.b.push({ n:fund, w, l:false }); else if (role === 'C') p.c.push(fund); else p.a.push({ n:fund, w, l:false });
+        const keep = (k, v) => { if (v !== '' && v !== null && p.cond[k] === undefined) p.cond[k] = v; };
+        keep('pol', g(r[C.pol])); keep('grp', g(r[C.grp]));
+        for (const k of ['tc','ty','tv','nd','cd','cs','md','rc','rv','rm','r1c','r1m','ry']) if (C[k] >= 0) keep(k, pnum(r[C[k]]));
+        for (const k of ['bm','win','note','at']) if (C[k] >= 0) keep(k, g(r[C[k]]));
+        if (C.p0 >= 0 && !p.p0) p.p0 = pnum(r[C.p0]) || 0;
+        if (C.proj >= 0 && !p.proj) p.proj = pnum(r[C.proj]) || 0;
+        if (C.entry >= 0 && !p.entry){ const e = g(r[C.entry]); if (/^\d{4}-\d{2}-\d{2}$/.test(e)) p.entry = { date:e }; else if (e) p.entry = { r:e }; }
+      }
+      return [...map.values()];
+    }
+    async function fetchCloudPresets(){
+      const sheetId = $('sheet-id').value.trim(), gid = ($('ab-gid') || {}).value ? $('ab-gid').value.trim() : '';
+      let list = null, src = '';
+      if (gid){ try { list = parseAbRows(await fetchRows(sheetId, gid)); src = 'sheet'; } catch (e) { console.warn('AB組合 分頁讀取失敗：', e); } }
+      if (!list) list = [];   // 客戶組合只放在試算表，不放網站檔案
+      state.cloudPresets = list; state.cloudSrc = src;
+      renderPresetOptions();
+    }
+    const cloudPreset = name => state.cloudPresets.find(p => CLOUD + p.name === name);
+    const fmtPct = (v, s) => v === null || v === undefined ? '' : `${s || ''}${v}%`;
+    function renderPresetCond(p){
+      const el = $('preset-cond'); if (!el) return;
+      const c = p && p.cond; if (!c || !Object.keys(c).length){ el.innerHTML = ''; return; }
+      const set = [c.tc != null && `本金年化≥${c.tc}%`, c.ty != null && `配息率≥${c.ty}%`, c.tv != null && `波動≤${c.tv}%`,
+        c.nd != null && `配息基金≤${c.nd}檔${c.cd != null ? `（單檔≤${c.cd}%）` : ''}`, c.cs != null && `股票單檔≤${c.cs}%`, c.md != null && `最大回撤不超過${Math.abs(c.md)}%`, c.bm && `對標 ${escapeHtml(c.bm)}`].filter(Boolean);
+      const res = [c.rc != null && `本金年化 ${c.rc}%`, c.rv != null && `波動 ${c.rv}%`, c.rm != null && `最大回撤 ${c.rm}%`, c.r1c != null && `近1年本金 ${c.r1c}%`, c.r1m != null && `近1年回撤 ${c.r1m}%`, c.ry != null && `配息率 ${c.ry}%`].filter(Boolean);
+      el.innerHTML = [ (c.pol || c.grp) ? `<span class="pc-row"><b>${escapeHtml([c.pol, c.grp].filter(Boolean).join('｜'))}</b></span>` : '',
+        set.length ? `<span class="pc-row"><b>設定條件</b> ${set.join('｜')}</span>` : '',
+        res.length ? `<span class="pc-row"><b>A 回測${c.win ? `（${escapeHtml(c.win)}）` : ''}</b> ${res.join('｜')}</span>` : '',
+        c.note ? `<span class="pc-row">${escapeHtml(c.note)}</span>` : '',
+        c.at ? `<span class="pc-row" style="opacity:.7">更新 ${escapeHtml(c.at)}${state.cloudSrc === 'file' ? '・網站備份' : ''}</span>` : ''].join('');
+    }
     function presetMsg(text, warn){ const el = $('preset-msg'); el.textContent = text || ''; el.classList.toggle('warn', !!warn); }
     function presetSummary(p){
       const parts = [];
@@ -2626,10 +2686,14 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       const list = presetList();
       const sel = $('preset-select');
       const keep = selName !== undefined ? selName : sel.value;
+      const cl = state.cloudPresets || [];
+      const opt = (v, p) => `<option value="${escapeHtml(v)}">${escapeHtml(p.name)}（${presetSummary(p) || '空'}）</option>`;
       sel.innerHTML = `<option value="">— 選擇已儲存的組合（選了直接載入）—</option>` +
-        list.map(p => `<option value="${escapeHtml(p.name)}">${escapeHtml(p.name)}（${presetSummary(p) || '空'}）</option>`).join('');
-      sel.value = list.some(p => p.name === keep) ? keep : '';
-      $('preset-count').textContent = `${list.length} 組`;
+        (cl.length ? `<optgroup label="☁️ 雲端組合（試算表 AB組合，${cl.length} 組）">${cl.map(p => opt(CLOUD + p.name, p)).join('')}</optgroup>` : '') +
+        (list.length ? `<optgroup label="💻 這台電腦的組合（${list.length} 組）">${list.map(p => opt(p.name, p)).join('')}</optgroup>` : '');
+      sel.value = (list.some(p => p.name === keep) || cl.some(p => CLOUD + p.name === keep)) ? keep : '';
+      $('preset-count').textContent = cl.length ? `雲端 ${cl.length}・本機 ${list.length}` : `${list.length} 組`;
+      if (!sel.value) renderPresetCond(null);
     }
     const checkedNames = cls => [...document.querySelectorAll(`.${cls}:checked`)].map(c => c.dataset.name);
     const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
@@ -2672,6 +2736,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
     function overwritePreset(){
       const name = $('preset-select').value;
       if (!name){ alert('請先在下拉選單選一組要覆寫的組合'); return; }
+      if (name.startsWith(CLOUD)){ alert('雲端組合要在試算表「AB組合」分頁修改。\n想改權重自己留一份，可以按「存成新組合」存在這台電腦。'); return; }
       if (!confirm(`用目前的勾選、權重與設定覆寫「${name}」？`)) return;
       const list = presetList();
       const p = capturePreset(name);
@@ -2686,6 +2751,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
     function deletePreset(){
       const name = $('preset-select').value;
       if (!name){ alert('請先在下拉選單選一組要刪除的組合'); return; }
+      if (name.startsWith(CLOUD)){ alert('雲端組合要在試算表「AB組合」分頁刪除'); return; }
       if (!confirm(`確定刪除「${name}」？刪除後無法復原。`)) return;
       if (!presetWrite(presetList().filter(p => p.name !== name))) return;
       renderPresetOptions('');
@@ -2693,8 +2759,9 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
     }
 
     function loadPreset(name){
-      const p = presetList().find(x => x.name === name);
+      const p = name.startsWith(CLOUD) ? cloudPreset(name) : presetList().find(x => x.name === name);
       if (!p){ presetMsg('找不到這組，可能已被刪除', true); renderPresetOptions(''); return; }
+      renderPresetCond(p);
       const exists = new Set(state.fundNames), missing = [];
       const ok = n => { if (exists.has(n)) return true; if (!missing.includes(n)) missing.push(n); return false; };
       for (const [t, key] of [['momo', 'a'], ['bench', 'b']]){
@@ -2713,11 +2780,11 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       renderFundSelectors();
       commitSelection();
       if (missing.length){
-        const msg = `⚠️ 已載入「${name}」，但這 ${missing.length} 檔已不在基金清單中，先略過：\n${missing.join('\n')}`;
+        const msg = `⚠️ 已載入「${p.name}」，但這 ${missing.length} 檔已不在基金清單中，先略過：\n${missing.join('\n')}`;
         presetMsg(msg, true);
         alert(msg + '\n\n其餘基金的權重已自動補滿 100%，確認沒問題可以按「覆寫」更新這組。');
       } else {
-        presetMsg(`✅ 已載入「${name}」（${presetSummary(p)}）`);
+        presetMsg(`✅ 已載入「${p.name}」（${presetSummary(p)}）`);
       }
     }
 
