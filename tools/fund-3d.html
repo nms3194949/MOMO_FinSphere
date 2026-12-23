@@ -91,7 +91,7 @@
     .fld{min-width:calc(50% - 8px)}
   }
 </style>
-<script src="/MOMO_FinSphere/assets/momo-data.js?v=5"></script>
+<script src="/MOMO_FinSphere/assets/momo-data.js?v=6"></script>
 <script defer src="/MOMO_FinSphere/assets/momo-site.js"></script>
 </head>
 <body>
@@ -239,7 +239,7 @@ var P=null, W={}, MAP={products:{},funds:{}}, rows=[], prodList=[];
 function status(t, cls){ $('status').textContent=t; $('dot').className='dot'+(cls?' '+cls:''); }
 function rowsOf(j){ return [j.cols].concat(j.rows||[]); }
 function load(){
-  status('讀取資料中…（基金淨值資料庫比較大，約需 10–20 秒）');
+  status(MOMO_DATA.navSource()==='cloud' ? '讀取雲端副本中…' : '讀取試算表中…（資料庫比較大，約需 10–20 秒）');
   return Promise.all([
     MOMO_DATA.call('sheet',{ file:'db', gid:GID.db, headers:1 }),
     // 匯率：資料 API 沒開放 FX 分頁時，改讀網站上的匯率檔（每日數據快照從 FRED 補）

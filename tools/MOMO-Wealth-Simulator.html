@@ -3,7 +3,7 @@
 <head>
   <!-- 自用工具：密碼頁（需放最前面） -->
   <script src="/MOMO_FinSphere/assets/momo-gate.js"></script>
-<script src="/MOMO_FinSphere/assets/momo-data.js"></script>
+<script src="/MOMO_FinSphere/assets/momo-data.js?v=6"></script>
   <meta name="robots" content="noindex,nofollow">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1.0" />
@@ -1017,7 +1017,9 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       const snapKey = [sheetId, navGid, cfgGid, tNavGid, tDivGid].join('|');
       let snapAt = null, navR, cfgR, tNavR, tDivR;
 
-      const snap = force === true ? null : await snapGet(snapKey);
+      // 走 MOMO_DATA 時不用本機快照：雲端副本夠快；選「試算表」就是要看最新的，左下角標示的來源才準
+      const useLocal = !(window.MOMO_DATA && MOMO_DATA.enabled());
+      const snap = (force === true || !useLocal) ? null : await snapGet(snapKey);
       if (snap && Date.now() - snap.t < SNAP_TTL){
         snapAt = snap.t;
         [navR, cfgR, tNavR, tDivR] = snap.r.map(x => x.ok ? { status:'fulfilled', value:x.v } : { status:'rejected', reason:new Error(x.e) });
@@ -1032,7 +1034,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
           tDivGid ? fetchRows(sheetId, tDivGid) : Promise.reject(new Error("未填全委撥回 GID"))
         ]);
         // 淨值有讀到才存快照，避免把失敗結果存起來
-        if (navR.status === 'fulfilled' || tNavR.status === 'fulfilled')
+        if (useLocal && (navR.status === 'fulfilled' || tNavR.status === 'fulfilled'))
           snapPut(snapKey, { t: Date.now(), r: [navR, cfgR, tNavR, tDivR].map(x => x.status === 'fulfilled' ? { ok:true, v:x.value } : { ok:false, e:String(x.reason?.message || x.reason) }) });
       }
 

@@ -777,6 +777,7 @@ async function parseSourceFile(fileS, logEl){
 // 共用：把寫入結果印到日誌區
 function reportWriteResult(stats, logEl){
     logMsg(logEl, `✅ 寫入完成！新增值:${stats.add}, 更新:${stats.update}`, "ok");
+    logMsg(logEl, `☁️ 網頁讀的雲端副本會在 1～2 分鐘後自動更新`, "ok");
 
     if(stats.configSync){
         const { added, skipped } = stats.configSync;

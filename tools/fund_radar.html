@@ -3,6 +3,7 @@
 <head>
   <!-- 自用工具：密碼頁（需放最前面） -->
   <script src="/MOMO_FinSphere/assets/momo-gate.js"></script>
+  <script src="/MOMO_FinSphere/assets/momo-data.js?v=6"></script>
   <meta name="robots" content="noindex,nofollow">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -598,8 +599,7 @@
 
     let json;
     try {
-      const res = await fetch(`${API_URL}?op=get_db_monitor`);
-      json = await res.json();
+      json = await MOMO_DATA.navMonitor(365);   // 雲端副本或試算表，左下角可切換
       if (json.error) throw new Error(json.error);
       if (!json.headers || !json.data) throw new Error('回傳格式不正確');
     } catch (err) {

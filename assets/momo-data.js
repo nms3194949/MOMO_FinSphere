@@ -7,6 +7,10 @@
  *   MOMO_DATA.enabled()                              → 是否已設定 API
  *   MOMO_DATA.call('sheet', { file, sheet|gid, ... }) → { cols, rows }
  *   MOMO_DATA.toGviz(j)                              → 轉成 GViz 回傳格式（舊程式可直接沿用）
+ *   MOMO_DATA.navMonitor(n)                          → 淨值庫最近 n 天（基金戰情室用），來源跟著下面的切換走
+ *   淨值庫（file:'db'）有兩個來源，左下角會顯示目前讀哪一個，點開可以切換：
+ *     ☁️ 雲端副本：Cloudflare（momo-nav），每次更新淨值後自動匯出，載入快（預設）
+ *     📄 試算表：直接讀 Google 試算表，最即時但較慢；雲端副本讀不到時也會自動改用這個
  *   MOMO_DATA.logout()                               → 這台裝置登出
  */
 (function () {
@@ -62,6 +66,13 @@
 
   // app：併入同一個後台的其他工具（policy、loan、funds…），沒填＝原本的資料 API
   function call(op, params, app) {
+    // 淨值庫整張分頁走雲端副本；有指定範圍的照舊讀試算表
+    if (op === 'sheet' && !app && params && params.file === 'db' && params.gid != null && !params.range && !params.lastN && params.headers !== 0) {
+      return navSheet(params, function () { return callApi(op, params, app); });
+    }
+    return callApi(op, params, app);
+  }
+  function callApi(op, params, app) {
     var url = /^https:/.test(app || '') ? app : API + (app ? '?app=' + app : '');   // 也可以給其他後台的完整網址
     var body = Object.assign({}, params || {}, { op: op });
     var t = getTk();
@@ -79,6 +90,178 @@
       if (!j.ok) throw new Error(j.error || '讀取失敗');
       return j;
     });
+  }
+
+  // ── 淨值庫：雲端副本／試算表 ─────────────────────────────
+  var NAV_URL = 'https://momo-nav.nms3194949.workers.dev/nav';
+  var CRAWLER = 'https://script.google.com/macros/s/AKfycbwUk4wagt8SSchnpz8oqj1XkgfGM2--9M41WBlZGUpsT29dtdv1wV55nowk37ClEmlxyw/exec';
+  var SRC_KEY = 'momo_nav_src', DB_GID = '877412256', CFG_GID = '1114691785';
+  var snapP = null, stale = null, state = { src: '', at: 0, funds: 0, date: '', msg: '' };
+
+  function navSrc() { try { return localStorage.getItem(SRC_KEY) === 'sheet' ? 'sheet' : 'cloud'; } catch (e) { return 'cloud'; } }
+
+  function snapshot() {
+    if (snapP) return snapP;
+    var get = function (tk) { return post({ token: tk }, NAV_URL); };
+    var t = getTk();
+    snapP = (t ? Promise.resolve(t) : login()).then(get).then(function (j) {
+      if (j.auth === false) { setTk(''); return login().then(get); }
+      return j;
+    }).then(function (j) {
+      if (!j.ok || !j.tabs || !j.tabs[DB_GID]) throw new Error(j.error || '雲端副本格式不對');
+      return j;
+    });
+    var clear = function () { snapP = null; };
+    snapP.then(function () { setTimeout(clear, 20000); }, clear);   // 同一次載入共用一份，之後按「重新讀取」會重抓
+    return snapP;
+  }
+
+  function ymd(v) {   // "Date(2026,11,22)" 或日期字串 → 2026-12-22
+    var p = function (n) { return ('0' + n).slice(-2); }, s = String(v == null ? '' : v);
+    var m = /^Date\((\d+),(\d+),(\d+)/.exec(s);
+    if (m) return m[1] + '-' + p(Number(m[2]) + 1) + '-' + p(m[3]);
+    m = /^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/.exec(s);
+    return m ? m[1] + '-' + p(m[2]) + '-' + p(m[3]) : '';
+  }
+  // 最新一天「有淨值」的日期（只有日期、還沒有數字的列不算）
+  function lastDate(rows) {
+    return rows.reduce(function (a, r) {
+      var d = ymd(r[0]);
+      return d > a && r.some(function (v, i) { return i > 0 && v != null && v !== ''; }) ? d : a;
+    }, '');
+  }
+
+  function useSnapshot(j) {
+    var db = j.tabs[DB_GID];
+    if (state.src !== 'cloud' || state.at !== j.meta.at) { stale = null; state = { src: 'cloud', at: j.meta.at, funds: db.cols.length - 1, date: lastDate(db.rows), msg: '' }; paint(); checkStale(j); }
+    return j;
+  }
+  function useSheet(msg, j) {
+    state = { src: 'sheet', at: Date.now(), funds: j ? j.cols.length - 1 : state.funds, date: j ? lastDate(j.rows) : state.date, msg: msg || state.msg || '' };
+    stale = null; paint();
+  }
+
+  /** 淨值庫分頁：先讀雲端副本，讀不到就改讀試算表 */
+  function navSheet(params, live) {
+    var gid = String(params.gid || ''), fromSheet = function (msg) {
+      return live().then(function (j) { if (gid === DB_GID) useSheet(msg, j); return j; });
+    };
+    if (navSrc() === 'sheet') return fromSheet('');
+    return snapshot().then(function (j) {
+      var t = useSnapshot(j).tabs[gid];
+      if (!t) return live();
+      return { ok: true, cols: t.cols.slice(), rows: t.rows.map(function (r) { return r.slice(); }) };   // 給複本，避免頁面改到共用資料
+    }, function (e) { return fromSheet('雲端副本讀不到（' + e.message + '），已自動改讀試算表'); });
+  }
+
+  /** 基金戰情室：最近 n 天，由舊到新 */
+  function navMonitor(n) {
+    n = n || 365;
+    var old = function (msg) {
+      return fetch(CRAWLER + '?op=get_db_monitor').then(function (r) { return r.json(); }).then(function (j) {
+        if (j.headers && j.data) useSheet(msg, { cols: j.headers, rows: j.data });
+        return j;
+      });
+    };
+    if (navSrc() === 'sheet') return old('');
+    return snapshot().then(function (j) {
+      var db = useSnapshot(j).tabs[DB_GID];
+      var rows = db.rows.map(function (r) { var c = r.map(function (v) { return v == null ? '' : v; }); c[0] = ymd(r[0]); return c; })
+        .sort(function (a, b) { return a[0] < b[0] ? 1 : -1; }).slice(0, n).reverse();
+      return { status: 'success', headers: db.cols, data: rows };
+    }, function (e) { return old('雲端副本讀不到（' + e.message + '），已自動改讀試算表'); });
+  }
+
+  /** 背景比對試算表：有新基金、新淨值或最近 5 天的數字改過，就提醒副本是舊的 */
+  function checkStale(j) {
+    call('dbstat').then(function (s) {
+      if (state.src !== 'cloud') return;
+      var db = j.tabs[DB_GID], cfg = j.tabs[CFG_GID], why = [];
+      var has = {}; db.cols.forEach(function (c) { has[c] = 1; });
+      var hasCfg = {}; (cfg ? cfg.rows : []).forEach(function (r) { hasCfg[String(r[1] == null ? '' : r[1]).trim()] = 1; });
+      var add = s.cols.slice(1).filter(function (c) { return c && !has[c]; });
+      s.cfg.forEach(function (n) { if (n && !hasCfg[n] && add.indexOf(n) < 0) add.push(n); });
+      if (add.length) why.push('試算表多了 ' + add.length + ' 檔基金：' + add.slice(0, 3).join('、') + (add.length > 3 ? '…' : ''));
+      var live = {}; s.cols.forEach(function (c) { live[c] = 1; });
+      var gone = db.cols.slice(1).filter(function (c) { return c && !live[c]; });
+      if (gone.length) why.push('試算表少了 ' + gone.length + ' 檔基金：' + gone.slice(0, 3).join('、') + (gone.length > 3 ? '…' : ''));
+      if (!add.length && !gone.length) {
+        var by = {}; db.rows.forEach(function (r) { by[ymd(r[0])] = r; });
+        var pos = {}; db.cols.forEach(function (c, i) { pos[c] = i; });
+        var diff = 0;
+        s.rows.forEach(function (r) {
+          var o = by[ymd(r[0])] || [];
+          s.cols.forEach(function (c, i) { if (i && c && r[i] != null && r[i] !== o[pos[c]]) diff++; });
+        });
+        if (diff) why.push('試算表最近幾天有 ' + diff + ' 筆淨值比副本新');
+      }
+      stale = why.length ? why : null; paint();
+    }).catch(function () {});   // 比對失敗不影響使用
+  }
+
+  // ── 左下角的來源標示 ──
+  var pill = null, open = false, busy = '';
+  function when(t) { var d = new Date(t), p = function (n) { return ('0' + n).slice(-2); }; return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  function paint() {
+    if (!document.body) { document.addEventListener('DOMContentLoaded', paint, { once: true }); return; }
+    if (!pill) {
+      var css = document.createElement('style');
+      css.textContent = '#momo-src{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:95;font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;text-align:left;color:#0c152a}' +
+        '#momo-src *{box-sizing:border-box}#momo-src button{font:inherit;cursor:pointer;margin:0;width:auto}' +
+        '#momo-src .p{display:block;border:1px solid #d2c696;border-radius:999px;background:#0c152a;color:#fffdf8;padding:6px 13px;font-size:13px;box-shadow:0 2px 10px rgba(12,21,42,.25)}' +
+        '#momo-src.w .p{background:#fbe7c6;color:#5b3a00;border-color:#d9973a;font-weight:700}' +
+        '#momo-src .b{width:min(320px,calc(100vw - 24px));margin-bottom:8px;padding:14px;background:#fffdf8;border:1px solid #e4dccb;border-radius:14px;box-shadow:0 6px 24px rgba(12,21,42,.22)}' +
+        '#momo-src .b p{margin:0 0 8px;color:#44506a;font-size:13px}#momo-src .b .a{padding:8px 10px;border-radius:9px;background:#fbe7c6;color:#5b3a00}' +
+        '#momo-src .o{display:block;width:100%;text-align:left;padding:9px 12px;margin-top:6px;border:1px solid #e4dccb;border-radius:10px;background:#fff;color:#0c152a}' +
+        '#momo-src .o[aria-pressed=true]{border-color:#a88a3d;background:#f6f1e7;font-weight:700}#momo-src .o small{display:block;color:#5f687c;font-weight:400;font-size:12px}' +
+        '#momo-src .u{display:block;width:100%;margin-top:10px;padding:10px;border:0;border-radius:999px;background:#0c152a;color:#fffdf8;font-weight:700}#momo-src button:disabled{opacity:.6;cursor:default}' +
+        '@media print{#momo-src{display:none}}';
+      document.head.appendChild(css);
+      pill = document.createElement('div'); pill.id = 'momo-src'; document.body.appendChild(pill);
+      pill.addEventListener('click', function (e) {
+        var b = e.target.closest('button'); if (!b || b.disabled) return;
+        if (b.dataset.a === 'open') { open = !open; paint(); }
+        if (b.dataset.a === 'cloud' || b.dataset.a === 'sheet') { if (b.dataset.a !== navSrc() || state.src !== b.dataset.a) switchTo(b.dataset.a); }
+        if (b.dataset.a === 'update') refreshCloud();
+      });
+    }
+    var cloud = state.src === 'cloud', warn = !!(stale || state.msg);
+    pill.className = warn ? 'w' : '';
+    var label = (cloud ? '☁️ 雲端副本 ' + when(state.at) : '📄 試算表（即時）') + (stale ? '｜⚠️ 有新資料' : state.msg ? '｜⚠️ 自動切換' : '');
+    var h = '';
+    if (open) {
+      h = '<div class="b" role="dialog" aria-label="資料來源">' +
+        (stale ? '<p class="a">⚠️ ' + stale.map(esc).join('<br>') + '</p>' : '') + (state.msg ? '<p class="a">⚠️ ' + esc(state.msg) + '</p>' : '') +
+        '<p>目前 ' + state.funds + ' 檔基金' + (state.date ? '，最新淨值 ' + esc(state.date) : '') + (cloud ? '，' + when(state.at) + ' 匯出' : '') + '</p>' +
+        '<button type="button" class="o" data-a="cloud" aria-pressed="' + cloud + '">☁️ 雲端副本（快）<small>每次更新淨值後自動匯出</small></button>' +
+        '<button type="button" class="o" data-a="sheet" aria-pressed="' + !cloud + '">📄 Google 試算表（即時）<small>剛新增基金時用這個，載入較慢</small></button>' +
+        '<button type="button" class="u" data-a="update"' + (busy ? ' disabled' : '') + '>' + (busy ? esc(busy) : '立即更新雲端副本') + '</button></div>';
+    }
+    pill.innerHTML = h + '<button type="button" class="p" data-a="open" aria-expanded="' + open + '">' + esc(label) + '</button>';
+  }
+
+  function switchTo(src) {
+    try { localStorage.setItem(SRC_KEY, src); } catch (e) {}
+    snapP = null; reloadPage();
+  }
+  // 清掉頁面自己的暫存再重新整理，確保看到的就是選的那個來源
+  function reloadPage() {
+    try { localStorage.removeItem('fund_radar_v48'); } catch (e) {}
+    var done = false, go = function () { if (!done) { done = true; location.reload(); } };
+    try { var q = indexedDB.deleteDatabase('momo_sim_snapshot'); q.onsuccess = q.onerror = q.onblocked = go; } catch (e) { go(); }
+    setTimeout(go, 800);
+  }
+  function refreshCloud() {
+    busy = '更新中，約 30 秒…'; paint();
+    fetch(CRAWLER, { method: 'POST', body: JSON.stringify({ action: 'snapshotRefresh', token: getTk() }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j.ok) throw new Error(j.error || '更新失敗');
+        switchTo('cloud');
+      })
+      .catch(function (e) { busy = ''; paint(); alert('雲端副本更新失敗：' + e.message + '\n\n可以先切換成「Google 試算表（即時）」。'); });
   }
 
   // 健康檢查：用統一登入的 token。quiet＝true 時沒登入就回錯誤，不跳登入框（首頁用）
@@ -106,6 +289,8 @@
     call: call,
     status: status,
     toGviz: toGviz,
+    navMonitor: navMonitor,
+    navSource: navSrc,
     logout: function () { setTk(''); }
   };
 })();
