@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<script src="/MOMO_FinSphere/assets/momo-gate.js"></script>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>登入裝置｜MOMO專用工具</title>
+<meta name="theme-color" content="#f6f1e7">
+<link rel="icon" href="/MOMO_FinSphere/assets/icons/devices.svg?v=1" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+  :root {
+    --bg: #f6f1e7; --surface: #fffdf8; --ink: #0c152a; --ink-2: #44506a; --muted: #7a8296;
+    --line: #e4dccb; --gold: #a88a3d; --gold-soft: #d2c696; --gold-bg: #f1e8cf; --bad: #b4562b; --ok: #2f9e5b;
+    --sans: -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.65; padding-bottom: env(safe-area-inset-bottom); }
+  a { color: inherit; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 0 16px; }
+  header { border-bottom: 1px solid var(--line); }
+  .hdr { display: flex; align-items: center; justify-content: space-between; height: 58px; }
+  .hdr a { text-decoration: none; font-weight: 700; font-size: 14px; color: var(--ink-2); }
+  h1 { font-size: 26px; margin: 26px 0 4px; }
+  .lead { color: var(--ink-2); margin: 0 0 18px; font-size: 15px; }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .btn { min-height: 42px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--ink); background: transparent; color: var(--ink); font: 700 14px var(--sans); cursor: pointer; }
+  .btn.dark { background: var(--ink); color: var(--surface); }
+  .btn.red { border-color: var(--bad); color: var(--bad); }
+  .btn[disabled] { opacity: .55; cursor: wait; }
+  .list { display: grid; gap: 10px; }
+  .dev { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  .dev.cur { border-color: var(--gold-soft); box-shadow: 0 0 0 2px var(--gold-bg); }
+  .top { display: flex; align-items: flex-start; gap: 12px; }
+  .ico { flex: 0 0 40px; height: 40px; border-radius: 11px; background: var(--gold-bg); display: flex; align-items: center; justify-content: center; }
+  .ico svg { width: 24px; height: 24px; }
+  .info { flex: 1; min-width: 0; }
+  .name { font-weight: 800; font-size: 16px; word-break: break-word; }
+  .tag { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 999px; background: var(--ink); color: #f6f1e7; font-size: 12px; font-weight: 700; vertical-align: 2px; }
+  .meta { color: var(--ink-2); font-size: 13.5px; }
+  .ua { color: var(--muted); font-size: 12px; word-break: break-all; margin-top: 4px; display: none; }
+  .dev.open .ua { display: block; }
+  .acts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .acts .btn { min-height: 36px; padding: 0 14px; font-size: 13.5px; }
+  .msg { padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); margin-bottom: 12px; font-size: 14.5px; }
+  .msg.err { border-color: var(--bad); color: var(--bad); }
+  .note { color: var(--muted); font-size: 13px; margin: 18px 0 40px; }
+  .note b { color: var(--ink-2); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header><div class="wrap hdr"><a href="/MOMO_FinSphere/me/">← MOMO專用工具</a><a href="#" id="reload">重新整理</a></div></header>
+<main class="wrap">
+  <h1>登入裝置</h1>
+  <p class="lead">每次輸入密碼登入，都會在這裡記一筆。用過別人的手機或電腦，回家在這裡按「登出」，那台就要重新輸入密碼才能看資料。</p>
+  <div id="msg" class="msg" hidden></div>
+  <div class="bar">
+    <button class="btn red" id="others" type="button" hidden>登出其他所有裝置</button>
+  </div>
+  <div class="list" id="list"><div class="msg">讀取中…</div></div>
+  <p class="note">
+    <b>登出會在什麼時候生效：</b>保單戰情室、資料編輯、配置策略推演、自動化健康檢查等專用工具的資料是立刻擋下；名片後台、商品清單後台會暫存 10 分鐘，最慢 10 分鐘後擋下。<br>
+    <b>擋不住的：</b>那台裝置已經打開、還沒關掉的畫面，上面已經載入的資料還看得到（重新整理後就沒了）；如果有人看到或記住了密碼，他可以再登入一次，這時請到 GAS「MOMO_PrivateDataAPI」換密碼並執行 resetTokens。<br>
+    <b>名稱怎麼來：</b>登入時可以自己取名字；沒取的話，會用手機或電腦的種類加瀏覽器，例如「iPhone · Safari」。點「詳細」可以看完整的瀏覽器資訊。後台看不到 IP 或地點。
+  </p>
+</main>
+<script src="/MOMO_FinSphere/assets/momo-data.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var LIST = [];
+
+  function fmt(ms) {
+    var d = new Date(ms + 8 * 36e5), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    var now = new Date(Date.now() + 8 * 36e5);
+    var day = d.getUTCFullYear() === now.getUTCFullYear() ? (d.getUTCMonth() + 1) + '/' + d.getUTCDate() : d.getUTCFullYear() + '/' + (d.getUTCMonth() + 1) + '/' + d.getUTCDate();
+    return day + ' ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes());
+  }
+  function ago(ms) {
+    var m = Math.round((Date.now() - ms) / 6e4);
+    if (m < 15) return '剛剛';
+    if (m < 60) return m + ' 分鐘前';
+    if (m < 60 * 24) return Math.round(m / 60) + ' 小時前';
+    return Math.round(m / 1440) + ' 天前';
+  }
+  function kind(ua) {
+    if (/iPhone|iPod|Android.*Mobile/.test(ua)) return 'phone';
+    if (/iPad|Android/.test(ua)) return 'tablet';
+    return 'pc';
+  }
+  var ICON = {
+    phone: '<svg viewBox="0 0 24 24" fill="none" stroke="#0c152a" stroke-width="2" stroke-linecap="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>',
+    tablet: '<svg viewBox="0 0 24 24" fill="none" stroke="#0c152a" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="3" width="17" height="18" rx="2.5"/><path d="M10.5 18h3"/></svg>',
+    pc: '<svg viewBox="0 0 24 24" fill="none" stroke="#0c152a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M1.5 20h21"/></svg>'
+  };
+
+  function say(t, err) { var m = $('msg'); m.hidden = !t; m.textContent = t || ''; m.className = 'msg' + (err ? ' err' : ''); }
+
+  function render() {
+    $('others').hidden = LIST.filter(function (d) { return !d.current; }).length === 0;
+    if (!LIST.length) { $('list').innerHTML = '<div class="msg">目前沒有登記的裝置</div>'; return; }
+    $('list').innerHTML = LIST.map(function (d) {
+      return '<div class="dev' + (d.current ? ' cur' : '') + '" data-id="' + esc(d.id) + '">' +
+        '<div class="top"><span class="ico">' + ICON[kind(d.ua || d.name)] + '</span><div class="info">' +
+          '<div class="name">' + esc(d.name) + (d.current ? '<span class="tag">這台</span>' : '') + '</div>' +
+          '<div class="meta">最後使用 ' + ago(d.lastSeen) + '（' + fmt(d.lastSeen) + '）・第一次登入 ' + fmt(d.created) + '</div>' +
+          '<div class="ua">' + esc(d.ua || '沒有瀏覽器資訊') + '<br>到期：' + fmt(d.exp) + '</div>' +
+        '</div></div>' +
+        '<div class="acts">' +
+          '<button class="btn red" type="button" data-act="out">' + (d.current ? '登出這台' : '登出') + '</button>' +
+          '<button class="btn" type="button" data-act="name">改名稱</button>' +
+          '<button class="btn" type="button" data-act="more">詳細</button>' +
+        '</div></div>';
+    }).join('');
+  }
+
+  function load() {
+    say('');
+    return MOMO_DATA.call('devices').then(function (j) { LIST = j.devices || []; render(); })
+      .catch(function (e) { $('list').innerHTML = ''; say('讀取失敗：' + e.message, true); });
+  }
+
+  $('list').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button'); if (!b) return;
+    var box = b.closest('.dev'), id = box.getAttribute('data-id');
+    var d = LIST.filter(function (x) { return x.id === id; })[0]; if (!d) return;
+    var act = b.getAttribute('data-act');
+    if (act === 'more') { box.classList.toggle('open'); return; }
+    if (act === 'name') {
+      var n = prompt('這台裝置的名稱', d.name); if (n == null || !n.trim()) return;
+      b.disabled = true;
+      MOMO_DATA.call('renameDevice', { id: id, name: n.trim() }).then(load).catch(function (e) { b.disabled = false; say(e.message, true); });
+      return;
+    }
+    if (act === 'out') {
+      if (d.current) { if (confirm('登出這台裝置？之後要重新輸入密碼。')) momoGateLogout(); return; }
+      if (!confirm('登出「' + d.name + '」？那台要重新輸入密碼才能看資料。')) return;
+      b.disabled = true;
+      MOMO_DATA.call('revokeDevice', { id: id }).then(function () { say('已登出「' + d.name + '」'); return MOMO_DATA.call('devices'); })
+        .then(function (j) { if (j) { LIST = j.devices || []; render(); } })
+        .catch(function (e) { b.disabled = false; say(e.message, true); });
+    }
+  });
+
+  $('others').addEventListener('click', function () {
+    var n = LIST.filter(function (d) { return !d.current; }).length;
+    if (!confirm('登出這台以外的 ' + n + ' 台裝置？它們都要重新輸入密碼。')) return;
+    var b = $('others'); b.disabled = true;
+    MOMO_DATA.call('revokeOthers').then(function (j) { b.disabled = false; say('已登出 ' + j.revoked + ' 台裝置'); return load(); })
+      .catch(function (e) { b.disabled = false; say(e.message, true); });
+  });
+  $('reload').addEventListener('click', function (e) { e.preventDefault(); load(); });
+
+  load();
+})();
+</script>
+<script defer src="/MOMO_FinSphere/assets/momo-site.js"></script>
+</body>
+</html>

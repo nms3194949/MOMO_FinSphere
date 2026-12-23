@@ -116,7 +116,7 @@ function showLogin() { $('#loading').hidden = true; $('#app').hidden = true; $('
 async function login() {
   const pw = $('#pw').value.trim(); if (!pw) return;
   $('#lerr').textContent = '';
-  const j = await api({ op: 'login', password: pw });
+  const j = await api({ op: 'login', password: pw, device: (window.momoDeviceInfo ? momoDeviceInfo() : { ua: navigator.userAgent }) });
   if (!j.ok) { $('#lerr').textContent = j.error || '登入失敗'; return; }
   setTk(j.token); $('#login').hidden = true; load();
 }

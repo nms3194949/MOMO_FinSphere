@@ -301,7 +301,7 @@
     function showPick(on) { $('pk-login').hidden = on; $('pk-pick').hidden = !on; }
     function load(pw) {
       $('pk-go').disabled = true; info('讀取中…');
-      (pw ? post({ op: 'login', password: pw }).then(function (j) { if (j.ok) setTk(j.token); return j; }) : Promise.resolve({ ok: true }))
+      (pw ? post({ op: 'login', password: pw, device: (window.momoDeviceInfo ? momoDeviceInfo() : { ua: navigator.userAgent }) }).then(function (j) { if (j.ok) setTk(j.token); return j; }) : Promise.resolve({ ok: true }))
         .then(function (j) { return j.ok ? post({ op: 'list', token: getTk() }) : j; })
         .then(function (j) {
           $('pk-go').disabled = false;

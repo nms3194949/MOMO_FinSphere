@@ -5,6 +5,8 @@
  *
  * - 統一登入：密碼送到 GAS「MOMO_PrivateDataAPI」驗證，通過後發一把 token 存在這台裝置（一年有效），
  *   資料 API、健康檢查等都用同一把，不用再各自登入。這個檔案裡沒有密碼，也沒有密碼的雜湊值。
+ * - 每次登入都會登記成一台裝置（可取名字），到「登入裝置」頁（tools/devices.html）可以單獨登出某一台
+ * - 打開自用頁時會在背景問一次後台：這台被登出了就清掉 token、回到密碼頁（同一個分頁 3 分鐘內只問一次）
  * - 更換密碼：MOMO_PrivateDataAPI → 指令碼屬性 PASSWORD 改掉 → 執行 resetTokens()，所有裝置要重新登入
  * - 真正的保護在各個 API（沒有 token 讀不到資料）；這一頁只是擋住畫面，網頁原始碼在 GitHub 上看得到
  */
@@ -13,7 +15,8 @@
 
   var API = window.__momoApi = 'https://script.google.com/macros/s/AKfycby_KUuE_Jrr3gGGXy8poK1r1uqX2c6R8p4EIDB7c7n0edvcpDEXICkuHzxtzM_zxF86/exec';
   var TK = 'momo_data_token';     // 跟 momo-data.js 共用
-  var OLD = 'momo_gate_v1';       // 舊版密碼頁的紀錄：已信任的裝置先照常使用
+  var CHK = 'momo_tk_checked';    // sessionStorage：上次跟後台確認 token 還有效的時間
+  try { localStorage.removeItem('momo_gate_v1'); } catch (e) {}   // 舊版密碼頁的紀錄，已停用
 
   window.__momoPrivate = true; // 讓 momo-site.js 知道這是自用頁：不送 GA、不加公開頁尾
 
@@ -30,21 +33,48 @@
     });
   }
 
-  function ok() {
-    try {
-      var m = /^(\d+)\./.exec(localStorage.getItem(TK) || '');
-      if (m && Number(m[1]) > Date.now()) return true;
-      var t = JSON.parse(localStorage.getItem(OLD) || 'null');
-      return !!(t && t.h && t.exp > Date.now());
-    } catch (e) { return false; }
-  }
-
-  window.momoGateLogout = function () {
-    try { localStorage.removeItem(TK); localStorage.removeItem(OLD); } catch (e) {}
-    location.reload();
+  // 給後台登記用：瀏覽器資訊（iPad 新版會假裝成 Mac，用觸控點數分辨）
+  window.momoDeviceInfo = function (name) {
+    var ua = navigator.userAgent || '';
+    if (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ua = ua.replace('Macintosh', 'iPad; Macintosh');
+    return { name: name || '', ua: ua };
   };
 
-  if (ok()) return;
+  function token() { try { return localStorage.getItem(TK) || ''; } catch (e) { return ''; } }
+  function ok() {
+    var m = /^(\d+)\./.exec(token());
+    return !!(m && Number(m[1]) > Date.now());
+  }
+
+  // 登出這台：先通知後台把這台從清單移除，再清掉 token
+  window.momoGateLogout = function () {
+    var t = token();
+    try { localStorage.removeItem(TK); sessionStorage.removeItem(CHK); } catch (e) {}
+    var go = function () { location.reload(); };
+    if (!t) return go();
+    var timer = setTimeout(go, 4000);
+    fetch(API, { method: 'POST', body: JSON.stringify({ op: 'logout', token: t }) })
+      .catch(function () {}).then(function () { clearTimeout(timer); go(); });
+  };
+
+  if (ok()) {
+    // 背景確認：這台是不是已經被別的裝置登出了
+    var last = 0; try { last = Number(sessionStorage.getItem(CHK) || 0); } catch (e) {}
+    if (Date.now() - last > 3 * 6e4) {
+      var t0 = token();
+      fetch(API, { method: 'POST', body: JSON.stringify({ op: 'verify', token: t0 }) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (j.ok) { try { sessionStorage.setItem(CHK, String(Date.now())); } catch (e) {} return; }
+          if (j.auth === false && token() === t0) {
+            try { localStorage.removeItem(TK); sessionStorage.removeItem(CHK); } catch (e) {}
+            location.reload();
+          }
+        })
+        .catch(function () {});   // 連不到後台時不動，資料 API 本身仍會擋
+    }
+    return;
+  }
 
   // 未登入：先藏起整頁內容
   var hide = document.createElement('style');
@@ -59,6 +89,7 @@
     '#momo-gate input{width:100%;padding:12px 14px;border:1px solid #e4dccb;border-radius:10px;font-size:16px;background:#fff;color:#0c152a}' +
     '#momo-gate input:focus{outline:2px solid #d2c696;border-color:#d2c696}' +
     '#momo-gate button{width:100%;margin-top:10px;padding:12px;border:0;border-radius:999px;background:#0c152a;color:#fffdf8;font-size:16px;font-weight:700;cursor:pointer}' +
+    '#momo-gate .g-dev{margin-top:8px;font-size:15px!important}' +
     '#momo-gate .g-err{color:#b4562b;font-size:14px;min-height:22px;margin-top:8px}';
   document.head.appendChild(hide);
 
@@ -72,20 +103,22 @@
         '<h1>MOMO專用工具</h1>' +
         '<p>輸入資料 API 密碼，這台裝置會記住一年</p>' +
         '<input type="password" name="password" autocomplete="current-password" placeholder="密碼" required autofocus>' +
+        '<input type="text" name="device" autocomplete="off" maxlength="40" placeholder="裝置名稱（選填，例如：朋友的筆電）" class="g-dev">' +
         '<button type="submit">進入</button>' +
         '<div class="g-err" aria-live="polite"></div>' +
       '</form>';
     document.body.appendChild(g);
-    var form = g.querySelector('form'), input = g.querySelector('input'), err = g.querySelector('.g-err');
+    var form = g.querySelector('form'), input = g.querySelector('input[name=password]'), dev = g.querySelector('.g-dev'), err = g.querySelector('.g-err');
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var btn = g.querySelector('button');
       btn.disabled = true; btn.textContent = '登入中…'; err.textContent = '';
-      fetch(API, { method: 'POST', body: JSON.stringify({ op: 'login', password: input.value }) })
+      fetch(API, { method: 'POST', body: JSON.stringify({ op: 'login', password: input.value, device: window.momoDeviceInfo(dev.value.trim()) }) })
         .then(function (r) { return r.json(); })
         .then(function (j) {
           if (!j.ok) throw new Error(j.error || '登入失敗');
           localStorage.setItem(TK, j.token);
+          try { sessionStorage.setItem(CHK, String(Date.now())); } catch (e) {}
           location.reload();                       // 重新載入，讓頁面帶著 token 讀資料
         })
         .catch(function (e) {

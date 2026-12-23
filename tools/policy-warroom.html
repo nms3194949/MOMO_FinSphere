@@ -294,7 +294,7 @@ async function login() {
   const pw = $('#pw').value.trim(); if (!pw) return;
   $('#btnLogin').disabled = true; $('#err').textContent = '';
   try {
-    const j = await api({ op: 'login', password: pw });
+    const j = await api({ op: 'login', password: pw, device: (window.momoDeviceInfo ? momoDeviceInfo() : { ua: navigator.userAgent }) });
     if (!j.ok) throw new Error(j.error || '登入失敗');
     setTk(j.token); $('#pw').value = ''; await boot();
   } catch (e) { $('#err').textContent = e.message; }

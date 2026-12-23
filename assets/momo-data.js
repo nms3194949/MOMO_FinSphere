@@ -50,7 +50,7 @@
       form.addEventListener('submit', function (ev) {
         ev.preventDefault();
         btn.disabled = true; err.textContent = '';
-        post({ op: 'login', password: inp.value }).then(function (j) {
+        post({ op: 'login', password: inp.value, device: (window.momoDeviceInfo ? momoDeviceInfo() : { ua: navigator.userAgent }) }).then(function (j) {
           btn.disabled = false;
           if (!j.ok) { err.textContent = j.error || '登入失敗'; return; }
           setTk(j.token); box.remove(); pending = null; resolve(j.token);

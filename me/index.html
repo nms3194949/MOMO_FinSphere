@@ -209,6 +209,11 @@
         <span class="txt"><b>基金 NAV 擷取器</b><span>抓取基金淨值資料</span></span>
         <span class="go">↗</span>
       </a>
+      <a class="item" href="/MOMO_FinSphere/tools/devices.html">
+        <span class="ico"><img src="/MOMO_FinSphere/assets/icons/devices.svg?v=1" alt="" width="44" height="44"></span>
+        <span class="txt"><b>登入裝置</b><span>每台登入過的手機、電腦都列在這裡，可以單獨登出，例如用過朋友的裝置</span></span>
+        <span class="go">→</span>
+      </a>
       <a class="item" href="/MOMO_FinSphere/tools/MOMO_Bazi.html">
         <span class="ico"><img src="/MOMO_FinSphere/assets/icons/momo_bazi.svg?v=3" alt="" width="44" height="44"></span>
         <span class="txt"><b>八字推算</b><span>八字批次推算</span></span>
@@ -225,12 +230,13 @@
     <p class="small" style="margin-top:24px">手機用 Safari／Chrome 開這頁，選「加入主畫面」，之後就像 App 一樣一鍵打開。</p>
     <details>
       <summary>更換密碼</summary>
-      <p class="small">1. 打開 GAS「MOMO_PrivateDataAPI」→ 專案設定 → 指令碼屬性，把 <b>PASSWORD</b> 改成新密碼（建議 12 字以上）。<br>2. 回編輯器執行一次 <b>resetTokens</b>。之後所有裝置都要用新密碼重新登入。</p>
+      <p class="small">1. 打開 GAS「MOMO_PrivateDataAPI」→ 專案設定 → 指令碼屬性，把 <b>PASSWORD</b> 改成新密碼（建議 12 字以上）。<br>2. 回編輯器執行一次 <b>resetTokens</b>。之後所有裝置都要用新密碼重新登入。<br>只想登出某一台（例如朋友的手機），到「登入裝置」頁按登出就好，不用換密碼。</p>
     </details>
 
     <div class="foot">
       <span class="small">✅ 這台裝置已登入，登入後一年內不用再輸入密碼。</span>
-      <button class="btn" type="button" onclick="momoGateLogout()">登出這台裝置</button>
+      <span><a class="btn" href="/MOMO_FinSphere/tools/devices.html" style="text-decoration:none;display:inline-block">登入裝置</a>
+      <button class="btn" type="button" onclick="momoGateLogout()">登出這台裝置</button></span>
     </div>
   </main>
 
