@@ -236,6 +236,9 @@
     .mdd-table .date-sub{font-size:10px;color:#64748b;font-weight:700;margin-top:3px;}
     .mdd-badge{display:inline-block;padding:4px 10px;border-radius:999px;font-weight:900;font-size:13px;background:rgba(248,113,113,0.15);border:1px solid rgba(248,113,113,0.35);color:#fca5a5;}
     .mdd-note{font-size:10px;color:#475569;margin-top:10px;line-height:1.6;}
+    .div-gap-note{margin:10px 0 4px;padding:10px 12px;border:1px solid #d9973a;border-radius:12px;background:rgba(251,231,198,.14);color:#d9b26a;font-size:12px;line-height:1.7;}
+    .div-gap-note b{color:inherit;} .div-gap-note ul{margin:4px 0 0;padding-left:18px;}
+    body.theme-a .div-gap-note{background:#fbf3e3;color:#5b3a00;}
     .table-wrap{background:rgba(0,0,0,0.22);border-radius:14px;overflow-x:auto;border:1px solid rgba(255,255,255,0.06);}
 
     .corr-tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;}
@@ -515,6 +518,12 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
                 <input type="text" id="trust-div-gid" value="76247830" style="font-size:11px;" />
               </div>
             </div>
+            <div style="display:flex;gap:8px;margin-bottom:8px;">
+              <div style="flex:1;">
+                <label style="font-size:10px;color:#aaa;">配息紀錄 GID（Dividend_History）</label>
+                <input type="text" id="div-gid" value="428365034" style="font-size:11px;" />
+              </div>
+            </div>
           </div>
           <button class="btn-action btn-load" id="btn-load" type="button" style="font-size:12px;padding:12px;margin-top:8px;">
             讀取資料 &amp; Config
@@ -524,11 +533,17 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
             <span id="nav-led-text" style="color:#475569;">淨值</span>
             <span id="cfg-led" class="led" title="Config 配息率" style="margin-left:6px;"></span>
             <span id="cfg-led-text" style="color:#475569;">Config</span>
+            <span id="div-led" class="led" title="實際配息紀錄" style="margin-left:6px;"></span>
+            <span id="div-led-text" style="color:#475569;">配息</span>
             <span class="reload-hint">↻</span>
           </div>
           <div class="ymode" id="ymode" title="選擇配息試算要用哪一種配息率">
             <span>配息率</span>
             <button type="button" data-y="base">原本配息率</button><button type="button" data-y="now">現價配息率</button>
+          </div>
+          <div class="ymode" id="dmode" title="累積配息要用實際配息紀錄，還是用配息率估算">
+            <span>累積配息</span>
+            <button type="button" data-d="real">實際配息紀錄</button><button type="button" data-d="est">用配息率估算</button>
           </div>
         </div>
 
@@ -673,7 +688,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
                 <span class="pct neutral" id="momo-div-pct">—</span>
               </div>
               <div class="glow-amount glow-gold" id="momo-acc-div-big">$ 0</div>
-              <div class="sub">推估方式：<b>起始本金 × 年配息率 × 時間</b></div>
+              <div class="sub" id="momo-div-how">推估方式：<b>起始本金 × 年配息率 × 時間</b></div>
               <div class="sub" id="div-tradeoff">（不影響主圖，僅作現金流比較）</div>
             </div>
             <div class="metric-card">
@@ -682,7 +697,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
                 <span class="pct neutral" id="bench-div-pct">對照組</span>
               </div>
               <div class="glow-amount glow-blue" id="bench-acc-div-big">$ 0</div>
-              <div class="sub">推估方式：<b>起始本金 × 年配息率 × 時間</b></div>
+              <div class="sub" id="bench-div-how">推估方式：<b>起始本金 × 年配息率 × 時間</b></div>
               <div class="sub">（不影響主圖，僅作現金流比較）</div>
             </div>
             <div class="metric-card ratio-card">
@@ -695,6 +710,8 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
               <div class="sub">領息差額：<b id="lead-div-ratio-diff">$ 0</b></div>
             </div>
           </div>
+
+          <div class="div-gap-note" id="div-gap-note" hidden></div>
 
           <!-- 以下區塊匯出時自動隱藏（.no-export） -->
           <details class="section no-export fold" data-fold="sel">
@@ -912,6 +929,13 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       yieldBase: new Map(),  // Config C 欄：配息率%
       yieldNow: new Map(),   // Config D 欄：現價配息率%
       yieldMode: (() => { try { return localStorage.getItem('momo_sim_ymode') === 'now' ? 'now' : 'base'; } catch (e) { return 'base'; } })(),
+      // 累積配息：real＝Dividend_History 實際紀錄（持有單位數 × 每單位配息），est＝本金 × 配息率估算
+      divMode: (() => { try { return localStorage.getItem('momo_sim_divmode') === 'est' ? 'est' : 'real'; } catch (e) { return 'real'; } })(),
+      divRaw: null,          // { byName: Map(名稱 → 紀錄), byCode: Map(代號 → 名稱) }
+      divIndex: null,        // 基金名稱（淨值表頭）→ [{t, key, amt}]
+      divSrc: '',            // sheet｜file
+      divAt: '',
+      cfgCode: new Map(),    // Config A 欄代號 → 名稱
       weights: { momo: new Map(), bench: new Map() },
       entry: { r: 'y3' },
       annualCagr: { momo: 0, bench: 0 },
@@ -980,6 +1004,93 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       }
     }
 
+    // ── 實際配息紀錄：先讀試算表 Dividend_History，讀不到（例如私人資料 API 沒開放這個分頁）就讀網站上的備份檔 ──
+    const DIV_FILE = '../data/dividend-history.json';
+    async function fetchDividendHistory(sheetId, gid){
+      let sheetErr = null;
+      if (gid){
+        try { return { src: 'sheet', at: '', rows: await fetchRows(sheetId, gid) }; }
+        catch (e) { sheetErr = e; console.warn('Dividend_History 讀不到，改讀備份檔：', e); }
+      }
+      const res = await fetch(DIV_FILE, { cache: 'no-cache' });
+      if (!res.ok) throw new Error(`配息備份檔讀取失敗（HTTP ${res.status}）${sheetErr ? '；試算表：' + sheetErr.message : ''}`);
+      const j = await res.json();
+      const rows = [['代號', '基金名稱', '配息基準日', '除息日', '發放日', '狀態', '每單位分配金額', '年化配息率', '幣別', '備註']];
+      for (const [name, f] of Object.entries(j.funds || {}))
+        for (const d of f.d || []) rows.push([f.code, name, d[0], d[1], '', '配息', d[2], '', f.ccy, '']);
+      return { src: 'file', at: j.updated || '', rows };
+    }
+    // Dividend_History：A 代號、B 基金名稱、C 配息基準日、D 除息日、G 每單位分配金額、J 備註（反推列一律不用）
+    function parseDividendHistory(pack){
+      const rows = pack.rows || [], byName = new Map(), byCode = new Map();
+      let count = 0;
+      for (let i = 1; i < rows.length; i++){
+        const r = rows[i]; if (!r || !r[1]) continue;
+        if (/反推/.test(String(r[9] ?? ''))) continue;
+        const name = String(r[1]).trim(), code = String(r[0] ?? '').trim().toUpperCase();
+        const dt = parseDateLoose(r[2]) || parseDateLoose(r[3]);
+        let amt = r[6]; if (typeof amt === 'string') amt = parseFloat(amt.replace(/,/g, ''));
+        if (!name || !dt || !(amt > 0)) continue;
+        const key = dateKey(dt);
+        if (!byName.has(name)) byName.set(name, new Map());
+        byName.get(name).set(key, { t: new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()).getTime(), key, amt });   // 同一天重複的只留一筆
+        if (code && !byCode.has(code)) byCode.set(code, name);
+        count++;
+      }
+      state.divRaw = { byName, byCode, count };
+      state.divSrc = pack.src; state.divAt = pack.at || '';
+    }
+    // 配息紀錄的基金名稱 → 淨值表頭名稱：完全相同 → 去掉空白與「- (配現金)」後相同 → Config 代號對照
+    function getDivIndex(){
+      if (state.divIndex) return state.divIndex;
+      const idx = new Map(), raw = state.divRaw;
+      if (!raw){ state.divIndex = idx; return idx; }
+      const norm = n => String(n).replace(/\s*-\s*\(配現金\)/g, '').replace(/[\s　]/g, '').toLowerCase();
+      const byNorm = new Map();
+      for (const [n, m] of raw.byName) byNorm.set(norm(n), m);
+      const codeOf = new Map(); for (const [c, n] of state.cfgCode) codeOf.set(n, c);
+      for (const name of state.fundNames){
+        let m = raw.byName.get(name) || byNorm.get(norm(name));
+        if (!m){ const c = codeOf.get(name), dn = c && raw.byCode.get(c); if (dn) m = raw.byName.get(dn); }
+        if (m) idx.set(name, [...m.values()].sort((a, b) => a.t - b.t));
+      }
+      state.divIndex = idx;
+      return idx;
+    }
+    const ym = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+    // 回測區間內沒有配息紀錄的期間（只看有配息的基金）
+    function divGaps(name, t0, t1){
+      const recs = getDivIndex().get(name) || [];
+      if (!recs.length) return (state.yieldBase.get(name) || state.yieldNow.get(name) || 0) > 0 ? [[t0, t1]] : [];
+      const gaps = [], steps = [];
+      for (let i = 1; i < recs.length; i++) steps.push((recs[i].t - recs[i - 1].t) / DAY_MS);
+      steps.sort((a, b) => a - b);
+      const step = Math.max(25, steps.length ? steps[Math.floor(steps.length / 2)] : 31), tol = step * 1.6 * DAY_MS;
+      const inWin = recs.filter(r => r.t > t0 - tol && r.t <= t1);
+      if (!inWin.length) return [[t0, t1]];
+      if (inWin[0].t - t0 > tol) gaps.push([t0, inWin[0].t - step * DAY_MS]);
+      for (let i = 1; i < inWin.length; i++) if (inWin[i].t - inWin[i - 1].t > tol) gaps.push([inWin[i - 1].t + step * DAY_MS, inWin[i].t - step * DAY_MS]);
+      if (t1 - inWin[inWin.length - 1].t > tol) gaps.push([inWin[inWin.length - 1].t + step * DAY_MS, t1]);
+      return gaps.filter(g => g[1] >= g[0]);
+    }
+    // 實際配息：持有單位數 × 每單位配息（領出、不再投入），累加到每個交易日
+    function realDividends(names, units, dts, histLen){
+      const idx = getDivIndex(), t0 = dts[0].getTime(), t1 = dts[histLen - 1].getTime();
+      const ev = [];
+      names.forEach((n, i) => (idx.get(n) || []).forEach(r => { if (r.t > t0 && r.t <= t1) ev.push({ t: r.t, cash: units[i] * r.amt }); }));
+      ev.sort((a, b) => a.t - b.t);
+      const cum = new Array(histLen).fill(0);
+      let k = 0, acc = 0;
+      for (let j = 0; j < histLen; j++){
+        const tj = dts[j].getTime() + DAY_MS - 1;
+        while (k < ev.length && ev[k].t <= tj){ acc += ev[k].cash; k++; }
+        cum[j] = acc;
+      }
+      const gaps = [];
+      names.forEach(n => divGaps(n, t0, t1).forEach(g => gaps.push({ name: n, from: ym(g[0]), to: ym(g[1]) })));
+      return { cum, total: acc, gaps };
+    }
+
     function setLed(prefix, status, text){
       const led = $(`${prefix}-led`), txt = $(`${prefix}-led-text`);
       const color = { loading:'#F9E27C', ok:'#34D399', fail:'#ef4444' }[status] || '#475569';
@@ -1011,37 +1122,46 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       const cfgGid  = $('config-gid').value.trim();
       const tNavGid = $('trust-nav-gid').value.trim();
       const tDivGid = $('trust-div-gid').value.trim();
+      const divGid  = $('div-gid').value.trim();
       if (!sheetId){ alert("請輸入 Google Sheet ID"); return; }
 
       const btn = $('btn-load'), oldText = btn.innerHTML;
-      const snapKey = [sheetId, navGid, cfgGid, tNavGid, tDivGid].join('|');
-      let snapAt = null, navR, cfgR, tNavR, tDivR;
+      const snapKey = [sheetId, navGid, cfgGid, tNavGid, tDivGid, divGid].join('|');
+      let snapAt = null, navR, cfgR, tNavR, tDivR, divR;
 
       // 走 MOMO_DATA 時不用本機快照：雲端副本夠快；選「試算表」就是要看最新的，左下角標示的來源才準
       const useLocal = !(window.MOMO_DATA && MOMO_DATA.enabled());
       const snap = (force === true || !useLocal) ? null : await snapGet(snapKey);
       if (snap && Date.now() - snap.t < SNAP_TTL){
         snapAt = snap.t;
-        [navR, cfgR, tNavR, tDivR] = snap.r.map(x => x.ok ? { status:'fulfilled', value:x.v } : { status:'rejected', reason:new Error(x.e) });
+        [navR, cfgR, tNavR, tDivR, divR] = snap.r.map(x => x.ok ? { status:'fulfilled', value:x.v } : { status:'rejected', reason:new Error(x.e) });
       } else {
         btn.innerHTML = "⏳ 連線中..."; btn.disabled = true;
         setLed('nav', 'loading', '讀取中…');
         setLed('cfg', 'loading', '讀取中…');
-        [navR, cfgR, tNavR, tDivR] = await Promise.allSettled([
+        setLed('div', 'loading', '讀取中…');
+        [navR, cfgR, tNavR, tDivR, divR] = await Promise.allSettled([
           navGid ? fetchRows(sheetId, navGid) : Promise.reject(new Error("未填淨值 GID")),
           cfgGid ? fetchRows(sheetId, cfgGid) : Promise.reject(new Error("未填 Config GID")),
           tNavGid ? fetchRows(sheetId, tNavGid) : Promise.reject(new Error("未填全委淨值 GID")),
-          tDivGid ? fetchRows(sheetId, tDivGid) : Promise.reject(new Error("未填全委撥回 GID"))
+          tDivGid ? fetchRows(sheetId, tDivGid) : Promise.reject(new Error("未填全委撥回 GID")),
+          fetchDividendHistory(sheetId, divGid)
         ]);
         // 淨值有讀到才存快照，避免把失敗結果存起來
         if (useLocal && (navR.status === 'fulfilled' || tNavR.status === 'fulfilled'))
-          snapPut(snapKey, { t: Date.now(), r: [navR, cfgR, tNavR, tDivR].map(x => x.status === 'fulfilled' ? { ok:true, v:x.value } : { ok:false, e:String(x.reason?.message || x.reason) }) });
+          snapPut(snapKey, { t: Date.now(), r: [navR, cfgR, tNavR, tDivR, divR].map(x => x.status === 'fulfilled' ? { ok:true, v:x.value } : { ok:false, e:String(x.reason?.message || x.reason) }) });
       }
 
       // 先讀 Config，淨值處理時配息率才算得出來
       const cfgOk = cfgR.status === 'fulfilled';
       if (cfgOk) parseConfigYields(cfgR.value);
       else { state.yieldMap.clear(); console.warn("Config 讀取失敗：", cfgR.reason); }
+
+      // 實際配息紀錄（Dividend_History）
+      const divOk = !!divR && divR.status === 'fulfilled';
+      if (divOk) parseDividendHistory(divR.value);
+      else { state.divRaw = null; state.divSrc = ''; console.warn("配息紀錄讀取失敗：", divR && divR.reason); }
+      state.divIndex = null;
 
       // 全委：撥回率補進配息率（Config 有的以 Config 為準）
       const tNavOk = tNavR.status === 'fulfilled';
@@ -1067,6 +1187,8 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
 
       setLed('nav', navOk ? 'ok' : 'fail', navOk ? `淨值 ${state.rawData.length} 筆${state.trustCount ? `（含全委 ${state.trustCount} 支）` : (tNavGid ? '（全委 ✗）' : '')}${snapAt ? `｜快照 ${fmtSnap(snapAt)}` : ''}` : '淨值 ✗');
       setLed('cfg', cfgOk ? 'ok' : (cfgGid ? 'fail' : ''), cfgOk ? `Config ${state.yieldMap.size} 支` : (cfgGid ? 'Config ✗' : 'Config —'));
+      setLed('div', divOk ? 'ok' : 'fail', divOk ? `配息 ${state.divRaw.count} 筆${state.divSrc === 'file' ? `（網站備份 ${state.divAt}）` : ''}` : '配息 ✗');
+      scheduleUpdate();
 
       btn.innerHTML = oldText; btn.disabled = false;
       if (!navOk) alert(`❌ 淨值讀取失敗\n${navR.reason?.message || ""}\n\n請確認試算表已設為公開，GID 正確`);
@@ -1089,10 +1211,11 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
     }
     // Config：A=代號, B=名稱, C=配息率%, D=現價配息率%
     function parseConfigYields(rows){
-      state.yieldBase.clear(); state.yieldNow.clear();
+      state.yieldBase.clear(); state.yieldNow.clear(); state.cfgCode.clear();
       for (let i = 1; i < rows.length; i++){
         const r = rows[i]; if (!r || !r[1]) continue;
         const name = String(r[1]).trim(); if (!name) continue;
+        if (r[0]) state.cfgCode.set(String(r[0]).trim().toUpperCase(), name);
         const b = parseRate(r[2]), n = parseRate(r[3]);
         if (b !== null) state.yieldBase.set(name, b);
         if (n !== null) state.yieldNow.set(name, n);
@@ -1213,6 +1336,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       }
       state.rawData = data;
       state.dataVersion++;
+      state.divIndex = null;   // 基金清單變了，配息紀錄要重新對名稱
       if (data.length){ $('entry-date').min = data[0].key; $('entry-date').max = data[data.length - 1].key; }
       corrCache.key = '';
 
@@ -1549,17 +1673,19 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       rows = sliceByEntryWindow(rows);
       renderRangeInfo(rows.map(r => r.key));
 
+      const units = {};
       const series = type => {
         const names = state[type];
         if (!names.length) return null;
         const w = getWeights(type), base = names.map(n => rows[0].filled[n]);
+        units[type] = names.map((n, i) => p0 * w[i] / base[i]);   // 進場時買到的單位數（買進持有、不再平衡）
         return rows.map(r => {
           let s = 0;
           for (let i = 0; i < names.length; i++) s += w[i] * r.filled[names[i]] / base[i];
           return p0 * s;
         });
       };
-      return { labels: rows.map(r => r.key), dts: rows.map(r => r.dt), momo: series('momo'), bench: series('bench') };
+      return { labels: rows.map(r => r.key), dts: rows.map(r => r.dt), momo: series('momo'), bench: series('bench'), units };
     }
 
     // 依目前進場區間計算歷史報酬（與主圖同一組資料）
@@ -1626,15 +1752,30 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
         }
       }
 
-      // 累積配息：起始本金 × 年配息率 × 時間
+      // 累積配息
+      //  實際紀錄：歷史段＝持有單位數 × 每次實際配息（Dividend_History），沒有紀錄的月份算 0 並列出來，不用淨值回推
+      //  估算／未來段：起始本金 × 年配息率 × 時間
       const rM = p0 * num('momo-div') / 100 / 365, rB = p0 * num('bench-div') / 100 / 365;
-      const momoDiv = [0], benchDiv = [0];
-      for (let i = 1; i < dts.length; i++){
-        const days = Math.max(0, (dts[i] - dts[i - 1]) / DAY_MS);
-        momoDiv.push(momoDiv[i - 1] + rM * days);
-        benchDiv.push(benchDiv[i - 1] + rB * days);
-      }
-      return { p0, labels, histLen, momoP: mp, benchP: bp, momoDiv, benchDiv, end: labels.length - 1 };
+      const useReal = state.divMode === 'real' && !!state.divRaw;
+      const divInfo = { real: useReal };
+      const mk = (type, rate) => {
+        const out = [0];
+        let real = null;
+        if (useReal && state[type].length && h.units[type]){
+          real = realDividends(state[type], h.units[type], dts, histLen);
+          divInfo[type] = real;
+        }
+        for (let i = 1; i < dts.length; i++){
+          if (real && i < histLen){ out.push(real.cum[i]); continue; }
+          const days = Math.max(0, (dts[i] - dts[i - 1]) / DAY_MS);
+          out.push(out[i - 1] + rate * days);
+        }
+        return out;
+      };
+      const momoDiv = mk('momo', rM), benchDiv = mk('bench', rB);
+      const histYears = (dts[histLen - 1] - dts[0]) / DAY_MS / 365;
+      for (const t of ['momo', 'bench']) if (divInfo[t]) divInfo[t].annual = histYears > 0 && p0 > 0 ? divInfo[t].total / p0 / histYears * 100 : 0;
+      return { p0, labels, histLen, momoP: mp, benchP: bp, momoDiv, benchDiv, divInfo, end: labels.length - 1 };
     }
 
     function calcMddDetail(prices, labels){
@@ -1758,6 +1899,44 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
     }
 
     // ─── 風險揭露：回測區間與估算方式（隨設定自動更新）───
+    // 累積配息的算法說明（卡片小字、缺紀錄提醒）
+    function divMethodText(s, yieldsText){
+      const est = `${state.yieldMode === 'now' ? '現價配息率' : '原本配息率'}估算（${yieldsText}）`;
+      if (!s || !s.divInfo || !s.divInfo.real) return `累積配息依${est}，非實際配息紀錄`;
+      const n = (s.divInfo.momo ? s.divInfo.momo.gaps.length : 0) + (s.divInfo.bench ? s.divInfo.bench.gaps.length : 0);
+      return `累積配息依實際配息紀錄計算（進場單位數 × 每單位配息，領出不再投入${n ? `；有 ${n} 段期間無紀錄，以 0 計` : ''}）` +
+        (state.showFuture ? `，未來段依${est}` : '');
+    }
+    function renderDivInfo(s){
+      const note = $('div-gap-note'), real = s && s.divInfo && s.divInfo.real;
+      for (const t of ['momo', 'bench']){
+        const el = $(`${t}-div-how`), d = real && s.divInfo[t];
+        if (!el) continue;
+        el.innerHTML = d ? `實際紀錄：<b>單位數 × 每次配息</b>，年化約 <b>${d.annual.toFixed(2)}%</b>`
+                         : '推估方式：<b>起始本金 × 年配息率 × 時間</b>';
+      }
+      if (!note) return;
+      if (state.divMode === 'real' && !state.divRaw){
+        note.hidden = false;
+        note.innerHTML = '⚠️ 沒讀到實際配息紀錄，累積配息暫時改用配息率估算。';
+        return;
+      }
+      if (!real){ note.hidden = true; note.innerHTML = ''; return; }
+      const items = [];
+      for (const [t, lab] of [['momo', 'A'], ['bench', 'B']]){
+        const d = s.divInfo[t]; if (!d) continue;
+        d.gaps.forEach(g => items.push(`<li><b>${lab}｜${escapeHtml(shortName(g.name))}</b>：${g.from === g.to ? g.from : `${g.from} ～ ${g.to}`} 沒有配息紀錄</li>`));
+      }
+      const src = state.divSrc === 'file' ? `（讀的是網站備份檔，資料到 ${escapeHtml(state.divAt)}）` : '';
+      if (!items.length){
+        note.hidden = !src;
+        note.innerHTML = src ? `累積配息用實際配息紀錄計算${src}。` : '';
+        return;
+      }
+      note.hidden = false;
+      note.innerHTML = `⚠️ 下面這些期間沒有配息紀錄，累積配息以 0 計，所以會比實際少${src}：<ul>${items.join('')}</ul>`;
+    }
+
     function updateDisclaimer(s){
       const el = $('disclaimer-meta');
       if (!s){ el.textContent = '回測資訊：請選擇基金後自動產生'; return; }
@@ -1767,7 +1946,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       const parts = [
         `回測區間：${s.labels[0]} ～ ${s.labels[s.histLen - 1]}（${entryLabel()}${state.shortest && state.shortest.key === s.labels[0] ? `，起點受限於資料最短的「${shortName(state.shortest.name)}」` : ''}）`,
         `初始本金 ${money(s.p0)}`,
-        `累積配息依${state.yieldMode === 'now' ? '現價配息率' : '原本配息率'}估算（${yields.join('／')}），非實際配息紀錄`
+        divMethodText(s, yields.join('／'))
       ];
       if (state.showFuture) parts.push(`虛線為依 CAGR 假設推估之未來 ${$('proj-years').value} 年情境，非預期報酬`);
       parts.push(`製表日 ${dateKey(new Date())}`);
@@ -1880,6 +2059,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       $('lead-div-ratio-lead').textContent = money(lead);
       $('lead-div-ratio-diff').textContent = money(diffAbs);
       renderDivTradeoff(momoDiv, benchDiv, lead);
+      renderDivInfo(s);
       updateDisclaimer(s);
 
       setLeadCard(lead, benchTW, momoP - benchP, momoDiv - benchDiv);
@@ -2188,7 +2368,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       // 風險揭露
       $('ig-meta').textContent = [
         `回測區間 ${labels[0]} ～ ${labels[i]}`,
-        `累積配息依${state.yieldMode === 'now' ? '現價配息率' : '原本配息率'}估算（A ${num('momo-div').toFixed(2)}%／B ${num('bench-div').toFixed(2)}%），非實際配息紀錄`,
+        divMethodText(s, `A ${num('momo-div').toFixed(2)}%／B ${num('bench-div').toFixed(2)}%`),
         `未計入保單相關費用`,
         `製表日 ${dateKey(new Date())}`
       ].join('｜');
@@ -2612,6 +2792,14 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       $('btn-load').addEventListener('click', () => fetchAllData(true));
       const syncYmode = () => document.querySelectorAll('#ymode button').forEach(b => b.classList.toggle('on', b.dataset.y === state.yieldMode));
       syncYmode();
+      const syncDmode = () => document.querySelectorAll('#dmode button').forEach(b => b.classList.toggle('on', b.dataset.d === state.divMode));
+      syncDmode();
+      $('dmode').addEventListener('click', e => {
+        const b = e.target.closest('button'); if (!b || b.dataset.d === state.divMode) return;
+        state.divMode = b.dataset.d;
+        try { localStorage.setItem('momo_sim_divmode', state.divMode); } catch (err) {}
+        syncDmode(); scheduleUpdate();
+      });
       $('ymode').addEventListener('click', e => {
         const b = e.target.closest('button'); if (!b || b.dataset.y === state.yieldMode) return;
         state.yieldMode = b.dataset.y;
