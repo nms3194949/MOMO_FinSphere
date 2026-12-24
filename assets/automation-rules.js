@@ -89,7 +89,7 @@ const SCHEDULE = [
   { n:'ShareGo IG 發文', src:'claude', p:'Claude 排程', d:[2, 4, 6], t:['19:47'], job:'做 1 則輪播交給 GAS 發文＋限動；週二加做週報' },
   { n:'IG → 部落格', src:'claude', p:'Claude 排程', d:[2, 4, 6], t:['21:47'], job:'IG 新貼文轉成部落格文章上架；沒新貼文就略過' },
   { n:'起漲雷達', src:'gas', p:'基金龍虎榜（起漲雷達）', d:[1, 2, 3, 4, 5], t:['~21:50'], job:'淨值更新後計算燈號，寫入起漲雷達分頁並寄信' },
-  { n:'MRI 計算', src:'gas', p:'moneyDJ爬蟲整合（MRI_Lab）', d:ALL7, t:['22:00'], job:'用基金淨值算 MRI（基金版），寫入 MRI_Lab' }
+  { n:'MRI 計算', src:'gas', p:'moneyDJ爬蟲整合（MRI_Lab）', d:ALL7, t:['~22:45', '08:00'], job:'用基金淨值算 MRI（基金版），寫入 MRI_Lab；08:00 與網站更新前會檢查，有缺自動補算' }
 ];
 // 整天每隔一段時間就跑（不放進行事曆，避免洗版）
 const RECURRING = [
