@@ -132,7 +132,7 @@
   <a href="/MOMO_FinSphere/me/" style="display:inline-block;padding:8px 0;color:#d2c696;font-size:14px;font-weight:700;text-decoration:none">← MOMO專用工具</a>
   <div class="hero">
     <div class="title">
-      <h1>MOMO｜基金超級工具箱 v4.9</h1>
+      <h1>MOMO｜基金超級工具箱 v5.0</h1>
       <div class="sub">預覽會直接告訴你「為什麼是 0 筆」｜欄位比對支援去空白與前綴配對</div>
     </div>
     <div class="badge"><span class="dot"></span> Optimized</div>
@@ -247,11 +247,6 @@
           <label class="block">GAS Web App 網址</label>
           <input type="text" id="gasUrl" value="https://script.google.com/macros/s/AKfycbwUk4wagt8SSchnpz8oqj1XkgfGM2--9M41WBlZGUpsT29dtdv1wV55nowk37ClEmlxyw/exec" placeholder="貼上你的 Apps Script exec URL...">
           <div id="gasUrlStatus" style="font-size:12px; margin-top:5px; text-align:right; color:var(--muted);"></div>
-        </div>
-
-        <div>
-          <label class="block">管理密碼（寫入時需要，只存在這台電腦的瀏覽器）</label>
-          <input type="password" id="adminToken" placeholder="GAS 指令碼屬性 ADMIN_TOKEN 的值" autocomplete="off">
         </div>
 
         <div>
@@ -656,28 +651,17 @@ async function runMergeProcess(toModeB) {
 
 // ==================== 模式 B：資料庫直寫版 ====================
 
-// GAS 網址記憶（存在 localStorage）
+// GAS 網址固定用頁面上的，登入碼只會送到這裡
+try { localStorage.removeItem('momo_gas_url'); } catch(e) {}
 const gasUrlInput = $('#gasUrl');
-const savedGasUrl = localStorage.getItem('momo_gas_url');
-if (savedGasUrl) gasUrlInput.value = savedGasUrl;
 
-// 管理密碼：只存在這台電腦的瀏覽器，不寫進網頁原始碼
-const tokenInput = $('#adminToken');
-try { tokenInput.value = localStorage.getItem('momo_admin_token') || ''; } catch(e) {}
-tokenInput.addEventListener('change', () => {
-    try { localStorage.setItem('momo_admin_token', tokenInput.value.trim()); } catch(e) {}
-});
-function getAdminToken(){
-    const t = tokenInput.value.trim();
-    if(!t){ alert("請先輸入管理密碼"); throw new Error("未輸入管理密碼"); }
+// 統一登入：用 momo-gate.js 登入時存下的登入碼，不用另外輸入密碼
+function getLoginToken(){
+    let t = '';
+    try { t = localStorage.getItem('momo_data_token') || ''; } catch(e) {}
+    if(!t) throw new Error("尚未登入，請重新整理頁面後登入");
     return t;
 }
-
-gasUrlInput.addEventListener('change', () => {
-    const url = gasUrlInput.value.trim();
-    localStorage.setItem('momo_gas_url', url);
-    $('#gasUrlStatus').textContent = url ? '已儲存' : '';
-});
 
 // 來源檔預覽：每支基金給一個代號輸入框
 $('#sourceFile').addEventListener('change', async function(){
@@ -998,7 +982,7 @@ async function confirmWrite(){
         const resp = await fetch(gasUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: 'updateDatabase', mode, threshold, sourceData, newFundCodes, dryRun: false, token: getAdminToken() })
+            body: JSON.stringify({ action: 'updateDatabase', mode, threshold, sourceData, newFundCodes, dryRun: false, token: getLoginToken() })
         });
 
         const result = await resp.json();
@@ -1046,7 +1030,7 @@ async function directWrite(){
         const resp = await fetch(gasUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: 'updateDatabase', mode, threshold, sourceData, newFundCodes, dryRun: false, token: getAdminToken() })
+            body: JSON.stringify({ action: 'updateDatabase', mode, threshold, sourceData, newFundCodes, dryRun: false, token: getLoginToken() })
         });
 
         const result = await resp.json();
