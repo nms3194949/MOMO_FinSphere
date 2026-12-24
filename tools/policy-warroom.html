@@ -70,7 +70,7 @@
   .dhead h2 { margin: 0; font-size: 20px; }
   .dhead small { color: #d9c27a; font-size: 12px; }
   .dhead .x { margin-left: auto; font-size: 22px; line-height: 1; background: none; border: 0; color: #fff; cursor: pointer; }
-  .dbody { padding: 14px; display: grid; gap: 12px; }
+  .dbody { padding: 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
   .tile { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
   .tile span { display: block; font-size: 11.5px; color: var(--muted); }
@@ -112,7 +112,7 @@
   .divbars { display: flex; align-items: flex-end; gap: 4px; height: 90px; }
   .divbars div { flex: 1; background: var(--gold); border-radius: 3px 3px 0 0; position: relative; min-height: 2px; }
   .divbars div span { position: absolute; bottom: -18px; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--muted); white-space: nowrap; }
-  @media (max-width: 640px) { .ftab th:nth-child(4), .ftab td:nth-child(4) { display: none; } .ftab td:first-child { min-width: 46vw; } }
+  @media (max-width: 640px) { .ftab th:nth-child(4), .ftab td:nth-child(4) { display: none; } .ftab td:first-child { min-width: 40vw; } .ftab .vchip { white-space: normal; } .dbody > .sec { overflow-x: auto; } }
   .cgrp { font-weight: 800; font-size: 14px; margin: 10px 2px -2px; display: flex; align-items: baseline; gap: 8px; color: var(--ink); }
   .cgrp small { font-weight: 400; color: var(--muted); font-size: 12px; }
   .vtab { display: inline-flex; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 3px; margin: 0 0 10px; }
@@ -142,6 +142,32 @@
   .fpol a { display: grid; grid-template-columns: minmax(0, 1.4fr) 1fr 1fr auto; gap: 8px; font-size: 13px; padding: 4px 0; align-items: center; }
   .fpol a:hover { color: var(--gold); }
   @media (max-width: 640px) { .fsp { display: none; } .frow { grid-template-columns: 6px minmax(0, 1fr); } }
+
+  /* 組合檢視（試算表「保單檢視總覽」） */
+  .v-dbl { background: #e9eef8; color: #3d5a8a; } .v-sgl { background: var(--gold-bg); color: #6f5718; } .v-cap { background: #efe9f7; color: #6a4a9a; }
+  .pname .vchip { margin-left: 6px; vertical-align: 1px; }
+  .rv { border-color: var(--gold); }
+  .rv h3 .vchip:first-of-type { margin-left: auto; }
+  .rv h3 { flex-wrap: wrap; }
+  .rv-do { font-size: 15px; font-weight: 700; margin: 0; } .rv-why { font-size: 13px; color: var(--ink-2); margin: 2px 0 0; }
+  .rv-g { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 8px; margin-top: 10px; }
+  .rv-b { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; min-width: 0; }
+  .rv-b h4 { margin: 0 0 4px; font-size: 13px; } .rv-b h4 small { display: block; color: var(--muted); font-weight: 400; font-size: 11.5px; }
+  .rv-b.out { border-left: 4px solid var(--o); } .rv-b.in { border-left: 4px solid var(--g); } .rv-b.new { border-left: 4px solid var(--gold); }
+  .rv-l { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; line-height: 1.5; padding: 5px 0; border-top: 1px solid #f0ebdf; }
+  .rv-l:first-of-type { border-top: 0; } .rv-l span { min-width: 0; overflow-wrap: anywhere; } .rv-l b { white-space: nowrap; }
+  .rv-l .rot { display: inline-block; font-size: 11px; background: #e9eef8; color: #3d5a8a; border-radius: 4px; padding: 0 5px; margin-right: 4px; }
+  .rv-l i { font-style: normal; color: var(--muted); font-weight: 400; }
+  .rv-t { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 10px; }
+  .rv-t th { text-align: right; color: var(--muted); font-weight: 600; font-size: 12px; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+  .rv-t td { text-align: right; padding: 7px 4px; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: top; }
+  .rv-t th:first-child, .rv-t td:first-child { text-align: left; white-space: normal; } .rv-t td small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.4; }
+  .rv-t td:last-child { font-weight: 700; } .rv-t .bad { color: var(--r); }
+  .rv details { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 8px; }
+  .rv summary { cursor: pointer; font-size: 14px; font-weight: 700; padding: 4px 0; }
+  .rv-n h5 { margin: 12px 0 2px; font-size: 13.5px; color: #6f5718; } .rv-n h5:first-child { margin-top: 6px; }
+  .rv-n p { margin: 4px 0 0; font-size: 13.5px; line-height: 1.65; overflow-wrap: anywhere; } .rv-n p.li { padding-left: 1em; text-indent: -1em; }
+  .rv-miss { font-size: 13px; color: var(--o); margin: 0 0 10px; }
 
   /* 市場建議 */
   .mk-wx { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 4px 16px; align-items: center; border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
@@ -267,13 +293,14 @@ async function api(body) {
 function getTk() { try { return localStorage.getItem(TK) || ''; } catch (e) { return ''; } }
 function setTk(t) { try { t ? localStorage.setItem(TK, t) : localStorage.removeItem(TK); } catch (e) {} }
 
-let MKT = null;
+let MKT = null, REV = { st: 'wait', map: {}, info: {} };   // REV：試算表「保單檢視總覽」
 const MKT_P = loadMkt();
 async function boot(force) {
   if (/PASTE_/.test(API)) { $('#loading').textContent = '尚未設定 API 網址（部署 PolicyWarroomAPI 後填入）'; return; }
   const t = getTk();
   if (!t) return showLogin();
   $('#loading').hidden = false;
+  loadReview(t);
   try {
     const j = await api({ op: 'data', token: t, force: !!force });
     if (!j.ok) { if (j.auth === false) { setTk(''); return getTk() && getTk() !== t ? boot(force) : showLogin(); } throw new Error(j.error); }
@@ -459,6 +486,121 @@ function loanCalc(src, p, cash) {
 const dtxt = d => !isFinite(d) ? '—' : d <= 0 ? '已低於' : d > 3650 ? '超過 10 年' : `約 ${(d / 30.4).toFixed(1)} 個月（${new Date(Date.now() + d * DAY).toISOString().slice(0, 7).replace('-', '/')}）`;
 const short = f => f.replace(/基金|\(.*?\)|（.*?）|- *\(配現金\)/g, '').replace(/\s+/g, ' ').trim().slice(0, 16);
 
+// ── 組合檢視：每次開頁直接讀試算表「保單檢視總覽」，原因讀儲存格註解 ──
+// 後台還沒更新（回「未知的操作」）或讀不到時，只影響這一區，其他照常
+const rvKey = s => String(s || '').replace(/[\s　]/g, '');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let RV_OPEN = {}, RV_SEQ = 0;
+async function loadReview(t) {
+  const seq = ++RV_SEQ;
+  let r;
+  try {
+    const j = await api({ op: 'review', token: t });
+    if (j.ok) {
+      r = { st: 'ok', map: {}, info: j.info || {} };
+      j.rows.forEach(x => {
+        const o = { note: x.note || '' }; j.head.forEach((h, i) => { o[h] = String(x.v[i] == null ? '' : x.v[i]).trim(); });
+        const k = rvKey(o['保單']); if (k && !r.map[k]) r.map[k] = o;
+      });
+    } else r = { st: j.error === '未知的操作' ? 'old' : 'err', msg: j.error || '讀取失敗', map: {}, info: {} };
+  } catch (e) { r = { st: 'err', msg: e.message, map: {}, info: {} }; }
+  if (seq !== RV_SEQ) return;
+  if (r.st === 'err' && REV.st === 'ok') return;   // 重新整理失敗就留著上一次讀到的
+  REV = r;
+  if (DATA && POL.length) { render(); if (CUR && $('#detail').classList.contains('show')) openDetail(CUR.policy); }
+}
+// 欄名後面可能帶說明（例如「建議組合 %（整張，含現金）」），用開頭比對
+function rvGet(o, name) { const k = Object.keys(o).find(h => h.replace(/\s/g, '').startsWith(name.replace(/\s/g, ''))); return k ? o[k] : ''; }
+const rvOf = p => REV.map[rvKey(p.policy)] || null;
+// 檢視文字會提到別張保單，隱藏姓名時所有客戶名都要遮
+function maskAll(s) {
+  if (!MASK) return s;
+  return [...new Set(POL.map(p => p.client))].filter(c => c && c !== 'MOMO' && c !== '其他客戶').sort((a, b) => b.length - a.length).reduce((t, c) => mask(c, t), s);
+}
+const rvT = s => esc(maskAll(s));
+// 用他習慣的叫法：一魚雙吃＝雙配、配息＝單配
+function rvType(o) {
+  const t = rvGet(o, '類型'); if (!t) return null;
+  return { t: t.replace(/一魚雙吃/g, '雙配').replace(/^配息/, '單配'), k: /一魚雙吃|雙配/.test(t) ? 'dbl' : /資本利得/.test(t) ? 'cap' : 'sgl' };
+}
+const rvChip = p => { const o = rvOf(p), y = o && rvType(o); return y ? `<span class="vchip v-${y.k}">${esc(y.t)}</span>` : ''; };
+const rvStill = s => !s || /不用動|維持/.test(s);
+function rvLines(txt) {
+  return txt.split('\n').map(x => x.trim()).filter(Boolean).map(x => {
+    const rot = /^輪流\s*/.test(x); x = x.replace(/^輪流\s*/, '');
+    const m = x.match(/^(.*?)\s*(-?[\d.]+%(?:\s*→\s*-?[\d.]+%)?)$/);
+    const nm = rvT(m ? m[1] : x).replace(/⇄/g, ' ⇄ ');
+    const v = m ? m[2].split('→').map(y => y.trim()) : null;
+    return `<div class="rv-l"><span>${rot || /⇄/.test(x) ? '<em class="rot" style="font-style:normal">輪流</em>' : ''}${nm}</span>${v ? `<b>${v.length > 1 ? `<i>${v[0]} →</i> ${v[1]}` : v[0]}</b>` : ''}</div>`;
+  }).join('');
+}
+// 註解的【依據】裡有「目前 → 建議」，補上試算表沒有獨立欄位的目前數字
+function rvNow(note, re) { const m = note.match(re); return m ? m[1] : ''; }
+function reviewHtml(p) {
+  const wrap = x => `<div class="card sec rv"><h3>組合檢視</h3><p class="note" style="margin:0">${x}</p></div>`;
+  if (REV.st === 'wait') return wrap('讀取中…');
+  if (REV.st === 'old') return wrap('等後台更新後，這裡會顯示建議組合、轉出轉入和調整原因');
+  if (REV.st === 'err') return wrap('這次讀不到試算表的「保單檢視總覽」：' + esc(REV.msg) + '。其他資料不受影響，按「重新整理」再試');
+  const o = rvOf(p); if (!o) return wrap('試算表「保單檢視總覽」沒有這張保單');
+  const g = n => rvGet(o, n), y = rvType(o), st = g('狀態'), out = g('轉出'), inn = g('轉入'), now = g('目前持倉%'), sug = g('建議組合');
+  const still = rvStill(out) && rvStill(inn), talk = /討論/.test(st), n = t => t.split('\n').filter(x => x.trim()).length;
+  const prob = g('目前持倉的問題'), memo = g('備註'), arrow = /→/.test(out + inn);
+  const doing = talk ? '⏸ 等你決定，先不要轉' : still ? '✓ 目前不用動' : `👉 照建議轉換：${rvStill(out) ? '' : `轉出 ${n(out)} 檔`}${!rvStill(out) && !rvStill(inn) ? '、' : ''}${rvStill(inn) ? '' : `轉入 ${n(inn)} 項`}`;
+  const why = still && !talk ? ([out, inn].find(x => x && x !== '不用動') || '').replace(/^不用動[（(](.*)[）)]$/, '$1') : '';
+  const box = (c, t, sub, txt) => txt ? `<div class="rv-b ${c}"><h4>${t}${sub ? `<small>${sub}</small>` : ''}</h4>${rvLines(txt)}</div>` : '';
+  const cap = y && y.k === 'cap', N = o.note;
+  // [名稱, 說明, 目前, 建議, 超標判斷]
+  const f = (v, d) => v === '' || v == null || !isFinite(+v) ? '—' : (+v).toFixed(d == null ? 1 : d) + (d == null ? '%' : '');
+  const row = ([t, sub, a, b, bad, d]) => {
+    if ((a === '' || a == null) && (b === '' || b == null)) return '';
+    const c = v => bad && !cap && v !== '' && v != null && bad(+v) ? ' class="bad"' : '';
+    return `<tr><td>${t}${sub ? `<small>${sub}</small>` : ''}</td><td${c(a)}>${f(a, d)}</td><td${c(b)}>${f(b, d)}</td></tr>`;
+  };
+  const main = [
+    ['整張配息率', '含貨幣帳戶現金', g('目前整張配息率'), g('建議整張配息率')],
+    ['3 年本金年化', '', g('目前3年本金年化'), g('建議3年本金年化'), v => v < 1],
+    ['1 年本金年化', '', rvNow(N, /本金年化\s*1年\s*(-?[\d.]+)%\s*→/), g('建議1年本金年化'), v => v < 1],
+    ['最大回撤', '整張，近 1–3 年', rvNow(N, /(?:^|\n)最大回撤\s*(-?[\d.]+)%\s*→/), g('建議最大回撤'), v => v < -20],
+    ['壓力後水位', '模擬：近 3 年最大回撤＋台幣升值 5%', g('目前壓力後水位'), g('建議壓力後水位'), v => v > 90]
+  ].map(row).join('');
+  const more = [
+    ['2 年本金年化', '', '', g('建議2年本金年化')],
+    ['波動度', '近 1 年日報酬', rvNow(N, /(?:^|\n)波動度\s*(-?[\d.]+)%\s*→/), g('建議波動度')],
+    ['標準差', '近 3 年月報酬', rvNow(N, /標準差\s*(-?[\d.]+)%\s*→/), g('建議標準差')],
+    ['雙配最差轉換時點回撤', '提前 3–5 個工作日轉出中最差的一種', '', g('一魚雙吃最差轉換時點回撤'), v => v < -20],
+    ['相關係數（最高）', '近 3 年週報酬', '', g('相關係數最高'), null, 2],
+    ['相關係數（平均）', '', '', g('相關係數平均'), null, 2],
+    ['檢視當天抗跌（整張）', '還能跌多少才到 90%', '', g('抗跌整張')],
+    ['檢視當天抗跌（進場部位）', '用建議組合的進場比例算', '', g('抗跌進場部位')]
+  ].map(row).join('');
+  const head = '<thead><tr><th></th><th>目前</th><th>建議</th></tr></thead>';
+  const stress = g('建議壓力後水位') !== '' || g('目前壓力後水位') !== '';
+  const det = (k, t, html) => html ? `<details ${RV_OPEN[k] ? 'open' : ''} ontoggle="RV_OPEN['${k}']=this.open"><summary>${t}</summary>${html}</details>` : '';
+  const note = N ? `<div class="rv-n">${N.split('\n').map(x => x.trim()).filter(Boolean).map(x => {
+    const m = x.match(/^【([^】]+)】\s*(.*)$/);
+    if (m) return `<h5>${rvT(m[1])}</h5>${m[2] ? `<p>${rvT(m[2])}</p>` : ''}`;
+    return `<p${/^・/.test(x) ? ' class="li"' : ''}>${rvT(x)}</p>`;
+  }).join('')}</div>` : '';
+  const day = (REV.info['資料日'] || '').trim();
+  return `<div class="card sec rv"><h3>組合檢視${y ? `<span class="vchip v-${y.k}">${esc(y.t)}</span>` : ''}${st ? `<span class="vchip v-${talk ? 'watch' : /維持/.test(st) ? 'na' : 'hold'}">${/已更新/.test(st) ? '建議已更新' : esc(st)}</span>` : ''}</h3>
+    <p class="rv-do">${doing}</p>${why ? `<p class="rv-why">${rvT(why)}</p>` : ''}${prob && !still ? `<p class="rv-why">要調整的原因：${rvT(prob)}</p>` : ''}
+    ${still ? '' : `<div class="rv-g">${box('out', '轉出', arrow ? '占整張 目前 → 建議' : '每檔轉出它自己的幾 %', rvStill(out) ? '' : out)}${box('in', '轉入', arrow ? '占整張 目前 → 建議' : '轉出的錢合計 100%，分到各檔', rvStill(inn) ? '' : inn)}</div>`}
+    <div class="rv-g">${box('new', '建議組合', '占整張 %，含現金', sug)}${box('', '檢視當時的持倉', '占整張 %，之後有轉換以下方明細為準', now)}</div>
+    ${main ? `<table class="rv-t">${head}<tbody>${main}</tbody></table>` : ''}
+    ${stress ? '<p class="note">壓力後水位是假設市場大跌時的模擬值，跟下方「借款監控」今天實際的維持率、抗跌、抗損是不同算法，不能直接比。</p>' : ''}
+    ${det('why', '為什麼這樣調整、依據和代價', note)}
+    ${det('num', '更多數字', more ? `<table class="rv-t" style="margin-top:4px">${head}<tbody>${more}</tbody></table>` : '')}
+    ${memo && !(N && N.includes(memo)) ? `<p class="note">備註：${rvT(memo)}</p>` : ''}
+    <p class="note">來源：試算表「保單檢視總覽」，改表後按「重新整理」就會更新。${day ? esc(day) : ''}</p></div>`;
+}
+// 總覽有、但持倉沒有的保單（通常是改過名字），在列表上方提醒
+function rvMiss() {
+  if (REV.st !== 'ok') return '';
+  const have = new Set(POL.map(p => rvKey(p.policy)));
+  const m = Object.keys(REV.map).filter(k => !have.has(k)).map(k => REV.map[k]);
+  return m.length ? `<p class="rv-miss">⚠️ 「保單檢視總覽」有 ${m.length} 張在持倉裡找不到，可能是保單名稱不同：${m.map(o => rvT(mask(rvGet(o, '客戶'), o['保單']))).join('、')}</p>` : '';
+}
+
 // ── 列表 ──
 function render() {
   const c = $('#fClient').value, q = $('#fQ').value.trim(), s = $('#fSort').value;
@@ -479,12 +621,12 @@ function render() {
   if (VIEW === 'market') return renderMarket(rows);
   $('#cnt').textContent = rows.length + ' 張保單';
   let lastC = null;
-  $('#plist').innerHTML = rows.map(p => {
+  $('#plist').innerHTML = (!c && !q ? rvMiss() : '') + rows.map(p => {
     const head = s === 'client' && p.client !== lastC ? (lastC = p.client, `<div class="cgrp">${mask(p.client, p.client)}<small>${rows.filter(x => x.client === p.client).length} 張・${wan(rows.filter(x => x.client === p.client).reduce((t, x) => t + x.value, 0))}</small></div>`) : '';
     return head + `
     <div class="prow" data-k="${encodeURIComponent(p.policy)}">
       <div class="sev sev-${p.sev}"></div>
-      <div class="pname"><b>${mask(p.client, p.policy)}</b><small>${mask(p.client, p.client)}・${p.funds.length} 檔・${p.date}</small></div>
+      <div class="pname"><b>${mask(p.client, p.policy)}${rvChip(p)}</b><small>${mask(p.client, p.client)}・${p.funds.length} 檔・${p.date}</small></div>
       <div class="pv"><span>市值</span><b>${wan(p.value)}</b></div>
       <div class="pv"><span>本金報酬</span><b class="${cls(p.ret)}">${pct(p.ret)}</b></div>
       <div class="pv hide-m"><span>${p.totRet != null ? '含息報酬' : '30 日變化'}</span><b class="${cls(p.totRet ?? p.chg30)}">${pct(p.totRet ?? p.chg30)}</b></div>
@@ -530,6 +672,7 @@ function openDetail(k) {
         <div class="tile"><span>近 30 日</span><b class="${cls(p.chg30)}">${pct(p.chg30)}</b></div>
         <div class="tile"><span>距一年高點</span><b class="${cls(p.dd)}">${pct(p.dd)}</b></div>
       </div>
+      ${reviewHtml(p)}
       ${analysisHtml(p)}
       ${loan ? loanHtml(p, loan) : (DATA.loans[p.policy] ? '' : `<button class="btn ghost" style="color:var(--ink);border-color:var(--line)" type="button" onclick="openLoan('${encodeURIComponent(p.policy)}')">＋ 這張保單有借款，加入監控</button>`)}
       <div class="card sec"><h3>市值走勢<span class="rg">${[[30, '1月'], [90, '3月'], [180, '6月'], [400, '全部']].map(([d, t]) => `<button type="button" class="${d === RANGE ? 'on' : ''}" onclick="setRange(${d})">${t}</button>`).join('')}</span></h3>
