@@ -173,7 +173,6 @@
   // ▼ Google Apps Script 網址
   // （已合併到「基金資料庫,上傳新增」專案）
   const API_URL = "https://script.google.com/macros/s/AKfycbwUk4wagt8SSchnpz8oqj1XkgfGM2--9M41WBlZGUpsT29dtdv1wV55nowk37ClEmlxyw/exec";
-  const TOKEN_KEY = 'momo_admin_token';   // 與上傳工具頁共用同一組管理密碼
 
   // ▼ 監控設定（逐檔門檻請改 Google Sheet「監控門檻」分頁；讀不到時用這裡的預設）
   const HIGH_WINDOW = 250;                 // 近 1 年高點：最近 250 筆 NAV
@@ -620,20 +619,15 @@
 
   async function manualUpdate() {
     if (!confirm('確定要手動觸發後端更新嗎？\n\n後端會在背景抓最新淨值，約 5～10 分鐘完成，完成後會寄 Email 通知。')) return;
-    let token = ls.get(TOKEN_KEY);
-    if (!token) {
-      token = (prompt('請輸入管理密碼（GAS 指令碼屬性 ADMIN_TOKEN）') || '').trim();
-      if (!token) return;
-      ls.set(TOKEN_KEY, token);
-    }
+    const token = ls.get('momo_data_token');   // 統一登入（momo-gate.js）
+    if (!token) { alert('尚未登入，請重新整理頁面後登入'); return; }
     const loading = $('loading'), btn = $('btn-update');
     loading.style.display = 'block';
     loading.innerHTML = '📡 正在更新淨值，請稍候…';
     btn.style.opacity = '.5'; btn.style.pointerEvents = 'none';
     try {
-      const res = await fetch(`${API_URL}?op=manual_update&token=${encodeURIComponent(token)}`);
+      const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'manual_update', token }) });
       const j = await res.json();
-      if (j.ok === false && /密碼/.test(j.error || '')) ls.del(TOKEN_KEY);   // 密碼錯就清掉，下次重新輸入
       if (j.status !== 'success') throw new Error(j.message || j.error || '未知錯誤');
       $('update-msg').textContent = j.message || '更新完成';
       $('update-list').innerHTML = (j.details && j.details.length)
@@ -648,6 +642,7 @@
     }
   }
 
+  try { localStorage.removeItem('momo_admin_token'); } catch (e) {}   // 舊的管理密碼已停用，清掉
   function forceReload() { ls.del(CACHE_KEY); ls.del(TH_CACHE_KEY); init(); }
 
   // ---------- 事件 ----------
