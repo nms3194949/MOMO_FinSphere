@@ -167,6 +167,7 @@
   .rv summary { cursor: pointer; font-size: 14px; font-weight: 700; padding: 4px 0; }
   .rv-n h5 { margin: 12px 0 2px; font-size: 13.5px; color: #6f5718; } .rv-n h5:first-child { margin-top: 6px; }
   .rv-n p { margin: 4px 0 0; font-size: 13.5px; line-height: 1.65; overflow-wrap: anywhere; } .rv-n p.li { padding-left: 1em; text-indent: -1em; }
+  .rv-chg { font-size: 13px; color: var(--o); margin: 8px 0 0; }
   .rv-miss { font-size: 13px; color: var(--o); margin: 0 0 10px; }
 
   /* 市場建議 */
@@ -534,6 +535,26 @@ function rvLines(txt) {
     return `<div class="rv-l"><span>${rot || /⇄/.test(x) ? '<em class="rot" style="font-style:normal">輪流</em>' : ''}${nm}</span>${v ? `<b>${v.length > 1 ? `<i>${v[0]} →</i> ${v[1]}` : v[0]}</b>` : ''}</div>`;
   }).join('');
 }
+// 目前持倉：用即時持倉算占整張 %（貨幣帳戶合計成現金），並比對檢視時的持倉有沒有變
+// 總覽用簡稱（例：貝萊德智慧數據A6），字依序都出現在全名裡就算同一檔
+const rvIn = (a, b) => { let i = 0; for (const c of b) if (c === a[i]) i++; return i === a.length; };
+const rvNorm = x => x.replace(/[\s　]/g, '').toLowerCase();
+function rvLive(p, snap) {
+  const L = []; let cash = 0;
+  p.funds.forEach(f => { if (!(f.value > 0)) return; if (/貨幣帳戶/.test(f.fund)) cash += f.value; else L.push({ full: f.fund, name: f.fund.replace(/\s*-?\s*\(配現金\)\s*$/, ''), v: f.value }); });
+  L.sort((a, b) => b.v - a.v); if (cash) L.push({ name: '現金', v: cash, cash: true });
+  const V = L.reduce((t, x) => t + x.v, 0); if (!V) return { txt: '', diff: false };
+  L.forEach(x => { x.p = x.v / V * 100; });
+  let diff = false; const used = new Set();
+  snap.split('\n').map(x => x.trim().match(/^(.*?)\s*(-?[\d.]+)%$/)).filter(Boolean).forEach(m => {
+    const x = L.find(y => !used.has(y) && (m[1] === '現金' ? y.cash : !y.cash && rvIn(rvNorm(m[1]), rvNorm(y.full))));
+    if (!x) { diff = true; return; }
+    used.add(x); if (Math.abs(x.p - +m[2]) > 5) diff = true;
+    if (!x.cash && m[1].length < 14 && !/[(（]/.test(m[1])) x.name = m[1];
+  });
+  if (!snap) diff = false; else if (used.size < L.length) diff = true;
+  return { txt: L.map(x => x.name + ' ' + Math.round(x.p) + '%').join('\n'), diff };
+}
 // 註解的【依據】裡有「目前 → 建議」，補上試算表沒有獨立欄位的目前數字
 function rvNow(note, re) { const m = note.match(re); return m ? m[1] : ''; }
 function reviewHtml(p) {
@@ -548,7 +569,7 @@ function reviewHtml(p) {
   const doing = talk ? '⏸ 等你決定，先不要轉' : still ? '✓ 目前不用動' : `👉 照建議轉換：${rvStill(out) ? '' : `轉出 ${n(out)} 檔`}${!rvStill(out) && !rvStill(inn) ? '、' : ''}${rvStill(inn) ? '' : `轉入 ${n(inn)} 項`}`;
   const why = still && !talk ? ([out, inn].find(x => x && x !== '不用動') || '').replace(/^不用動[（(](.*)[）)]$/, '$1') : '';
   const box = (c, t, sub, txt) => txt ? `<div class="rv-b ${c}"><h4>${t}${sub ? `<small>${sub}</small>` : ''}</h4>${rvLines(txt)}</div>` : '';
-  const cap = y && y.k === 'cap', N = o.note;
+  const cap = y && y.k === 'cap', N = o.note, live = rvLive(p, now);
   // [名稱, 說明, 目前, 建議, 超標判斷]
   const f = (v, d) => v === '' || v == null || !isFinite(+v) ? '—' : (+v).toFixed(d == null ? 1 : d) + (d == null ? '%' : '');
   const row = ([t, sub, a, b, bad, d]) => {
@@ -585,13 +606,14 @@ function reviewHtml(p) {
   return `<div class="card sec rv"><h3>組合檢視${y ? `<span class="vchip v-${y.k}">${esc(y.t)}</span>` : ''}${st ? `<span class="vchip v-${talk ? 'watch' : /維持/.test(st) ? 'na' : 'hold'}">${/已更新/.test(st) ? '建議已更新' : esc(st)}</span>` : ''}</h3>
     <p class="rv-do">${doing}</p>${why ? `<p class="rv-why">${rvT(why)}</p>` : ''}${prob && !still ? `<p class="rv-why">要調整的原因：${rvT(prob)}</p>` : ''}
     ${still ? '' : `<div class="rv-g">${box('out', '轉出', arrow ? '占整張 目前 → 建議' : '每檔轉出它自己的幾 %', rvStill(out) ? '' : out)}${box('in', '轉入', arrow ? '占整張 目前 → 建議' : '轉出的錢合計 100%，分到各檔', rvStill(inn) ? '' : inn)}</div>`}
-    <div class="rv-g">${box('new', '建議組合', '占整張 %，含現金', sug)}${box('', '檢視當時的持倉', '占整張 %，之後有轉換以下方明細為準', now)}</div>
+    <div class="rv-g">${box('new', '建議組合', '占整張 %，含現金', sug)}${box('', '目前持倉', '占整張 %，含現金', live.txt)}</div>
+    ${live.diff ? `<p class="rv-chg">⚠️ 持倉跟檢視時不同了，${still ? '' : '轉出轉入和'}「目前」的數字是照之前的持倉算的</p>` : ''}
     ${main ? `<table class="rv-t">${head}<tbody>${main}</tbody></table>` : ''}
     ${stress ? '<p class="note">壓力後水位是假設市場大跌時的模擬值，跟下方「借款監控」今天實際的維持率、抗跌、抗損是不同算法，不能直接比。</p>' : ''}
     ${det('why', '為什麼這樣調整、依據和代價', note)}
     ${det('num', '更多數字', more ? `<table class="rv-t" style="margin-top:4px">${head}<tbody>${more}</tbody></table>` : '')}
     ${memo && !(N && N.includes(memo)) ? `<p class="note">備註：${rvT(memo)}</p>` : ''}
-    <p class="note">來源：試算表「保單檢視總覽」，改表後按「重新整理」就會更新。${day ? esc(day) : ''}</p></div>`;
+    <p class="note">來源：試算表「保單檢視總覽」，改表後按「重新整理」就會更新。${day ? "檢視時的資料：" + esc(day) : ''}</p></div>`;
 }
 // 總覽有、但持倉沒有的保單（通常是改過名字），在列表上方提醒
 function rvMiss() {
