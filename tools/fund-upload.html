@@ -289,6 +289,11 @@
             <button class="btn primary" onclick="confirmWrite()" style="flex:2;">✅ 確認寫入 Google Sheet</button>
           </div>
         </div>
+
+        <div style="border-top:1px solid rgba(233,209,138,0.2); padding-top:14px;">
+          <button class="btn" onclick="copyToCloud()" id="cloudBtn">☁️ 立即複製一份到雲端</button>
+          <div id="cloudStatus" role="status" style="font-size:12px; margin-top:8px; line-height:1.7; color:var(--muted);">把 Google 試算表目前的資料複製給網頁讀取。上傳寫入後會自動複製，直接在試算表改過資料時才需要按。</div>
+        </div>
       </div>
     </div>
   </div>
@@ -999,6 +1004,28 @@ async function confirmWrite(){
         alert("寫入失敗：" + e.message);
     } finally {
         $('#loadingOverlay').classList.add('hide');
+    }
+}
+
+// 把試算表目前的資料複製到雲端副本（網頁都讀這一份）
+async function copyToCloud(){
+    const btn = $('#cloudBtn'), st = $('#cloudStatus'), label = btn.textContent;
+    const say = (t, c) => { st.textContent = t; st.style.color = c; };
+    btn.disabled = true; btn.textContent = '☁️ 複製中，約 30 秒…';
+    try {
+        const resp = await fetch(gasUrlInput.value.trim(), {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'snapshotRefresh', token: getLoginToken() })
+        });
+        const j = await resp.json();
+        if(!j.ok) throw new Error(j.auth === false ? '登入已失效，請重新整理頁面後登入' : (j.error || '未知錯誤'));
+        const m = j.meta || {};
+        say(`✅ 已複製到雲端：${m.funds} 檔基金、${m.rows} 個日期（${new Date(m.at || Date.now()).toLocaleTimeString()}）。其他頁面重新整理後就會看到。`, 'var(--ok)');
+    } catch(e) {
+        say('❌ 複製失敗：' + (e instanceof TypeError ? '連線失敗，請稍後再試' : e.message) + '。雲端仍保留上一份資料。', 'var(--danger)');
+    } finally {
+        btn.disabled = false; btn.textContent = label;
     }
 }
 
