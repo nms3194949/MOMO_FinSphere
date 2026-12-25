@@ -440,6 +440,8 @@ body.theme-a .range-custom input[type="date"]{background:#fff;color:#0c152a;colo
 .ymode button{flex:1;border:1px solid var(--line);background:transparent;color:var(--muted);padding:6px 8px;cursor:pointer;font-weight:900;font-family:inherit;font-size:11px;}
 .ymode button:first-of-type{border-radius:999px 0 0 999px;} .ymode button:last-of-type{border-radius:0 999px 999px 0;border-left:0;}
 .ymode button.on{background:var(--gold);border-color:var(--gold);color:#0A1221;}
+.ccy-sw{margin-top:0;} .ccy-sw button{flex:none;min-width:52px;padding:7px 12px;font-size:12px;white-space:nowrap;}
+#rr .ccy-sw button,#present .ccy-sw button{background:#fffdf8;border-color:#e4dccb;color:#44506a;font-size:13px;} #rr .ccy-sw button.on,#present .ccy-sw button.on{background:#a88a3d;border-color:#a88a3d;color:#fff;}
 body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{background:#a88a3d;border-color:#a88a3d;color:#fff;}
 /* ═══ 商品報酬率展示頁（自備＋借款＝保單，①②③，報酬率以自備款計）═══ */
 .btn-rate{display:inline-block;margin:8px 0 0 8px;vertical-align:top;} body.exporting .btn-rate{display:none;}
@@ -490,7 +492,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
 .rr-now{margin-top:6px;font-size:13px;color:#44506a;} .rr-now button{border:0;background:none;color:#8a6d24;font-size:13px;font-weight:800;text-decoration:underline;cursor:pointer;padding:0 0 0 6px;}
 .rr-note{margin-top:20px;font-size:13px;line-height:1.75;color:#7a8296;} .rr-note div{margin-top:2px;}
 @media(max-width:900px){.rr-body.set{grid-template-columns:minmax(0,1fr);}}
-@media(max-width:640px){#rr .pm-top{align-items:flex-start;flex-direction:column;gap:10px;} #rr h2{margin-top:16px;} .rr-card{padding:16px;}}
+@media(max-width:640px){#rr .pm-top,#present .pm-top{align-items:flex-start;flex-direction:column;gap:10px;} #rr h2{margin-top:16px;} .rr-card{padding:16px;}}
   /* 手機：小於 12px 的字放大（桌機與匯出圖不變） */
 @media screen and (max-width:640px){
   .contact-text .hint,#load-status,.preset-count,.preset-io,.link-btn,.preset-msg,.fund-item,.fund-name,.fund-group,.fund-group .g-count,.yield-tag,.sub-input label,.weight-row,.lock-hint,.pct,.section-title .hint,.sel-name,.sel-empty,.mdd-table .date-sub,.mdd-note,.corr-legend-labels,.theme-switch,.ymode,.ymode button,.range-chips button,.range-custom,.range-info{font-size:12.5px;}
@@ -739,7 +741,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
         <div class="chart-wrapper">
           <div class="chart-title">
             <h4 id="main-chart-title">整合輸出：淨值走勢（不含息）</h4>
-            <div style="display:flex;gap:8px;align-items:center;"><button class="btn-present" id="btn-present" type="button" title="收起設定，只顯示結論、走勢與重點數字（Esc 離開）">▶ 展示模式</button><div class="badge" id="year-badge" style="display:none">歷史尾端</div></div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><span class="ymode ccy-sw no-export" role="group" aria-label="報酬用哪種幣別計算" title="台幣＝每天的價值用當天匯率換算，匯率漲跌算在內"><button type="button" data-ccy="raw">原幣</button><button type="button" data-ccy="twd">台幣</button></span><button class="btn-present" id="btn-present" type="button" title="收起設定，只顯示結論、走勢與重點數字（Esc 離開）">▶ 展示模式</button><div class="badge" id="year-badge" style="display:none">歷史尾端</div></div>
           </div>
           <div class="chart-canvas-wrap"><canvas id="mainChart"></canvas></div>
         </div>
@@ -849,7 +851,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
           </details>
 
           <details class="section no-export fold" data-fold="val">
-            <summary class="section-title"><span>上傳數據驗證區（走勢 %）</span><span class="hint">開發驗證用</span></summary>
+            <summary class="section-title"><span>上傳數據驗證區（走勢 %，原幣）</span><span class="hint">開發驗證用</span></summary>
             <div class="validation-grid">
               <div class="v-chart-box">
                 <div class="v-title" style="border-color:var(--accent-blue)">原始方案走勢</div>
@@ -881,7 +883,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
           </details>
 
           <details class="section no-export fold" data-fold="corr" open>
-            <summary class="section-title"><span>基金相關係數矩陣（日報酬率，依進場區間）</span></summary>
+            <summary class="section-title"><span>基金相關係數矩陣（日報酬率，依進場區間<span id="corr-ccy"></span>）</span></summary>
             <div class="corr-tabs" id="corr-tabs">
               <button class="corr-tab active" type="button" data-tab="momo">A 組（MOMO）</button>
               <button class="corr-tab" type="button" data-tab="bench">B 組（原始方案）</button>
@@ -1052,6 +1054,12 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       divIndex: null,        // 基金名稱（淨值表頭）→ [{t, key, amt}]
       divSrc: '',            // sheet｜file
       divAt: '',
+      trustCcy: new Map(),   // 全委撥回：名稱 → 幣別
+      // 報酬幣別：raw＝基金計價幣別（預設），twd＝用當天匯率換算台幣。策略推演和商品報酬率共用，記在這台裝置
+      ccyView: (() => { try { return localStorage.getItem('momo_sim_ccy') === 'twd' ? 'twd' : 'raw'; } catch (e) { return 'raw'; } })(),
+      fx: {},                // 幣別 → { t:[毫秒], r:[1 單位外幣＝多少台幣] }
+      fxOn: false,           // 這次計算有沒有真的換算（選了台幣但缺匯率時是 false）
+      fxBlock: [], fxSkip: [], fxSpan: [],
       cfgCode: new Map(),    // Config A 欄代號 → 名稱
       weights: { momo: new Map(), bench: new Map() },
       entry: { r: 'y3' },
@@ -1198,7 +1206,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
     function realDividends(names, units, dts, histLen, fee){
       const idx = getDivIndex(), t0 = dts[0].getTime(), t1 = dts[histLen - 1].getTime();
       const ev = [];
-      names.forEach((n, i) => (idx.get(n) || []).forEach(r => { if (r.t > t0 && r.t <= t1) ev.push({ t: r.t, cash: units[i] * r.amt }); }));
+      names.forEach((n, i) => (idx.get(n) || []).forEach(r => { if (r.t > t0 && r.t <= t1) ev.push({ t: r.t, cash: units[i] * r.amt * fxOf(n, r.t) }); }));
       ev.sort((a, b) => a.t - b.t);
       const cum = new Array(histLen).fill(0);
       let k = 0, acc = 0;
@@ -1245,6 +1253,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
     const fullRe = type => reinvOn(type) && !partOn(type);                         // 沒有領出的部分
     const partText = type => { const P = state.part[type]; return P.by === 'rate' ? `每年領 ${+P.rate}%` : `領 ${+P.pct}%`; };
     // 每次配息拆成「領出」與「買回同一檔」。每年領 X%：一個月最多領整組價值的 X%÷12（季配等依配息間隔放大），領滿後其餘買回
+    // 看台幣時，領出和滾入的金額用當天匯率換算，單位數仍用原幣計算
     // u0：各檔期初單位數；回傳各檔單位數倍率 mul[i][j]、累計領出 taken[j]、累計滾入 rolled
     function groupPath(names, u0, rows, type, fee){
       const idx = getDivIndex(), t0 = rows[0].dt.getTime(), N = rows.length, part = partOn(type), P = state.part[type];
@@ -1259,20 +1268,20 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       for (let j = 0; j < N; j++){
         const r = rows[j], tj = r.dt.getTime(), f = fee ? fee.f[j] : 1;
         for (; k < ev.length && ev[k].t <= tj; k++){      // 基準日：確定配多少、領多少
-          const e = ev[k], pay = u[e.i] * e.amt;
+          const e = ev[k], pay = u[e.i] * e.amt, x = fxOf(names[e.i], e.t);   // pay 是原幣，take 是顯示幣別
           let take = 0;
           if (part && P.by === 'rate'){
-            const m = e.key.slice(0, 7), V = names.reduce((a, n, i) => a + u[i] * r.filled[n], 0);
-            take = Math.min(pay, Math.max(0, V * P.rate / 1200 * every - (used[m] || 0)));
+            const m = e.key.slice(0, 7), V = names.reduce((a, n, i) => a + u[i] * r.filled[n] * fxOf(n, tj), 0);
+            take = Math.min(pay * x, Math.max(0, V * P.rate / 1200 * every - (used[m] || 0)));
             used[m] = (used[m] || 0) + take;
-          } else if (part) take = pay * P.pct / 100;
+          } else if (part) take = pay * P.pct / 100 * x;
           out += take * f;
-          if (pay > take) wait.push({ i: e.i, buy: e.buy, cash: pay - take });
+          if (pay * x > take) wait.push({ i: e.i, buy: e.buy, cash: pay - take / x });
         }
         for (let q = 0; q < wait.length; q++){            // 除息後第一個有報價的淨值：其餘買回
           const w = wait[q], nav = r.raw[names[w.i]];
           if (w.buy > tj || nav === null || nav === undefined) continue;
-          u[w.i] += w.cash / nav; rolled += w.cash * f; wait.splice(q--, 1);
+          u[w.i] += w.cash / nav; rolled += w.cash * f * fxOf(names[w.i], tj); wait.splice(q--, 1);
         }
         names.forEach((n, i) => { mul[i][j] = u[i] / u0[i]; });
         taken[j] = out;
@@ -1292,29 +1301,98 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       return out;
     }
 
-    // 計價幣別：看基金名稱（取最後出現的那個），名稱沒寫就用配息紀錄的幣別
+    // 計價幣別：看基金名稱（取最後出現的那個）→ 名稱沒寫的看下面這張表、配息紀錄、全委撥回
+    const CCY_BY_CODE = {   // 名稱沒寫幣別的基金，已逐檔查過計價幣別；新加的基金名稱沒寫幣別就補在這裡
+      GSF17:'美元', MST22:'美元', PIMA3:'美元', PIK05:'美元', PIK12:'美元', PIM12:'美元', TLZ63:'美元', TLH43:'美元', MAM14:'美元',
+      ACFH23:'台幣', ACDD19:'台幣', ACDD04:'台幣', ACDD22:'台幣', ACIC08:'台幣', ACYT09:'台幣', ACCA25:'台幣', ACPS10:'台幣', ACML26:'台幣'
+    };
+    const CCY_MAP = { '南非幣':'南非幣', '澳幣':'澳幣', '人民幣':'人民幣', '日圓':'日圓', '日幣':'日圓', '新臺幣':'台幣', '新台幣':'台幣', '台幣':'台幣', '美元':'美元', '美金':'美元', 'USD':'美元', '歐元':'歐元' };
+    const trustBase = n => String(n).replace(/-(累積|月撥回).*$/, '');   // 同一個全委帳戶的累積型、撥回型幣別相同
+    const ccyCache = new Map();   // 每天都要查幣別，記住結果；重新讀資料時清掉
     function fundCcy(name){
-      const map = { '南非幣':'南非幣', '澳幣':'澳幣', '人民幣':'人民幣', '日圓':'日圓', '日幣':'日圓', '新臺幣':'台幣', '新台幣':'台幣', '台幣':'台幣', '美元':'美元', '美金':'美元', 'USD':'美元', '歐元':'歐元' };
+      if (!ccyCache.has(name)) ccyCache.set(name, findCcy(name));
+      return ccyCache.get(name);
+    }
+    function findCcy(name){
       const m = String(name).match(/南非幣|澳幣|人民幣|日圓|日幣|新臺幣|新台幣|台幣|美元|美金|USD|歐元/g);
-      if (m) return map[m[m.length - 1]];
-      const c = state.divRaw && state.divRaw.ccy.get(name);
-      return c || '';
+      if (m) return CCY_MAP[m[m.length - 1]];
+      for (const [c, n] of state.cfgCode) if (n === name && CCY_BY_CODE[c]) return CCY_BY_CODE[c];
+      const d = state.divRaw && state.divRaw.ccy.get(name);
+      if (d) return CCY_MAP[d] || d;
+      return state.trustCcy.get(trustBase(name)) || '';
     }
     const groupCcy = type => [...new Set(state[type].map(fundCcy))];
-    // 走勢與金額都用基金計價幣別的報酬計算，沒有換算台幣；全是台幣基金就不用提醒
+
+    // ── 換算台幣 ────────────────────────────────────────────
+    // 每天的價值乘上當天匯率（當天沒有就用前一個有報價的日子），配息用配息當天的匯率；滾回的單位數先用原幣算好再換算
+    const FX_GID = { '美元': '1303209094', '南非幣': '1303209095' };   // 試算表 FX、FX_ZAR
+    const FX_STALE = 14 * DAY_MS;   // 前一筆匯率超過 14 天就當作沒有，不拿舊匯率充數
+    function parseFx(rows, ccy){
+      const head = (rows[0] || []).map(h => String(h ?? '').trim()), c = head.indexOf(ccy === '南非幣' ? 'ZARTWD' : 'USDTWD');
+      if (c < 0) throw new Error(`${ccy}匯率表的欄位不對`);
+      const map = new Map();
+      for (const r of rows.slice(1)){
+        const d = r && parseDateLoose(r[0]), v = r && parseFloat(String(r[c] ?? '').replace(/,/g, ''));
+        if (d && v > 0) map.set(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), v);
+      }
+      if (!map.size) throw new Error(`${ccy}匯率表沒有資料`);
+      const e = [...map].sort((a, b) => a[0] - b[0]);
+      return { t: e.map(x => x[0]), r: e.map(x => x[1]) };
+    }
+    function fxRate(ccy, t){   // 沒有可用的匯率回傳 null
+      if (ccy === '台幣') return 1;
+      const F = state.fx[ccy]; if (!F) return null;
+      let lo = 0, hi = F.t.length - 1, k = -1;
+      while (lo <= hi){ const m = (lo + hi) >> 1; if (F.t[m] <= t){ k = m; lo = m + 1; } else hi = m - 1; }
+      return k >= 0 && t - F.t[k] <= FX_STALE ? F.r[k] : null;
+    }
+    // 這檔在 t0～t1 能不能換算；不能就回傳原因
+    function fxWhy(name, t0, t1){
+      const c = fundCcy(name), day = t => dateKey(new Date(t));
+      if (c === '台幣') return '';
+      if (!c) return '名稱沒寫計價幣別';
+      if (!FX_GID[c]) return `試算表沒有${c}匯率`;
+      const F = state.fx[c]; if (!F) return `讀不到${c}匯率`;
+      if (t0 < F.t[0]) return `${c}匯率從 ${day(F.t[0])} 才有`;
+      return fxRate(c, t0) === null || fxRate(c, t1) === null ? `${c}匯率只到 ${day(F.t[F.t.length - 1])}` : '';
+    }
+    // 目前這次計算用的匯率：看原幣時一律是 1，算式和結果不變
+    const fxOf = (name, t) => state.fxOn ? fxRate(fundCcy(name), t) : 1;
+    function setFxView(names, t0, t1){   // A、B 有一檔不能換算就整張圖維持原幣，不混著比
+      state.fxBlock = state.ccyView === 'twd' ? names.map(n => ({ name: n, why: fxWhy(n, t0, t1) })).filter(x => x.why) : [];
+      state.fxOn = state.ccyView === 'twd' && !state.fxBlock.length;
+      state.fxSkip = [];
+      state.fxSpan = [t0, t1];
+    }
+    const ccyTag = () => state.fxOn ? (ccyInfo().foreign ? '台幣計，含匯率漲跌' : '台幣計') : ccyInfo().foreign || state.ccyView === 'twd' ? '原幣計，不含匯率' : '';
+
+    // 全是台幣基金就不用提醒幣別
     function ccyInfo(types = ['momo', 'bench', 'cmp']){
       const all = [...new Set(types.flatMap(groupCcy))];
       const known = all.filter(Boolean);
       return { foreign: known.some(c => c !== '台幣'), mixed: known.length > 1, known };
     }
     function renderCcyNote(){
-      const el = $('ccy-note'), info = ccyInfo();
-      if (!info.foreign){ el.hidden = true; el.innerHTML = ''; return; }
+      const el = $('ccy-note'), info = ccyInfo(), none = !['momo', 'bench', 'cmp'].some(t => state[t].length);
+      if (none || (!info.foreign && state.ccyView !== 'twd')){ el.hidden = true; el.innerHTML = ''; return; }
       const list = [['momo', 'A'], ['bench', 'B'], ['cmp', 'C']].filter(([t]) => state[t].length)
         .map(([t, l]) => `${l} ${groupCcy(t).map(c => c || '其他（名稱未標幣別）').join('、')}`);
+      const bad = a => a.map(x => `${escapeHtml(x.name.replace(/基金|證券投資信託|- \(配現金\)/g, '').trim().slice(0, 40))}：${escapeHtml(x.why)}`).join('、');
+      const mixed = info.mixed ? '<b>幣別不同的線只能比原幣報酬，換回台幣後高低可能不一樣。</b>' : '';
+      let txt;
+      if (state.fxOn && !info.foreign) txt = '都是台幣基金，不用換算。';
+      else if (state.fxOn){
+        const mv = info.known.filter(c => c !== '台幣').map(c => {
+          const a = fxRate(c, state.fxSpan[0]), b = fxRate(c, state.fxSpan[1]); if (!a || !b) return '';
+          const p = (b / a - 1) * 100, d = c === '南非幣' ? 3 : 2;
+          return `${c} ${a.toFixed(d)} → ${b.toFixed(d)}（${p >= 0 ? '+' : ''}${p.toFixed(1)}%）`;
+        }).filter(Boolean);
+        txt = `<b>已換算台幣</b>，走勢、本金和配息都用當天匯率換算，匯率漲跌算在內。${mv.length ? `這段期間 1 元外幣兌台幣：${mv.join('、')}。` : ''}`;
+      } else if (state.fxBlock.length) txt = `<b>這組沒辦法換算台幣，先顯示原幣報酬。</b>原因：${bad(state.fxBlock)}。${state.fxBlock.some(x => /才有$/.test(x.why)) ? '把進場起點改到那天之後就能換算。' : ''}${mixed}`;
+      else txt = `走勢是原幣報酬，沒有換算台幣，匯率漲跌不算在內。${mixed}`;
+      if (state.fxOn && state.fxSkip.length) txt += `<b>沒畫出來：</b>${bad(state.fxSkip)}，沒辦法換算台幣。`;
       el.hidden = false;
-      el.innerHTML = `幣別：${escapeHtml(list.join('｜'))}。走勢是原幣報酬，沒有換算台幣，匯率漲跌不算在內。` +
-        (info.mixed ? '<b>幣別不同的線只能比原幣報酬，換回台幣後高低可能不一樣。</b>' : '');
+      el.innerHTML = `幣別：${escapeHtml(list.join('｜'))}。${txt}`;
     }
     const fundPays = n => (state.yieldBase.get(n) || state.yieldNow.get(n) || 0) > 0 || (getDivIndex().get(n) || []).length > 0;
     const groupPays = type => state[type].some(fundPays);   // 整組都是不配息級別時，說「不配息」而不是「不含息」
@@ -1376,33 +1454,36 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       const tNavGid = $('trust-nav-gid').value.trim();
       const tDivGid = $('trust-div-gid').value.trim();
       const divGid  = $('div-gid').value.trim();
+      const fxKeys  = Object.keys(FX_GID);
       if (!sheetId){ alert("請輸入 Google Sheet ID"); return; }
 
+      ccyCache.clear();
       const btn = $('btn-load'), oldText = btn.innerHTML;
-      const snapKey = [sheetId, navGid, cfgGid, tNavGid, tDivGid, divGid].join('|');
-      let snapAt = null, navR, cfgR, tNavR, tDivR, divR;
+      const snapKey = [sheetId, navGid, cfgGid, tNavGid, tDivGid, divGid, ...fxKeys.map(c => FX_GID[c])].join('|');
+      let snapAt = null, navR, cfgR, tNavR, tDivR, divR, fxR;
 
       // 走 MOMO_DATA 時不用本機快照：雲端副本夠快；選「試算表」就是要看最新的，左下角標示的來源才準
       const useLocal = !(window.MOMO_DATA && MOMO_DATA.enabled());
       const snap = (force === true || !useLocal) ? null : await snapGet(snapKey);
       if (snap && Date.now() - snap.t < SNAP_TTL){
         snapAt = snap.t;
-        [navR, cfgR, tNavR, tDivR, divR] = snap.r.map(x => x.ok ? { status:'fulfilled', value:x.v } : { status:'rejected', reason:new Error(x.e) });
+        [navR, cfgR, tNavR, tDivR, divR, ...fxR] = snap.r.map(x => x.ok ? { status:'fulfilled', value:x.v } : { status:'rejected', reason:new Error(x.e) });
       } else {
         btn.innerHTML = "⏳ 連線中..."; btn.disabled = true;
         setLed('nav', 'loading', '讀取中…');
         setLed('cfg', 'loading', '讀取中…');
         setLed('div', 'loading', '讀取中…');
-        [navR, cfgR, tNavR, tDivR, divR] = await Promise.allSettled([
+        [navR, cfgR, tNavR, tDivR, divR, ...fxR] = await Promise.allSettled([
           navGid ? fetchRows(sheetId, navGid) : Promise.reject(new Error("未填淨值 GID")),
           cfgGid ? fetchRows(sheetId, cfgGid) : Promise.reject(new Error("未填 Config GID")),
           tNavGid ? fetchRows(sheetId, tNavGid) : Promise.reject(new Error("未填全委淨值 GID")),
           tDivGid ? fetchRows(sheetId, tDivGid) : Promise.reject(new Error("未填全委撥回 GID")),
-          fetchDividendHistory(sheetId, divGid)
+          fetchDividendHistory(sheetId, divGid),
+          ...fxKeys.map(c => fetchRows(sheetId, FX_GID[c]))
         ]);
         // 淨值有讀到才存快照，避免把失敗結果存起來
         if (useLocal && (navR.status === 'fulfilled' || tNavR.status === 'fulfilled'))
-          snapPut(snapKey, { t: Date.now(), r: [navR, cfgR, tNavR, tDivR, divR].map(x => x.status === 'fulfilled' ? { ok:true, v:x.value } : { ok:false, e:String(x.reason?.message || x.reason) }) });
+          snapPut(snapKey, { t: Date.now(), r: [navR, cfgR, tNavR, tDivR, divR, ...fxR].map(x => x.status === 'fulfilled' ? { ok:true, v:x.value } : { ok:false, e:String(x.reason?.message || x.reason) }) });
       }
 
       // 先讀 Config，淨值處理時配息率才算得出來
@@ -1415,6 +1496,13 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       if (divOk) parseDividendHistory(divR.value);
       else { state.divRaw = null; state.divSrc = ''; console.warn("配息紀錄讀取失敗：", divR && divR.reason); }
       state.divIndex = null;
+
+      // 匯率（換算台幣用）：讀不到就只能看原幣
+      state.fx = {}; ccyCache.clear();
+      fxKeys.forEach((c, i) => {
+        try { if (!fxR[i] || fxR[i].status !== 'fulfilled') throw (fxR[i] && fxR[i].reason) || new Error('沒有資料'); state.fx[c] = parseFx(fxR[i].value, c); }
+        catch (e) { console.warn(`${c}匯率讀取失敗：`, e); }
+      });
 
       // 全委：撥回率補進配息率（Config 有的以 Config 為準）
       const tNavOk = tNavR.status === 'fulfilled';
@@ -1498,7 +1586,8 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
     // 全委撥回：依表頭找「名稱」「基準日」「年化撥回率」，每支取最新一筆
     function parseTrustYields(rows){
       const head = (rows[0] || []).map(h => String(h ?? '').trim());
-      const iName = head.indexOf('名稱'), iDate = head.indexOf('基準日'), iRate = head.indexOf('年化撥回率');
+      const iName = head.indexOf('名稱'), iDate = head.indexOf('基準日'), iRate = head.indexOf('年化撥回率'), iCcy = head.indexOf('幣別');
+      if (iName >= 0 && iCcy >= 0) for (const r of rows.slice(1)) if (r && r[iName] && r[iCcy]) state.trustCcy.set(trustBase(String(r[iName]).trim()), CCY_MAP[String(r[iCcy]).trim()] || '');
       if (iName < 0 || iRate < 0) { console.warn('全委撥回表頭找不到「名稱／年化撥回率」'); return; }
       const latest = new Map(); // name → {t, val}
       for (let i = 1; i < rows.length; i++){
@@ -1927,21 +2016,22 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       }, null);
       rows = sliceByEntryWindow(rows);
       renderRangeInfo(rows.map(r => r.key));
+      setFxView(all, rows[0].dt.getTime(), rows[rows.length - 1].dt.getTime());
 
       const units = {}, re = {}, fees = {};
       const series = type => {
         const names = state[type];
         if (!names.length) return null;
-        const w = getWeights(type), base = names.map(n => rows[0].filled[n]);
-        units[type] = names.map((n, i) => p0 * w[i] / base[i]);   // 進場時買到的單位數（買進持有、不再平衡）
+        const w = getWeights(type), base = names.map(n => rows[0].filled[n]), fx0 = names.map(n => fxOf(n, rows[0].dt.getTime()));
+        units[type] = names.map((n, i) => p0 * w[i] / base[i] / fx0[i]);   // 進場時買到的單位數（買進持有、不再平衡）；看台幣時本金先照進場當天匯率換成各檔幣別
         const fee = feeOn(type) ? feeSchedule(rows, type) : null;
         const act = names.map((n, i) => i).filter(i => units[type][i] > 0);   // 權重 0 的不參與滾回計算
         const gp = reinvOn(type) && act.length ? groupPath(act.map(i => names[i]), act.map(i => units[type][i]), rows, type, fee) : null;   // 配息滾回：單位數會跟著增加
         const mul = i => gp && act.includes(i) ? gp.mul[act.indexOf(i)] : null, muls = names.map((n, i) => mul(i));
         if (gp) re[type] = gp;
         const out = rows.map((r, j) => {
-          let s = 0;
-          for (let i = 0; i < names.length; i++) s += w[i] * r.filled[names[i]] / base[i] * (muls[i] ? muls[i][j] : 1);
+          let s = 0; const tj = r.dt.getTime();
+          for (let i = 0; i < names.length; i++) s += w[i] * r.filled[names[i]] / base[i] * (muls[i] ? muls[i][j] : 1) * (fxOf(names[i], tj) / fx0[i]);
           return p0 * s;
         });
         if (!fee) return out;
@@ -1961,7 +2051,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       state.cagrShort = isShort;
       for (const t of ['momo', 'bench']){
         const lab = document.querySelector(`label[for="${UI[t].cagr}"]`);
-        if (lab) lab.textContent = CAGR_LABEL[(isShort ? 'short' : 'year') + (partOn(t) ? 'Part' : reinvOn(t) ? 'Re' : '')] + (feeOn(t) ? '，已扣保險費用' : '');
+        if (lab) lab.textContent = CAGR_LABEL[(isShort ? 'short' : 'year') + (partOn(t) ? 'Part' : reinvOn(t) ? 'Re' : '')] + (feeOn(t) ? '，已扣保險費用' : '') + (state.fxOn ? '，台幣計' : '');
         $(UI[t].cagr).readOnly = isShort;
       }
     }
@@ -2026,6 +2116,9 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       const divInfo = { real: useReal };
       const mk = (type, rate) => {
         const out = [0];
+        // 用配息率估算又看台幣時，每天的配息用當天匯率換算（推演段沿用最後一天的匯率）
+        const w = getWeights(type), yw = state[type].map((n, i) => w[i] * (state.yieldMap.get(n) || 0)), ys = yw.reduce((a, v) => a + v, 0);
+        const estFx = i => !state.fxOn || !ys ? 1 : state[type].reduce((a, n, k) => a + yw[k] * fxOf(n, dts[Math.min(i, histLen - 1)].getTime()) / fxOf(n, dts[0].getTime()), 0) / ys;
         let real = null;
         if (h.re[type]){   // 配息滾回買單位：滾入的價值已經在走勢裡，這裡只剩領出的
           const t0 = dts[0].getTime(), t1 = dts[histLen - 1].getTime();
@@ -2040,7 +2133,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
         for (let i = 1; i < dts.length; i++){
           if (real && i < histLen){ out.push(real.cum[i]); continue; }
           const days = Math.max(0, (dts[i] - dts[i - 1]) / DAY_MS);
-          out.push(out[i - 1] + rate * days * (h.fee && h.fee[type] ? h.fee[type].f[Math.min(i, histLen - 1)] : 1));
+          out.push(out[i - 1] + rate * days * (h.fee && h.fee[type] ? h.fee[type].f[Math.min(i, histLen - 1)] : 1) * estFx(i));
         }
         return out;
       };
@@ -2084,24 +2177,33 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
         if (rows.length < 2) return null;
         renderRangeInfo(rows.map(r => r.key));
         labels = rows.map(r => r.key);
+        const a = rows[0].dt.getTime(), b = rows[rows.length - 1].dt.getTime(), ok = names.filter(n => !fxWhy(n, a, b));
+        setFxView(ok.length ? ok : names, a, b);   // 全部都不能換算才退回原幣
       }
+      if (state.fxOn){   // 不能換算的單檔不畫，避免跟台幣的線混在一起比
+        const live = rows.filter(Boolean), t1 = live[live.length - 1].dt.getTime();
+        state.fxSkip = names.map(n => { const r = live.find(x => x.filled[n] !== null); return { name: n, why: r ? fxWhy(n, r.dt.getTime(), t1) : '' }; }).filter(x => x.why);
+      }
+      const skip = new Set(state.fxSkip.map(x => x.name));
       const lines = names.map((n, i) => {
+        if (skip.has(n)) return null;
         const j0 = rows.findIndex(r => r && r.filled[n] !== null);
-        const base = j0 >= 0 ? rows[j0].filled[n] : null;
-        const path = j0 >= 0 && reinvOn('cmp') ? groupPath([n], [p0 / base], rows.slice(j0), 'cmp', null) : null;   // 配息滾回買單位
+        const base = j0 >= 0 ? rows[j0].filled[n] : null, fx0 = j0 >= 0 ? fxOf(n, rows[j0].dt.getTime()) : 1;
+        const path = j0 >= 0 && reinvOn('cmp') ? groupPath([n], [p0 / base / fx0], rows.slice(j0), 'cmp', null) : null;   // 配息滾回買單位
         const data = labels.map((k, j) => {
           const r = rows[j];
           if (!r || j < j0 || r.filled[n] === null) return null;
-          return p0 * r.filled[n] / base * (path ? path.mul[0][j - j0] : 1);
+          return p0 * r.filled[n] / base * (path ? path.mul[0][j - j0] : 1) * (fxOf(n, r.dt.getTime()) / fx0);
         });
         const tag = !reinvOn('cmp') ? '' : path && path.rolled + path.taken[path.taken.length - 1] > 0 ? (partOn('cmp') ? `・${partText('cmp')}` : '・配息滾入') : fundPays(n) ? '・沒有配息紀錄' : '・不配息';
         const last = [...data].reverse().find(v => v !== null && v !== undefined);
         return { name: n, tag, out: path ? path.taken[path.taken.length - 1] : 0, rolled: path ? path.rolled : 0, data, color: (isBrand() ? CMP_COLORS_BRAND : CMP_COLORS)[i % CMP_COLORS.length], pct: last ? (last / p0 - 1) * 100 : null };
-      });
+      }).filter(Boolean);
       let info = null;
       if (reinvOn('cmp')){
         const t0 = rows[0].dt.getTime(), t1 = rows[rows.length - 1].dt.getTime();
-        info = { re: true, gaps: listGaps(names, t0, t1), late: lateDividends(names, t1) };
+        const on = names.filter(n => !skip.has(n));
+        info = { re: true, gaps: listGaps(on, t0, t1), late: lateDividends(on, t1) };
       }
       return { labels, lines, histLen: rows.length, info };
     }
@@ -2237,7 +2339,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
     function updateDisclaimer(s, cmp){
       const el = $('disclaimer-meta');
       const cmpText = state.cmp.length && reinvOn('cmp') ? `C 配息${partOn('cmp') ? partText('cmp') + '、其餘' : ''}依實際配息紀錄滾回買單位（除息後首個淨值買入，不計手續費）` : '';
-      const ccyText = ccyInfo().foreign ? '以基金計價幣別的報酬計算，未計匯率變動' : '';
+      const ccyText = state.fxOn && ccyInfo().foreign ? '已用當天匯率換算台幣，報酬含匯率漲跌' : ccyInfo().foreign ? '以基金計價幣別的報酬計算，未計匯率變動' : '';
       if (!s && cmp){   // 只選 C 單檔比較
         el.textContent = ['回測區間：' + cmp.labels[0] + ' ～ ' + cmp.labels[cmp.histLen - 1] + `（${entryLabel()}）`, `初始本金 ${money(num('p0'))}`,
           cmpText || 'C 為淨值走勢，不含息', ccyText, `製表日 ${dateKey(new Date())}`].filter(Boolean).join('｜');
@@ -2318,7 +2420,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       if (!charts.main) initMainChart();
       const s = buildSeries();
       const cmp = buildCompare(s);
-      $('main-chart-title').textContent = '整合輸出：' + seriesTitle(['momo', 'bench', 'cmp']) + feeTitle();
+      $('main-chart-title').textContent = '整合輸出：' + seriesTitle(['momo', 'bench', 'cmp']) + feeTitle() + (ccyTag() ? `｜${ccyTag()}` : '');
       renderCcyNote();
       renderFeeNote(s, cmp);
       renderDivInfo(s, cmp);
@@ -2518,7 +2620,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       const rets = names.map(n => {
         let prev = null;
         return rows.map(r => {
-          const v = r.filled[n];
+          const x = r.filled[n] === null ? null : fxOf(n, r.dt.getTime()), v = x === null ? null : r.filled[n] * x;
           const out = (v !== null && prev !== null) ? v / prev - 1 : null;
           prev = v;
           return out;
@@ -2573,7 +2675,8 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       const names = getCorrNames();
       if (!names.length || !state.rawData.length){ drawCorrMessage(canvas, '請先選擇基金'); return; }
 
-      const key = [corrTab, state.dataVersion, entryKey(), names.join('|')].join('::');
+      $('corr-ccy').textContent = state.fxOn ? '，台幣計' : ccyInfo(['momo', 'bench']).foreign ? '，原幣' : '';
+      const key = [corrTab, state.dataVersion, entryKey(), state.fxOn, names.join('|')].join('::');
       if (corrCache.key !== key) corrCache = { key, names, mat: computeCorr(names) };
       renderCorrHeatmap(canvas, corrCache.names, corrCache.mat);
     }
@@ -2682,7 +2785,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
         line = `兩組合總價值差 <b>${money(Math.abs(lead))}</b>`; ratio = '';
         $('ig-hero-line').innerHTML = line; $('ig-ratio').textContent = ratio;
       }
-      $('ig-chart-title').textContent = seriesTitle(['momo', 'bench']) + feeTitle();
+      $('ig-chart-title').textContent = seriesTitle(['momo', 'bench']) + feeTitle() + (ccyTag() ? `｜${ccyTag()}` : '');
       for (const [t, k] of [['momo', 'a'], ['bench', 'b']]){
         $(`ig-${k}-principal-lab`).textContent = fullRe(t) ? '期末資產' : '期末本金';
         $(`ig-${k}-div-lab`).textContent = fullRe(t) ? '配息滾入' : partOn(t) ? '已領配息' : '累積配息';
@@ -2703,7 +2806,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       $('ig-meta').textContent = [
         `回測區間 ${labels[0]} ～ ${labels[i]}`,
         divMethodText(s, `A ${num('momo-div').toFixed(2)}%／B ${num('bench-div').toFixed(2)}%`),
-        ccyInfo(['momo', 'bench']).mixed ? `A ${groupCcy('momo').filter(Boolean).join('、')}、B ${groupCcy('bench').filter(Boolean).join('、')}，原幣報酬未計匯率` : '',
+        !ccyInfo(['momo', 'bench']).foreign ? '' : state.fxOn ? '已用當天匯率換算台幣，報酬含匯率漲跌' : `A ${groupCcy('momo').filter(Boolean).join('、')}、B ${groupCcy('bench').filter(Boolean).join('、')}，原幣報酬未計匯率`,
         s.fee ? `保險費用已扣：${feeList()}，未計其他保單費用` : `未計入保單相關費用`,
         `製表日 ${dateKey(new Date())}`
       ].filter(Boolean).join('｜');
@@ -2882,7 +2985,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       const pct = arr => arr ? (arr[s.histLen - 1] / arr[0] - 1) * 100 : null;
       const fmt = v => v === null ? '' : `${v >= 0 ? '+' : ''}${v.toFixed(1)}%`;
       const seg = { borderDash: c => (c.p0DataIndex >= s.histLen - 1 ? [6, 6] : undefined) };
-      const ds = [], leg = [];
+      const ds = [], leg = ccyTag() ? [`<b>${ccyTag()}</b>`] : [];
       if (s.momoP){ ds.push({ label: 'MOMO 配置', data: s.momoP, borderColor: '#a88a3d', backgroundColor: 'rgba(210,198,150,.22)', borderWidth: 3.2, fill: true, tension: .1, segment: seg }); leg.push(`<span><i style="background:#a88a3d"></i>MOMO 配置${useTag('momo')}${feeTag('momo')} ${fmt(pct(s.momoP))}</span>`); }
       if (s.benchP){ ds.push({ label: '原始方案', data: s.benchP, borderColor: '#8b96ab', borderWidth: 2.4, fill: false, tension: .1, segment: seg }); leg.push(`<span><i style="background:#8b96ab"></i>原始方案${useTag('bench')}${feeTag('bench')} ${fmt(pct(s.benchP))}</span>`); }
       if (cmp) cmp.lines.forEach(l => { ds.push({ label: shortName(l.name), data: l.data, borderColor: l.color, borderWidth: 1.4, fill: false, tension: .1, spanGaps: false }); leg.push(`<span><i style="background:${l.color}"></i>${escapeHtml(shortName(l.name))}${l.tag} ${fmt(l.pct)}</span>`); });
@@ -3235,7 +3338,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
     }
 
     function bindEvents(){
-      syncUse(); bindUse();
+      syncUse(); bindUse(); syncCcy();
       bindPresetEvents();
       $('p0').addEventListener('input', scheduleUpdate);
       $('proj-years').addEventListener('input', scheduleUpdate);
@@ -3336,7 +3439,8 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
 
     // 給「商品報酬率」展示頁用：基金清單、配息率、照領取比例算本金
     let fundsDone = false;
-    // 期初 1 元 → 每次配息領走 take%、其餘在除息後第一個淨值買回，n 年後剩多少本金 v、共領走多少現金 cash（原幣；不含保險費用、手續費與稅）
+    // 期初 1 元 → 每次配息領走 take%、其餘在除息後第一個淨值買回，n 年後剩多少本金 v、共領走多少現金 cash（不含保險費用、手續費與稅）
+    // 看台幣時：期初 1 元台幣，單位數用原幣算，期末價值和每次領出的配息各用當天匯率換算；不能換算就回傳原因 noFx
     function principalPath(name, years, take){
       const rows = state.rawData, has = j => rows[j].raw[name] !== null && rows[j].raw[name] !== undefined;
       let e = rows.length - 1; while (e >= 0 && !has(e)) e--;
@@ -3344,7 +3448,9 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       const end = rows[e].dt, cut = new Date(end.getFullYear() - years, end.getMonth(), end.getDate()).getTime() + DAY_MS - 1;
       let b = e; while (b >= 0 && !(has(b) && rows[b].dt.getTime() <= cut)) b--;
       if (b < 0){ let f = 0; while (!has(f)) f++; return { to: rows[e].key, since: rows[f].key }; }
-      const t0 = rows[b].dt.getTime(), t1 = end.getTime(), keep = 1 - take / 100;
+      const t0 = rows[b].dt.getTime(), t1 = end.getTime(), keep = 1 - take / 100, twd = state.ccyView === 'twd', why = twd ? fxWhy(name, t0, t1) : '';
+      if (why) return { to: rows[e].key, noFx: why };
+      const ccy = fundCcy(name), fx = t => twd ? fxRate(ccy, t) : 1, fx0 = fx(t0);
       const g = divGaps(name, t0, t1), gap = g.length ? `${ym(g[0][0])}～${ym(g[g.length - 1][1])}` : '';
       if (gap && keep > 0) return { to: rows[e].key, gap };   // 有滾回才會影響本金；全部領出時只有含息算不出來
       const ev = (getDivIndex().get(name) || []).filter(r => r.t > t0);
@@ -3352,11 +3458,11 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       const n0 = rows[b].raw[name];
       for (let j = b + 1; j <= e; j++){
         if (!has(j)) continue;
-        while (k < ev.length && ev[k].buy <= rows[j].dt.getTime()){ const pay = u * ev[k].amt; cash += pay * (1 - keep); u += pay * keep / rows[j].raw[name]; k++; }
+        while (k < ev.length && ev[k].buy <= rows[j].dt.getTime()){ const pay = u * ev[k].amt; cash += pay * (1 - keep) * (fx(ev[k].t) / fx0); u += pay * keep / rows[j].raw[name]; k++; }
       }
       // late：最近一次配息還沒入紀錄，照上一次的金額估計少算多少（只寫在說明，不加進數字）
-      const late = ev.length && lateDividends([name], t1).length ? u * ev[ev.length - 1].amt / n0 : 0;
-      return { from: rows[b].key, to: rows[e].key, v: u * rows[e].raw[name] / n0, cash: cash / n0, gap, late };
+      const late = ev.length && lateDividends([name], t1).length ? u * ev[ev.length - 1].amt / n0 * (fx(t1) / fx0) : 0;
+      return { from: rows[b].key, to: rows[e].key, v: u * rows[e].raw[name] / n0 * (fx(t1) / fx0), fx: twd ? [fx0, fx(t1)] : null, cash: cash / n0, gap, late };
     }
     window.MOMO_SIM_FUNDS = {
       done: () => fundsDone, has: n => state.fundNames.includes(n),
@@ -3366,8 +3472,18 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
         return (div.length ? [{ label: '配息（配息率高→低）', names: div }] : []).concat(rest);
       },
       rate: n => state.yieldNow.get(n) || state.yieldBase.get(n) || 0,
-      short: n => n.replace(/基金|證券投資信託|（本基金.*?）|\(本基金.*?\)/g, '').replace(/\s*-?\s*\(配現金\)/g, '').trim().slice(0, 40), pays: n => fundPays(n), ccy: n => fundCcy(n), path: principalPath
+      short: n => n.replace(/基金|證券投資信託|（本基金.*?）|\(本基金.*?\)/g, '').replace(/\s*-?\s*\(配現金\)/g, '').trim().slice(0, 40), pays: n => fundPays(n), ccy: n => fundCcy(n), path: principalPath, twd: () => state.ccyView === 'twd'
     };
+    // 原幣／台幣切換：三個地方的按鈕同一個設定，記在這台裝置
+    const syncCcy = () => document.querySelectorAll('.ccy-sw button').forEach(b => { const on = b.dataset.ccy === state.ccyView; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    document.addEventListener('click', e => {
+      const b = e.target.closest('.ccy-sw button'); if (!b || b.dataset.ccy === state.ccyView) return;
+      state.ccyView = b.dataset.ccy;
+      try { localStorage.setItem('momo_sim_ccy', state.ccyView); } catch (err) {}
+      syncCcy(); corrCache.key = '';
+      fillCagrFromHistory(); scheduleUpdate();
+      window.dispatchEvent(new Event('momo-sim-ccy'));
+    });
 
     window.addEventListener('load', () => {
       const img = $('advisor-avatar');
@@ -3402,7 +3518,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
   <!-- ═══════════ 展示模式（給客戶看：只留結論、走勢、重點數字） ═══════════ -->
   <div id="present" role="dialog" aria-modal="true" aria-label="配置策略推演展示模式">
     <div class="pm-wrap">
-      <div class="pm-top"><span class="pm-brand">MOMO雙贏策略｜配置策略推演</span><span class="pm-acts" data-html2canvas-ignore="true"><button class="pm-close pm-shot" id="pm-shot" type="button" title="把目前展示畫面存成圖片">📸 截圖</button><button class="pm-close" id="pm-close" type="button">✕ 離開展示（Esc）</button></span></div>
+      <div class="pm-top"><span class="pm-brand">MOMO雙贏策略｜配置策略推演</span><span class="pm-acts" data-html2canvas-ignore="true"><span class="ymode ccy-sw no-export" role="group" aria-label="報酬用哪種幣別計算" title="台幣＝每天的價值用當天匯率換算，匯率漲跌算在內"><button type="button" data-ccy="raw">原幣</button><button type="button" data-ccy="twd">台幣</button></span><button class="pm-close pm-shot" id="pm-shot" type="button" title="把目前展示畫面存成圖片">📸 截圖</button><button class="pm-close" id="pm-close" type="button">✕ 離開展示（Esc）</button></span></div>
       <p class="pm-lead" id="pm-lead"></p>
       <div class="pm-big"><strong id="pm-big">$0</strong><span class="pm-chip" id="pm-chip"></span></div>
       <div class="pm-grid">
@@ -3419,7 +3535,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
   <!-- ═══════════ 商品報酬率展示頁（網址加 #rate 可直接打開） ═══════════ -->
   <div id="rr" role="dialog" aria-modal="true" aria-label="商品報酬率展示頁">
     <div class="pm-wrap">
-      <div class="pm-top"><span class="pm-brand">MOMO雙贏策略｜商品報酬率</span><span class="pm-acts"><button class="pm-close pm-shot" id="rr-gear" type="button" aria-expanded="false" aria-controls="rr-set">⚙ 設定</button><button class="pm-close" id="rr-close" type="button">✕ 離開展示</button></span></div>
+      <div class="pm-top"><span class="pm-brand">MOMO雙贏策略｜商品報酬率</span><span class="pm-acts"><span class="ymode ccy-sw no-export" role="group" aria-label="報酬用哪種幣別計算" title="台幣＝每天的價值用當天匯率換算，匯率漲跌算在內"><button type="button" data-ccy="raw">原幣</button><button type="button" data-ccy="twd">台幣</button></span><button class="pm-close pm-shot" id="rr-gear" type="button" aria-expanded="false" aria-controls="rr-set">⚙ 設定</button><button class="pm-close" id="rr-close" type="button">✕ 離開展示</button></span></div>
       <h2 id="rr-title"></h2>
       <p class="rr-sub">保單借款試算，金額單位：萬元</p>
       <div class="rr-body" id="rr-body">
@@ -3493,13 +3609,13 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
     const ann = (v, n) => v > 0 ? (Math.pow(v, 1 / n) - 1) * 100 : -100;
     function principalHtml(p){
       if (!p.pick) return '';
-      const F = FD(), own = st.own > 0 ? st.own : 100, m = calc(own, rOf(p), p), box = t => `<div class="rr-pr"><div class="t">照這樣領，${m.loan > 0 ? '扣除借款後的' : ''}自備款報酬</div>${t}</div>`;
+      const F = FD(), own = st.own > 0 ? st.own : 100, m = calc(own, rOf(p), p), box = t => `<div class="rr-pr"><div class="t">照這樣領，${m.loan > 0 ? '扣除借款後的' : ''}自備款報酬${F ? (F.twd() ? '（台幣計，含匯率）' : F.done() && F.ccy(p.pick) === '台幣' ? '' : '（原幣計）') : ''}</div>${t}</div>`;
       if (!F || !F.done()) return box('<p>淨值讀取中…</p>');
       if (!F.has(p.pick)) return box('<p>讀不到這檔基金的淨值。</p>');
       const Y = [1, 2, 3], c = Y.map(y => F.path(p.pick, y, p.take)), ok = c.find(x => x);
       if (!ok) return box('<p>這檔基金沒有淨值資料。</p>');
       const cell = v => typeof v === 'string' ? `<td class="na">${v}</td>` : `<td${rnd(v, 2) < 0 ? ' class="neg"' : ''}>${pct(v)}</td>`;
-      const none = x => !x || x.since ? '資料不足' : x.v === undefined ? '缺紀錄' : '';
+      const none = x => !x || x.since ? '資料不足' : x.noFx ? '不能換算' : x.v === undefined ? '缺紀錄' : '';
       const end = x => x.v * m.pv - m.loan;
       const prin = c.map((x, i) => none(x) || ann(end(x) / own, Y[i]));
       const tot = c.map((x, i) => none(x) || (x.gap ? '缺紀錄' : ann((end(x) + x.cash * m.pv - m.int * Y[i] - m.fee * Math.min(Y[i], p.yrs)) / own, Y[i])));
@@ -3508,7 +3624,11 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       notes.push(F.pays(p.pick) ? `含息報酬＝本金變化加上實際領到的配息${cost ? `，再減${cost}` : ''}。` : `這檔不配息${cost ? `，含息報酬是本金變化減${cost}` : ''}。`);
       if (F.pays(p.pick) && p.take < 100) notes.push(`每次配息領出 ${plain(p.take)}%，其餘買回單位。`);
       if (m.fee > 0) notes.push('本金年化沒有扣保險費用。');
-      notes.push(`${F.ccy(p.pick) || '基金計價幣別'}計價，沒有換算匯率；淨值到 ${ok.to}。`);
+      const ccy = F.ccy(p.pick) || '基金計價幣別', twd = F.twd(), noFx = c.find(x => x && x.noFx), fx = [...c].reverse().find(x => x && x.fx);
+      if (!twd) notes.push(ccy === '台幣' ? `台幣計價；淨值到 ${ok.to}。` : `${ccy}計價，沒有換算匯率；淨值到 ${ok.to}。`);
+      else if (ccy === '台幣') notes.push(`台幣計價，不用換算；淨值到 ${ok.to}。`);
+      else if (fx) notes.push(`${ccy}計價，已用當天匯率換算台幣，匯率漲跌算在內；近 ${Y[c.indexOf(fx)]} 年 1 元${ccy}從 ${fx.fx[0].toFixed(ccy === '南非幣' ? 3 : 2)} 變 ${fx.fx[1].toFixed(ccy === '南非幣' ? 3 : 2)} 台幣。${m.loan > 0 ? '借款用台幣計、金額不變，匯率漲跌都算在自備款上。' : ''}淨值到 ${ok.to}。`);
+      if (noFx) notes.push(`${noFx.noFx}，沒辦法換算台幣，可以切回原幣看。`);
       if (since) notes.push(`淨值從 ${since.since} 開始。`);
       if (gap) notes.push(`${gap.gap} 有缺配息紀錄。`);
       if (late) notes.push(`最近一次配息還沒入紀錄，近 1 年含息約少算 ${pct(late.late * m.pv / own * 100)}。`);
@@ -3518,7 +3638,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       $('rr-title').textContent = `自備 ${amt(st.own)} 萬，每年領回多少`;
       $('rr-out').innerHTML = (st.split ? '' : eqHtml(calc(st.own, st.r, st.items[0]))) + `<div class="rr-cards">${st.items.map(cardHtml).join('')}</div>`;
       const part = st.items.filter(p => p.take < 100 && p.y > 0).map(p => `${esc(p.name || '未命名')}只計入 ${plain(p.take)}% 的配息`);
-      $('rr-note').innerHTML = '<div>報酬率＝每年淨領 ÷ 自備款，以自備款計，未計基金淨值與匯率漲跌。</div>'
+      $('rr-note').innerHTML = '<div>報酬率＝每年淨領 ÷ 自備款，以自備款計，未計基金淨值與匯率漲跌，切換原幣或台幣都一樣。</div>'
         + (st.items.some(p => p.pick) ? '<div>近 1、2、3 年的報酬用過去實際淨值和配息紀錄計算，不代表未來。</div>' : '')
         + (part.length ? `<div>${part.join('；')}。</div>` : '')
         + '<div>以保單價值不變試算。配息率和借款利率會變動，配息可能來自本金，這不是保證報酬。</div>';
@@ -3604,6 +3724,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
     $('rr-gear').addEventListener('click', () => setOpen($('rr-set').hidden));
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('rr').classList.contains('on')) { if (!$('rr-set').hidden) setOpen(false); else close(); } });
     window.addEventListener('momo-sim-data', () => { if (!$('rr').classList.contains('on')) return; draw(); if (!$('rr-set').hidden && !$('rr-set').contains(document.activeElement)) drawSet(); });
+    window.addEventListener('momo-sim-ccy', () => { if ($('rr').classList.contains('on')) draw(); });
     window.addEventListener('hashchange', () => { if (location.hash === '#rate') open(); });
     if (location.hash === '#rate') open();
   })();
