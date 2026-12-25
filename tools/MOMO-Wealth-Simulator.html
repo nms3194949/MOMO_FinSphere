@@ -3271,8 +3271,8 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       }
       for (const p of map.values()) if (p.rot){
         const [x, y] = p.a, cash = Number((String(p.cond.note || '').match(/另留現金\s*(\d+(?:\.\d+)?)\s*%/) || [])[1]) || 0;   // 備註寫「A 另留現金 18%」：照整張算
-        // 輪動的兩檔要排在 A 的前兩列、比例相同；全現金或排法不同就不輪動
-        p.rot = cash < 100 && (p.rot.solo ? x : x && y && x.w > 0 && x.w === y.w) ? { momo:{ ...p.rot, cash, a:p.rot.solo ? '' : x.n, b:p.rot.solo ? '' : y.n } } : null;
+        // 輪動的兩檔要排在 A 的前兩列、各半（合計是單數時差 1%，例如 34、33）；全現金或排法不同就不輪動
+        p.rot = cash < 100 && (p.rot.solo ? x : x && y && x.w > 0 && Math.abs(x.w - y.w) <= 1) ? { momo:{ ...p.rot, cash, a:p.rot.solo ? '' : x.n, b:p.rot.solo ? '' : y.n } } : null;
         if (p.rot && p.cond.note) p.cond.note = p.cond.note.replace(/一魚雙吃輪流部位以兩檔各半近似/, '雙配兩檔各列一半，這頁照轉換日輪動計算').replace('（本頁只算進場部位）', '（這頁照整張計算）');
       }
       return [...map.values()];
