@@ -3054,6 +3054,8 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       catch (e) { alert('❌ 儲存失敗：這個瀏覽器不允許寫入本機儲存空間（無痕模式常會這樣）'); return false; }
     }
     // ── 雲端組合：試算表「AB組合」分頁（客戶資料只放試算表，網站不留備份），只能讀，不能在這裡覆寫或刪除 ──
+    //    共用組合：LineCRM系統「共用組合」分頁（全部客戶共用、依商品分的 9%／12% 組合），欄位跟 AB組合 相同
+    const SHARED_TAB = { file:'crm', sheet:'共用組合' };
     const CLOUD = 'cloud:';
     state.cloudPresets = []; state.cloudSrc = '';
     const pnum = v => { if (v === null || v === undefined || v === '') return null; const n = parseFloat(String(v).replace(/[%,\s]/g, '')); return Number.isFinite(n) ? n : null; };
@@ -3063,7 +3065,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       const C = { name:col('組合名稱'), pol:col('保單'), grp:col('組別'), role:col('角色'), fund:col('基金名稱'), w:col('權重'), p0:col('本金'), entry:col('進場'), proj:col('推演'),
         tc:col('本金年化目標'), ty:col('配息率目標'), tv:col('波動上限'), nd:col('配息基金上限'), cd:col('單檔配息上限'), cs:col('股票單檔上限'), md:col('回撤上限'), bm:col('對標'),
         win:col('回測期間'), rc:col('回測本金年化'), rv:col('回測波動'), rm:col('回測最大回撤'), r1c:col('近1年本金'), r1m:col('近1年最大回撤'), ry:col('回測配息率'), note:col('備註'), at:col('更新日期') };
-      if (C.name < 0 || C.fund < 0) throw new Error('AB組合 分頁欄位不對');
+      if (C.name < 0 || C.fund < 0) throw new Error('分頁欄位不對');
       const g = v => (v === undefined || v === null) ? '' : String(v).trim();
       const map = new Map();
       for (const r of rows.slice(1)){
@@ -3075,21 +3077,35 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
         const keep = (k, v) => { if (v !== '' && v !== null && p.cond[k] === undefined) p.cond[k] = v; };
         keep('pol', g(r[C.pol])); keep('grp', g(r[C.grp]));
         for (const k of ['tc','ty','tv','nd','cd','cs','md','rc','rv','rm','r1c','r1m','ry']) if (C[k] >= 0) keep(k, pnum(r[C[k]]));
-        for (const k of ['bm','win','note','at']) if (C[k] >= 0) keep(k, g(r[C[k]]));
+        for (const k of ['bm','win','note','at']) if (C[k] >= 0) keep(k, g(r[C[k]]).replace(/^Date\((\d+),(\d+),(\d+)\)$/, (_, y, m, d) => `${y}-${String(+m + 1).padStart(2, '0')}-${d.padStart(2, '0')}`));
         if (C.p0 >= 0 && !p.p0) p.p0 = pnum(r[C.p0]) || 0;
         if (C.proj >= 0 && !p.proj) p.proj = pnum(r[C.proj]) || 0;
         if (C.entry >= 0 && !p.entry){ const e = g(r[C.entry]); if (/^\d{4}-\d{2}-\d{2}$/.test(e)) p.entry = { date:e }; else if (e) p.entry = { r:e }; }
       }
       return [...map.values()];
     }
+    async function fetchSharedRows(){
+      if (!(window.MOMO_DATA && MOMO_DATA.enabled())) return [[ '組合名稱', '基金名稱' ]];   // 只走登入後的私人資料 API
+      const j = await MOMO_DATA.call('sheet', { ...SHARED_TAB, headers:1 });
+      return [j.cols, ...j.rows];
+    }
     async function fetchCloudPresets(){
       const sheetId = $('sheet-id').value.trim(), gid = ($('ab-gid') || {}).value ? $('ab-gid').value.trim() : '';
-      let list = null, src = '';
-      if (gid){ try { list = parseAbRows(await fetchRows(sheetId, gid)); src = 'sheet'; } catch (e) { console.warn('AB組合 分頁讀取失敗：', e); } }
-      if (!list) list = [];   // 客戶組合只放在試算表，不放網站檔案
-      state.cloudPresets = list; state.cloudSrc = src;
+      // 兩個分頁各讀各的，其中一個讀不到不影響另一個；客戶組合只放在試算表，不放網站檔案
+      const [ab, shared] = await Promise.allSettled([
+        gid ? fetchRows(sheetId, gid).then(parseAbRows) : Promise.resolve([]),
+        fetchSharedRows().then(parseAbRows)
+      ]);
+      if (ab.status !== 'fulfilled') console.warn('AB組合 分頁讀取失敗：', ab.reason);
+      if (shared.status !== 'fulfilled') console.warn('共用組合 分頁讀取失敗：', shared.reason);
+      const list = ab.status === 'fulfilled' ? ab.value : [];
+      const used = new Set(list.map(p => p.name));
+      const sh = (shared.status === 'fulfilled' ? shared.value : []).filter(p => !used.has(p.name));
+      sh.forEach(p => { p.shared = true; });
+      state.cloudPresets = [...list, ...sh]; state.cloudSrc = list.length || sh.length ? 'sheet' : '';
       renderPresetOptions();
     }
+    const cloudTab = name => (cloudPreset(name) || {}).shared ? 'LineCRM系統「共用組合」' : '試算表「AB組合」';
     const cloudPreset = name => state.cloudPresets.find(p => CLOUD + p.name === name);
     const fmtPct = (v, s) => v === null || v === undefined ? '' : `${s || ''}${v}%`;
     function renderPresetCond(p){
@@ -3116,10 +3132,11 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       const list = presetList();
       const sel = $('preset-select');
       const keep = selName !== undefined ? selName : sel.value;
-      const cl = state.cloudPresets || [];
+      const cl = state.cloudPresets || [], ab = cl.filter(p => !p.shared), sh = cl.filter(p => p.shared);
       const opt = (v, p) => `<option value="${escapeHtml(v)}">${escapeHtml(p.name)}（${presetSummary(p) || '空'}）</option>`;
       sel.innerHTML = `<option value="">— 選擇已儲存的組合（選了直接載入）—</option>` +
-        (cl.length ? `<optgroup label="☁️ 雲端組合（試算表 AB組合，${cl.length} 組）">${cl.map(p => opt(CLOUD + p.name, p)).join('')}</optgroup>` : '') +
+        (sh.length ? `<optgroup label="🤝 共用組合（LineCRM，${sh.length} 組）">${sh.map(p => opt(CLOUD + p.name, p)).join('')}</optgroup>` : '') +
+        (ab.length ? `<optgroup label="☁️ 雲端組合（試算表 AB組合，${ab.length} 組）">${ab.map(p => opt(CLOUD + p.name, p)).join('')}</optgroup>` : '') +
         (list.length ? `<optgroup label="💻 這台電腦的組合（${list.length} 組）">${list.map(p => opt(p.name, p)).join('')}</optgroup>` : '');
       sel.value = (list.some(p => p.name === keep) || cl.some(p => CLOUD + p.name === keep)) ? keep : '';
       $('preset-count').textContent = cl.length ? `雲端 ${cl.length}・本機 ${list.length}` : `${list.length} 組`;
@@ -3167,7 +3184,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
     function overwritePreset(){
       const name = $('preset-select').value;
       if (!name){ alert('請先在下拉選單選一組要覆寫的組合'); return; }
-      if (name.startsWith(CLOUD)){ alert('雲端組合要在試算表「AB組合」分頁修改。\n想改權重自己留一份，可以按「存成新組合」存在這台電腦。'); return; }
+      if (name.startsWith(CLOUD)){ alert('這組要在' + cloudTab(name) + '分頁修改。\n想改權重自己留一份，可以按「存成新組合」存在這台電腦。'); return; }
       if (!confirm(`用目前的勾選、權重與設定覆寫「${name}」？`)) return;
       const list = presetList();
       const p = capturePreset(name);
@@ -3182,7 +3199,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
     function deletePreset(){
       const name = $('preset-select').value;
       if (!name){ alert('請先在下拉選單選一組要刪除的組合'); return; }
-      if (name.startsWith(CLOUD)){ alert('雲端組合要在試算表「AB組合」分頁刪除'); return; }
+      if (name.startsWith(CLOUD)){ alert('這組要在' + cloudTab(name) + '分頁刪除'); return; }
       if (!confirm(`確定刪除「${name}」？刪除後無法復原。`)) return;
       if (!presetWrite(presetList().filter(p => p.name !== name))) return;
       renderPresetOptions('');
