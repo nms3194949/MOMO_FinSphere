@@ -420,12 +420,18 @@ body.theme-a .vd-bar .p{color:#fff;} body.theme-a .vd-foot .neg{color:#a12d2d;} 
 .range-custom span{white-space:nowrap;}
 .range-custom input[type="date"]{flex:1;min-width:0;background:#000;border:1px solid var(--line);border-radius:8px;padding:6px 8px;color:#fff;font-weight:800;font-family:inherit;font-size:12px;color-scheme:dark;}
 .range-custom input.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset;}
-.use-card{margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;} body.theme-a .use-card{border-color:#e4dccb;background:#fff;}
-.use-h{font-size:13.5px;font-weight:900;} .use-card[data-t="momo"] .use-h{color:var(--gold);} .use-card[data-t="bench"] .use-h{color:var(--accent-blue);} .use-card[data-t="cmp"] .use-h{color:#c4b5fd;} body.theme-a .use-card .use-h{color:#0c152a;}
+.use-top{display:flex;align-items:center;justify-content:space-between;gap:8px;} .use-top label{margin:0;}
+.use-top label{flex:none;} .use-all{flex:none;width:auto;white-space:nowrap;border:0;background:none;padding:2px 0;color:var(--gold);font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;} body.theme-a .use-all{color:#8a6d24;}
+.use-card{margin-top:6px;padding:0 12px;border:1px solid var(--line);border-radius:10px;} body.theme-a .use-card{border-color:#e4dccb;background:#fff;} .use-card[open]{padding-bottom:12px;}
+.use-card>summary{display:flex;align-items:center;gap:8px;padding:9px 0;list-style:none;cursor:pointer;user-select:none;font-size:12.5px;line-height:1.4;} .use-card>summary::-webkit-details-marker{display:none;}
+.use-card>summary::after{content:"▸";flex:none;color:var(--gold);transition:transform .15s;} .use-card[open]>summary::after{transform:rotate(90deg);}
+.use-h{flex:none;font-weight:900;} .use-card[data-t="momo"] .use-h{color:var(--gold);} .use-card[data-t="bench"] .use-h{color:var(--accent-blue);} .use-card[data-t="cmp"] .use-h{color:#c4b5fd;} body.theme-a .use-card .use-h{color:#0c152a;}
+.use-now{flex:1;min-width:0;text-align:right;font-weight:800;color:var(--muted);} body.theme-a .use-now{color:#44506a;}
+.fee-row[hidden]{display:none;} .fee-row .part-v{width:58px;}
 .use-k{display:block;margin-top:8px;font-size:12.5px;font-weight:800;color:var(--muted);} .use-card .ymode{margin-top:4px;} .use-card .ymode button{padding:6px 2px;white-space:nowrap;}
 .use-card .fee-row select{width:auto;padding:6px 8px;font-size:12.5px;}
 .divuse-hint{margin-top:6px;font-size:12px;font-weight:700;color:#8aa0b8;line-height:1.5;} body.theme-a .divuse-hint{color:#7a8296;}
-.fee-row{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12.5px;font-weight:800;color:var(--muted);flex-wrap:wrap;} .fee-row input{width:74px;padding:6px 8px;font-size:12.5px;} .fee-row input[type="date"]{width:138px;}
+.fee-row{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12.5px;font-weight:800;color:var(--muted);flex-wrap:wrap;} .fee-row input{width:74px;padding:6px 8px;font-size:12.5px;} .fee-row input[type="date"]{width:138px;background:#000;color:#fff;border:1px solid var(--line);border-radius:10px;font-weight:800;color-scheme:dark;} body.theme-a .fee-row input[type="date"]{background:#fff;color:#0c152a;border-color:#e4dccb;color-scheme:light;}
 .ccy-note{margin:8px 2px 0;font-size:12.5px;font-weight:700;line-height:1.6;color:#8aa0b8;} body.theme-a .ccy-note{color:#44506a;}
 .range-info{margin-top:6px;font-size:11px;font-weight:800;color:#8aa0b8;line-height:1.45;}
 body.theme-a .range-chips button{background:#fff;} body.theme-a .range-chips button.on{background:#a88a3d;border-color:#a88a3d;color:#fff;}
@@ -541,9 +547,9 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
           <div class="range-info" id="entry-range-info">選基金後顯示實際區間</div>
         </div>
         <div class="input-group" id="use-box">
-          <label>配息與保險費用（各組分開設定）</label>
-          <div class="use-card" data-t="momo">
-            <div class="use-h">A 組合（MOMO）</div>
+          <div class="use-top"><label>配息與保險費用（各組分開設定）</label><button class="use-all" id="use-all" type="button">全部展開</button></div>
+          <details class="use-card" data-t="momo">
+            <summary title="點一下展開或收合"><span class="use-h">A（MOMO）</span><span class="use-now"></span></summary>
             <span class="use-k">配息</span>
             <div class="ymode use-mode"><button type="button" data-u="cash">領出</button><button type="button" data-u="re">全部滾回</button><button type="button" data-u="part">部分滾回</button></div>
             <div class="fee-row use-part" hidden><select class="part-by" aria-label="領取方式"><option value="pct">每次配息領</option><option value="rate">每年領</option></select><input type="number" class="part-v" min="0" max="100" step="1" aria-label="領取 %" /><span>%，其餘買回單位</span></div>
@@ -553,9 +559,9 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
               <div class="fee-row"><span>每月</span><input type="number" class="fee-rate" min="0" max="5" step="0.005" aria-label="每月費率" /><span>%，收</span><input type="number" class="fee-years" min="0" max="50" step="1" aria-label="收費年數" /><span>年</span></div>
               <div class="fee-row"><span>保單開始日（選填）</span><input type="date" class="fee-start" aria-label="保單開始日" /></div>
             </div>
-          </div>
-          <div class="use-card" data-t="bench">
-            <div class="use-h">B 組合（原始方案）</div>
+          </details>
+          <details class="use-card" data-t="bench">
+            <summary title="點一下展開或收合"><span class="use-h">B（原始）</span><span class="use-now"></span></summary>
             <span class="use-k">配息</span>
             <div class="ymode use-mode"><button type="button" data-u="cash">領出</button><button type="button" data-u="re">全部滾回</button><button type="button" data-u="part">部分滾回</button></div>
             <div class="fee-row use-part" hidden><select class="part-by" aria-label="領取方式"><option value="pct">每次配息領</option><option value="rate">每年領</option></select><input type="number" class="part-v" min="0" max="100" step="1" aria-label="領取 %" /><span>%，其餘買回單位</span></div>
@@ -565,15 +571,15 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
               <div class="fee-row"><span>每月</span><input type="number" class="fee-rate" min="0" max="5" step="0.005" aria-label="每月費率" /><span>%，收</span><input type="number" class="fee-years" min="0" max="50" step="1" aria-label="收費年數" /><span>年</span></div>
               <div class="fee-row"><span>保單開始日（選填）</span><input type="date" class="fee-start" aria-label="保單開始日" /></div>
             </div>
-          </div>
-          <div class="use-card" data-t="cmp">
-            <div class="use-h">C 單檔比較</div>
+          </details>
+          <details class="use-card" data-t="cmp">
+            <summary title="點一下展開或收合"><span class="use-h">C（單檔）</span><span class="use-now"></span></summary>
             <span class="use-k">配息</span>
             <div class="ymode use-mode"><button type="button" data-u="cash">領出</button><button type="button" data-u="re">全部滾回</button><button type="button" data-u="part">部分滾回</button></div>
             <div class="fee-row use-part" hidden><select class="part-by" aria-label="領取方式"><option value="pct">每次配息領</option><option value="rate">每年領</option></select><input type="number" class="part-v" min="0" max="100" step="1" aria-label="領取 %" /><span>%，其餘買回單位</span></div>
             <span class="use-k">保險費用：單檔比較不扣</span>
-          </div>
-          <div class="divuse-hint">滾回＝用實際配息紀錄，在除息後第一個淨值買回同一檔基金。「每年領」是每月領整個組合價值的 1/12，配息不夠就領到配息為止。<br />保險費用每滿一個月扣一次；保單開始日沒填，就從進場起點那天開始收，舊保單填上開始日，只扣剩下的月數。</div>
+          </details>
+          <div class="divuse-hint" id="use-hint" hidden>滾回＝用實際配息紀錄，在除息後第一個淨值買回同一檔基金。「每年領」是每月領整個組合價值的 1/12，配息不夠就領到配息為止。<br />保險費用每滿一個月扣一次；保單開始日沒填，就從進場起點那天開始收，舊保單填上開始日，只扣剩下的月數。</div>
         </div>
         <div class="input-group" style="display:none" data-hidden="future">
           <label>未來推演年數: <span id="year-display" style="color:#fff">3</span> 年</label>
@@ -3170,11 +3176,28 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
     }
 
     const pctIn = v => Math.min(100, Math.max(0, parseFloat(v) || 0));
+    // 收合時每組只留一行目前設定，例：領 60%・元大 0.165%
+    function useNow(t){
+      const pay = { cash: '配息領出', re: '配息全部滾回', part: `配息${partText(t)}` }[state.divUse[t]], f = state.fee[t];
+      if (!f) return pay;
+      const who = f.x ? '自訂' : { 0.165: '元大', 0.16: '安聯' }[f.r] || '自訂';
+      return `${pay}・${f.r > 0 && f.y > 0 ? `${who} ${+f.r.toFixed(4)}%` : '不計費用'}`;
+    }
+    // 展開／收合記在這台裝置，第一次打開是全部收合
+    const USE_OPEN = 'momo_sim_use_open';
+    const useCards = () => [...document.querySelectorAll('#use-box .use-card')];
+    function syncUseFold(save){
+      const open = useCards().filter(c => c.open).map(c => c.dataset.t);
+      $('use-all').textContent = open.length ? '全部收合' : '全部展開';
+      $('use-hint').hidden = !open.length;
+      if (save) try { localStorage.setItem(USE_OPEN, open.join(',')); } catch (e) {}
+    }
     // 三張設定卡（A、B、C）→ 依目前狀態顯示
     function syncUse(){
       document.querySelectorAll('#use-box .use-card').forEach(c => {
         const t = c.dataset.t, q = k => c.querySelector(k), put = (el, v) => { if (el && document.activeElement !== el) el.value = v; };
         c.querySelectorAll('.use-mode button').forEach(b => b.classList.toggle('on', b.dataset.u === state.divUse[t]));
+        q('.use-now').textContent = useNow(t);
         q('.use-part').hidden = state.divUse[t] !== 'part';
         q('.part-by').value = state.part[t].by; put(q('.part-v'), state.part[t][state.part[t].by]);
         const f = state.fee[t]; if (!f) return;
@@ -3185,6 +3208,10 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       });
     }
     function bindUse(){
+      let was = []; try { was = (localStorage.getItem(USE_OPEN) || '').split(','); } catch (e) {}
+      useCards().forEach(c => { c.open = was.includes(c.dataset.t); c.addEventListener('toggle', () => syncUseFold(true)); });
+      syncUseFold(false);
+      $('use-all').addEventListener('click', () => { const on = !useCards().some(c => c.open); useCards().forEach(c => { c.open = on; }); syncUseFold(true); });
       const box = $('use-box'), of = e => e.target.closest('.use-card')?.dataset.t;
       const done = t => { syncUse(); if (t !== 'cmp') fillCagrFromHistory(t); scheduleUpdate(); };
       box.addEventListener('click', e => {
