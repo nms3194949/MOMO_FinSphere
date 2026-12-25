@@ -429,7 +429,7 @@ body.theme-a .vd-bar .p{color:#fff;} body.theme-a .vd-foot .neg{color:#a12d2d;} 
 .use-now{flex:1;min-width:0;text-align:right;font-weight:800;color:var(--muted);} body.theme-a .use-now{color:#44506a;}
 .fee-row[hidden]{display:none;} .fee-row .part-v{width:58px;}
 .use-k{display:block;margin-top:8px;font-size:12.5px;font-weight:800;color:var(--muted);} .use-card .ymode{margin-top:4px;} .use-card .ymode button{padding:6px 2px;white-space:nowrap;}
-.use-card .fee-row select{width:auto;padding:6px 8px;font-size:12.5px;}
+.use-card .fee-row select{width:auto;padding:6px 8px;font-size:12.5px;} .use-card .rot-detail[hidden]{display:none;} .use-card .rot-detail select{flex:1 1 120px;min-width:0;max-width:100%;} .rot-say{margin-top:6px;font-size:12px;line-height:1.6;color:var(--muted);}
 .divuse-hint{margin-top:6px;font-size:12px;font-weight:700;color:#8aa0b8;line-height:1.5;} body.theme-a .divuse-hint{color:#7a8296;}
 .fee-row{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12.5px;font-weight:800;color:var(--muted);flex-wrap:wrap;} .fee-row input{width:74px;padding:6px 8px;font-size:12.5px;} .fee-row input[type="date"]{width:138px;background:#000;color:#fff;border:1px solid var(--line);border-radius:10px;font-weight:800;color-scheme:dark;} body.theme-a .fee-row input[type="date"]{background:#fff;color:#0c152a;border-color:#e4dccb;color-scheme:light;}
 .ccy-note{margin:8px 2px 0;font-size:12.5px;font-weight:700;line-height:1.6;color:#8aa0b8;} body.theme-a .ccy-note{color:#44506a;}
@@ -555,6 +555,12 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
             <span class="use-k">配息</span>
             <div class="ymode use-mode"><button type="button" data-u="cash">領出</button><button type="button" data-u="re">全部滾回</button><button type="button" data-u="part">部分滾回</button></div>
             <div class="fee-row use-part" hidden><select class="part-by" aria-label="領取方式"><option value="pct">每次配息領</option><option value="rate">每年領</option></select><input type="number" class="part-v" min="0" max="100" step="1" aria-label="領取 %" /><span>%，其餘買回單位</span></div>
+            <span class="use-k">雙配輪動（兩檔輪流持有）</span>
+            <div class="ymode rot-mode"><button type="button" data-rot="0">不輪動</button><button type="button" data-rot="1">輪動</button><button type="button" data-rot="2">輪動＋每年調回</button></div>
+            <div class="rot-detail" hidden>
+              <div class="fee-row"><select class="rot-a" aria-label="輪動第一檔"></select><span>⇄</span><select class="rot-b" aria-label="輪動第二檔"></select></div>
+              <div class="rot-say"></div>
+            </div>
             <span class="use-k">保險費用（每月從保單價值扣）</span>
             <div class="ymode fee-mode"><button type="button" data-f="0">不計</button><button type="button" data-f="0.165">元大</button><button type="button" data-f="0.16">安聯</button><button type="button" data-f="x">自訂</button></div>
             <div class="fee-detail" hidden>
@@ -567,6 +573,12 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
             <span class="use-k">配息</span>
             <div class="ymode use-mode"><button type="button" data-u="cash">領出</button><button type="button" data-u="re">全部滾回</button><button type="button" data-u="part">部分滾回</button></div>
             <div class="fee-row use-part" hidden><select class="part-by" aria-label="領取方式"><option value="pct">每次配息領</option><option value="rate">每年領</option></select><input type="number" class="part-v" min="0" max="100" step="1" aria-label="領取 %" /><span>%，其餘買回單位</span></div>
+            <span class="use-k">雙配輪動（兩檔輪流持有）</span>
+            <div class="ymode rot-mode"><button type="button" data-rot="0">不輪動</button><button type="button" data-rot="1">輪動</button><button type="button" data-rot="2">輪動＋每年調回</button></div>
+            <div class="rot-detail" hidden>
+              <div class="fee-row"><select class="rot-a" aria-label="輪動第一檔"></select><span>⇄</span><select class="rot-b" aria-label="輪動第二檔"></select></div>
+              <div class="rot-say"></div>
+            </div>
             <span class="use-k">保險費用（每月從保單價值扣）</span>
             <div class="ymode fee-mode"><button type="button" data-f="0">不計</button><button type="button" data-f="0.165">元大</button><button type="button" data-f="0.16">安聯</button><button type="button" data-f="x">自訂</button></div>
             <div class="fee-detail" hidden>
@@ -581,7 +593,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
             <div class="fee-row use-part" hidden><select class="part-by" aria-label="領取方式"><option value="pct">每次配息領</option><option value="rate">每年領</option></select><input type="number" class="part-v" min="0" max="100" step="1" aria-label="領取 %" /><span>%，其餘買回單位</span></div>
             <span class="use-k">保險費用：單檔比較不扣</span>
           </details>
-          <div class="divuse-hint" id="use-hint" hidden>滾回＝用實際配息紀錄，在除息後第一個淨值買回同一檔基金。「每年領」是每月領整個組合價值的 1/12，配息不夠就領到配息為止。<br />保險費用每滿一個月扣一次；保單開始日沒填，就從進場起點那天開始收，舊保單填上開始日，只扣剩下的月數。</div>
+          <div class="divuse-hint" id="use-hint" hidden>滾回＝用實際配息紀錄，在除息後第一個淨值買回同一檔基金。「每年領」是每月領整個組合價值的 1/12，配息不夠就領到配息為止。<br />保險費用每滿一個月扣一次；保單開始日沒填，就從進場起點那天開始收，舊保單填上開始日，只扣剩下的月數。<br />雙配輪動＝在下一檔基準日前 4 個淨值日整筆轉過去，同一時間只持有一檔，只領到持有那檔的配息；兩檔的比例加起來就是輪動部位。</div>
         </div>
         <div class="input-group" style="display:none" data-hidden="future">
           <label>未來推演年數: <span id="year-display" style="color:#fff">3</span> 年</label>
@@ -1050,6 +1062,8 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       part: { momo: { by: 'pct', pct: 60, rate: 8 }, bench: { by: 'pct', pct: 60, rate: 8 }, cmp: { by: 'pct', pct: 60, rate: 8 } },
       // 保險費用（A、B 各自設定，C 不扣）：r＝每月 %，y＝收幾年，s＝保單開始日（空白＝從進場起點算），x＝選了自訂；r 為 0 就是不計
       fee: { momo: { r: 0, y: 4, s: '', x: false }, bench: { r: 0, y: 4, s: '', x: false } },
+      // 雙配輪動（A、B 各自設定）：a、b 兩檔輪流持有，同一時間只拿一檔；reset＝每滿一年把全部調回原本比例
+      rot: { momo: { on: false, reset: false, a: '', b: '' }, bench: { on: false, reset: false, a: '', b: '' } },
       divRaw: null,          // { byName: Map(名稱 → 紀錄), byCode: Map(代號 → 名稱) }
       divIndex: null,        // 基金名稱（淨值表頭）→ [{t, key, amt}]
       divSrc: '',            // sheet｜file
@@ -1288,6 +1302,137 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       }
       return { mul, taken, rolled };
     }
+    // ── 雙配輪動 ────────────────────────────────────────────
+    // 轉換規則：下一檔基準日前第 4 個淨值日（3–5 個工作日的中間）轉出目前這檔，兩個淨值日後買進下一檔，途中不計漲跌。
+    // 其餘基金照比例持有；選了「每年調回」就每滿一年把整組調回原本比例
+    const ROT_K = 4, ROT_LAG = 2;
+    const rotSet = t => !!(state.rot[t] && state.rot[t].on);
+    function rotWhy(t){   // 選了輪動但不能算的原因；能算回傳 ''
+      const R = state.rot[t], idx = state.divRaw ? getDivIndex() : new Map();
+      if (!R.a || !R.b || R.a === R.b) return '請選兩檔不同的配息基金';
+      const out = [R.a, R.b].filter(n => !state[t].includes(n)); if (out.length) return `${out.map(shortName).join('、')} 不在這組裡`;
+      if (!state.divRaw) return '沒讀到實際配息紀錄，不知道基準日';
+      const no = [R.a, R.b].filter(n => !(idx.get(n) || []).length); return no.length ? `${no.map(shortName).join('、')} 沒有配息紀錄，不知道基準日` : '';
+    }
+    const rotOn = t => rotSet(t) && !rotWhy(t);
+    const rotText = t => `${state.rot[t].reset ? '雙配輪動、每年調回比例' : '雙配輪動'}`;
+    const midOf = a => { const b = a.slice().sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; };
+    // 基準日：有紀錄的照紀錄；第一筆以前、最後一筆以後的月份依平常的日子推估（只用來決定哪天轉換，配息不計）
+    function rotRecDates(name, from, to, navT){
+      const recs = getDivIndex().get(name) || [], out = recs.map(r => ({ t: r.t, est: false }));
+      if (recs.length < 3 || midOf(recs.slice(1).map((r, i) => (r.t - recs[i].t) / DAY_MS)) > 45) return out;   // 不是月配就不推估
+      const eom = (y, m) => new Date(y, m + 1, 0).getDate();
+      const rule = list => {
+        const d = list.map(r => new Date(r.t)), day = midOf(d.map(x => x.getDate()));
+        const back = midOf(d.map(x => eom(x.getFullYear(), x.getMonth()) - x.getDate()));
+        return (y, m) => new Date(y, m, day >= 25 ? eom(y, m) - back : Math.min(day, eom(y, m)));
+      };
+      const first = new Date(recs[0].t), last = new Date(recs[recs.length - 1].t), before = rule(recs.slice(0, 12)), after = rule(recs.slice(-12));
+      for (let k = 1; k < 400; k++){
+        const x = before(first.getFullYear(), first.getMonth() - k), t = x.getTime(); if (t < from) break;
+        let i = navT.length - 1; while (i >= 0 && navT[i] > t) i--;      // 遇假日退到前一個淨值日
+        out.push({ t: i >= 0 ? navT[i] : t, est: true });
+      }
+      for (let k = 1; k < 400; k++){
+        const x = after(last.getFullYear(), last.getMonth() + k); while (x.getDay() === 0 || x.getDay() === 6) x.setDate(x.getDate() - 1);
+        if (x.getTime() > to) break;
+        out.push({ t: x.getTime(), est: true });
+      }
+      return out.sort((p, q) => p.t - q.t);
+    }
+    // 從區間起點往前 120 天開始排，區間起點就會落在正常的輪動節奏上。回傳 [{ f, buy, sell }]，sell 為 null 代表還持有
+    function rotLegs(a, b, t0){
+      const D = state.rawData, days = {}, nav = {};
+      for (const n of [a, b]){ nav[n] = D.filter(r => r.raw[n] !== null); days[n] = nav[n].map(r => r.dt.getTime()); }
+      const start = Math.max(t0 - 120 * DAY_MS, days[a][0], days[b][0]), end = D[D.length - 1].dt.getTime();
+      const rec = {}; for (const n of [a, b]) rec[n] = rotRecDates(n, start - 5 * DAY_MS, end + 75 * DAY_MS, days[n]);
+      const nextRec = (n, t, eq) => rec[n].find(r => eq ? r.t >= t : r.t > t);
+      const ra = nextRec(a, start, true), rb = nextRec(b, start, true); if (!ra || !rb) return null;
+      let cur = ra.t <= rb.t ? a : b, oth = cur === a ? b : a, target = cur === a ? ra : rb;
+      let buy = days[cur].find(t => t >= start); const legs = [];
+      for (let g = 0; g < 2000; g++){
+        const nr = nextRec(oth, target.t, false); if (!nr) break;
+        const p = days[oth].filter(t => t < nr.t), lastNav = days[oth][days[oth].length - 1];
+        if (nr.t > lastNav) for (let t = new Date(lastNav), q = 0; q < 90; q++){   // 基準日還沒到：用平日往後數
+          t = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1); if (t.getTime() >= nr.t) break;
+          if (t.getDay() && t.getDay() < 6 && !(t.getMonth() === 11 && t.getDate() === 25)) p.push(t.getTime());
+        }
+        const T = p[Math.max(0, p.length - ROT_K)];
+        let sell = days[cur].find(t => t >= T); if (sell !== undefined && sell <= buy) sell = days[cur].find(t => t > buy);
+        if (sell === undefined) break;
+        legs.push({ f: cur, buy, sell });
+        const nb = days[oth].filter(t => t > sell)[ROT_LAG - 1];
+        if (nb === undefined) return { legs, rec };                       // 已轉出、下一檔還沒買進
+        [cur, oth] = [oth, cur]; buy = nb; target = nr;
+      }
+      legs.push({ f: cur, buy, sell: null });
+      return { legs, rec };
+    }
+    // 整組逐日計算：回傳走勢倍數 val（起點 1）、累計領出 taken、累計滾入 rolled（都以本金 1 計，已扣保險費用）
+    function rotPath(type, names, w, rows, fee){
+      const R = state.rot[type], t0 = rows[0].dt.getTime(), L = rotLegs(R.a, R.b, t0); if (!L) return null;
+      const idx = getDivIndex(), N = rows.length, full = fullRe(type), part = partOn(type), P = state.part[type];
+      const iA = names.indexOf(R.a), iB = names.indexOf(R.b), other = names.map((n, i) => i).filter(i => i !== iA && i !== iB);
+      const slot = [w[iA] + w[iB], ...other.map(i => w[i])];              // 第 0 格是輪動部位
+      const sellAt = new Map(), buyAt = new Map(); L.legs.forEach(g => { buyAt.set(g.buy, g.f); if (g.sell !== null) sellAt.set(g.sell, g.f); });
+      const now = L.legs.filter(g => g.buy <= t0).pop() || L.legs[0], inTransit = now.sell !== null && now.sell <= t0;
+      let cur = now.f, cash = 0, pend = 0;                                // cash：轉換途中的錢（cur 的計價幣別）
+      const X = (n, t) => fxOf(n, t), u = [0, ...other.map((i, k) => slot[k + 1] / rows[0].filled[names[i]] / X(names[i], t0))];
+      if (inTransit) cash = slot[0] / X(cur, t0); else u[0] = slot[0] / rows[0].filled[cur] / X(cur, t0);
+      const hold = k => k ? names[other[k - 1]] : cur;
+      const worth = (k, r) => (k === 0 && cash ? cash : u[k] * r.filled[hold(k)]) * X(hold(k), r.dt.getTime());
+      const ev = names.flatMap((n, i) => (idx.get(n) || []).filter(x => x.t > t0).map(x => ({ ...x, n, k: i === iA || i === iB ? 0 : other.indexOf(i) + 1 }))).sort((p, q) => p.t - q.t);
+      const val = [], taken = [], used = {}, wait = []; let e = 0, out = 0, rolled = 0, yr = 1, switches = 0;
+      const y0 = rows[0].dt, anniv = k => new Date(y0.getFullYear() + k, y0.getMonth(), y0.getDate()).getTime();
+      const payOut = (x, r, f) => {
+        if (x.k === 0 && (x.n !== cur || cash)) return;                   // 輪動部位：基準日當天沒持有就沒有配息
+        const pay = u[x.k] * x.amt, fx = X(x.n, x.t); let take = pay * fx;
+        if (full) take = 0;
+        else if (part && P.by === 'rate'){
+          const m = x.key.slice(0, 7), V = u.reduce((a, _, k) => a + worth(k, r), 0);
+          take = Math.min(take, Math.max(0, V * P.rate / 1200 - (used[m] || 0))); used[m] = (used[m] || 0) + take;
+        } else if (part) take *= P.pct / 100;
+        out += take * f;
+        if (pay * fx > take) wait.push({ k: x.k, n: x.n, buy: x.buy, cash: pay - take / fx });
+      };
+      for (let j = 0; j < N; j++){
+        const r = rows[j], tj = r.dt.getTime(), f = fee ? fee.f[j] : 1;
+        for (; e < ev.length && ev[e].t < tj; e++) payOut(ev[e], r, f);
+        if (j && buyAt.has(tj) && cash){
+          const nx = buyAt.get(tj); u[0] = (cash + pend) * X(cur, tj) / X(nx, tj) / r.filled[nx]; cur = nx; cash = pend = 0;
+        }
+        if (j && sellAt.get(tj) === cur && !cash){ cash = u[0] * r.filled[cur]; u[0] = 0; switches++; }
+        for (; e < ev.length && ev[e].t === tj; e++) payOut(ev[e], r, f);
+        for (let q = 0; q < wait.length; q++){                            // 滾回：除息後第一個淨值買回；輪動部位已轉出就併入下一檔
+          const x = wait[q], nav = r.raw[x.n]; if (x.buy > tj) continue;
+          const c = x.cash * X(x.n, tj);
+          if (x.k === 0 && (cash || cur !== x.n)){ if (cash) cash += c / X(cur, tj); else u[0] += c / X(cur, tj) / r.filled[cur]; }
+          else if (nav === null || nav === undefined) continue;
+          else u[x.k] += x.cash / nav;
+          rolled += c * f; wait.splice(q--, 1);
+        }
+        const V = u.reduce((a, _, k) => a + worth(k, r), 0); val.push(V * f); taken.push(out);
+        if (state.rot[type].reset && j && tj >= anniv(yr)){
+          while (tj >= anniv(yr)) yr++;
+          u.forEach((_, k) => { const q = worth(k, r); if (!(q > 0)) return; const m = slot[k] * V / q; if (k === 0 && cash) cash *= m; else u[k] *= m; });
+        }
+      }
+      const est = [R.a, R.b].filter(n => L.rec[n].some(x => x.est && x.t > t0 && x.t < rows[N - 1].dt.getTime() && x.t < (idx.get(n)[0] || {}).t));
+      return { val, taken, rolled, switches, est, hold: cash ? '' : cur };
+    }
+    // 輪動時配息紀錄不完整：從紀錄完整的那天起，另外算一段年化（以那天的價值當本金）
+    function rotDivInfo(type, names, g, dts, histLen, p0){
+      const t0 = dts[0].getTime(), t1 = dts[histLen - 1].getTime(), gaps = listGaps(names, t0, t1), total = g.taken[histLen - 1] * p0;
+      const info = { rot: true, part: partOn(type), re: fullRe(type), total, rolled: g.rolled * p0, gaps, est: g.est, switches: g.switches, late: reinvOn(type) ? lateDividends(names, t1) : [] };
+      let from = 0; names.forEach(n => divGaps(n, t0, t1).forEach(x => { if (x[0] <= t0 + DAY_MS && x[1] < t1) from = Math.max(from, x[1]); }));
+      if (gaps.length) info.short = true;
+      if (from && !info.re){
+        const c = dts.findIndex(d => d.getTime() >= from), y = (t1 - dts[c].getTime()) / DAY_MS / 365;
+        if (c > 0 && y > 0.5) info.since = { key: ym(dts[c].getTime()), annual: (g.taken[histLen - 1] - g.taken[c]) / g.val[c] / y * 100 };
+      }
+      return info;
+    }
+
     // 最後一筆配息離區間終點已超過一個配息週期 → 最新一期多半還沒補進紀錄，滾入會少算一期
     function lateDividends(names, t1){
       const out = [];
@@ -1816,6 +1961,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
         calcWeightedYield(t);
         updateValidationChart(t);
       }
+      syncUse();
       fillCagrFromHistory();
       corrCache.key = '';
       updateSelectedCounts();
@@ -1901,6 +2047,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       syncStateFromDOM(type);
       normalizeWeightsTo100(type, changedName);
       calcWeightedYield(type);
+      if (rotSet(type)) syncUse();
       fillCagrFromHistory(type);
       scheduleUpdate();
     }
@@ -1920,7 +2067,8 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       if (!names.length){ el.value = '0.00'; return; }
       const w = getWeights(type);
       let weighted = 0;
-      names.forEach((n, i) => { weighted += (state.yieldMap.get(n) || 0) * w[i]; });
+      const R = rotOn(type) ? state.rot[type] : null, pw = R ? w[names.indexOf(R.a)] + w[names.indexOf(R.b)] : 0;   // 輪動：整筆輪動部位兩檔都領得到
+      names.forEach((n, i) => { weighted += (state.yieldMap.get(n) || 0) * (R && (n === R.a || n === R.b) ? pw : w[i]); });
       el.value = weighted.toFixed(2);
     }
 
@@ -2018,10 +2166,21 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       renderRangeInfo(rows.map(r => r.key));
       setFxView(all, rows[0].dt.getTime(), rows[rows.length - 1].dt.getTime());
 
-      const units = {}, re = {}, fees = {};
+      const units = {}, re = {}, fees = {}, rot = {};
       const series = type => {
         const names = state[type];
         if (!names.length) return null;
+        if (rotOn(type)){   // 雙配輪動：逐日算好整條走勢
+          const fee = feeOn(type) ? feeSchedule(rows, type) : null, g = rotPath(type, names, getWeights(type), rows, fee);
+          if (g){
+            rot[type] = g;
+            if (fee){
+              const v = g.val.map((x, j) => x / fee.f[j]);
+              fees[type] = { ...fee, gross: v[v.length - 1] / v[0], paid: p0 * v.reduce((a, x, j) => a + (j && fee.n[j] ? x * (fee.f[j - 1] - fee.f[j]) : 0), 0) };
+            }
+            return g.val.map(x => x * p0);
+          }
+        }
         const w = getWeights(type), base = names.map(n => rows[0].filled[n]), fx0 = names.map(n => fxOf(n, rows[0].dt.getTime()));
         units[type] = names.map((n, i) => p0 * w[i] / base[i] / fx0[i]);   // 進場時買到的單位數（買進持有、不再平衡）；看台幣時本金先照進場當天匯率換成各檔幣別
         const fee = feeOn(type) ? feeSchedule(rows, type) : null;
@@ -2039,7 +2198,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
         fees[type] = { ...fee, gross, paid };
         return out.map((v, j) => v * fee.f[j]);
       };
-      return { labels: rows.map(r => r.key), dts: rows.map(r => r.dt), momo: series('momo'), bench: series('bench'), units, re, fee: feeAny() ? fees : null };
+      return { labels: rows.map(r => r.key), dts: rows.map(r => r.dt), momo: series('momo'), bench: series('bench'), units, re, rot, fee: feeAny() ? fees : null };
     }
 
     // 依目前進場區間計算歷史報酬（與主圖同一組資料）
@@ -2120,6 +2279,12 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
         const w = getWeights(type), yw = state[type].map((n, i) => w[i] * (state.yieldMap.get(n) || 0)), ys = yw.reduce((a, v) => a + v, 0);
         const estFx = i => !state.fxOn || !ys ? 1 : state[type].reduce((a, n, k) => a + yw[k] * fxOf(n, dts[Math.min(i, histLen - 1)].getTime()) / fxOf(n, dts[0].getTime()), 0) / ys;
         let real = null;
+        if (h.rot[type] && (useReal || reinvOn(type))){   // 雙配輪動：只計持有那檔的配息
+          const g = h.rot[type];
+          divInfo[type] = rotDivInfo(type, state[type], g, dts, histLen, p0);
+          for (let i = 1; i < dts.length; i++) out.push(i < histLen ? g.taken[i] * p0 : out[i - 1] + (reinvOn(type) ? 0 : rate * Math.max(0, (dts[i] - dts[i - 1]) / DAY_MS)));
+          return out;
+        }
         if (h.re[type]){   // 配息滾回買單位：滾入的價值已經在走勢裡，這裡只剩領出的
           const t0 = dts[0].getTime(), t1 = dts[histLen - 1].getTime();
           const full = fullRe(type), g = h.re[type];
@@ -2288,6 +2453,10 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
 
     // ─── 風險揭露：回測區間與估算方式（隨設定自動更新）───
     // 累積配息的算法說明（卡片小字、缺紀錄提醒）
+    function rotMethodText(s){
+      const a = [['momo', 'A'], ['bench', 'B']].filter(([t]) => rotOn(t));
+      return a.length ? a.map(([t, l]) => `${l} 為${rotText(t)}（${shortName(state.rot[t].a)}⇄${shortName(state.rot[t].b)}，下一檔基準日前 ${ROT_K} 個淨值日轉換，只計持有那檔的配息）`).join('，') + (shortSay(s) ? `；${shortSay(s)}` : '') : '';
+    }
     function divMethodText(s, yieldsText){
       const est = `${state.yieldMode === 'now' ? '現價配息率' : '原本配息率'}估算（${yieldsText}）`;
       const lab = { momo: 'A', bench: 'B' }, on = ['momo', 'bench'].filter(t => state[t].length);
@@ -2308,6 +2477,11 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       for (const t of ['momo', 'bench']){
         const el = $(`${t}-div-how`), d = di[t];
         if (!el) continue;
+        if (d && d.rot && !d.re){
+          const mode = `雙配輪動，共轉換 ${d.switches} 次${d.part ? `；配息${partText(t)}，其餘滾入 <b>${money(d.rolled)}</b>` : ''}`;
+          el.innerHTML = d.since ? `${mode}；<b>${d.since.key}</b> 起才有完整紀錄，這段每年約領當時本金的 <b>${d.since.annual.toFixed(2)}%</b>` : `${mode}；${d.short ? '有月份缺紀錄，' : ''}年化約 <b>${(d.annual || 0).toFixed(2)}%</b>`;
+          continue;
+        }
         el.innerHTML = d && d.re ? `配息滾回買單位，沒有領出；共滾入 <b>${money(d.rolled)}</b>`
                      : d && d.part ? `配息${partText(t)}，年化約 <b>${d.annual.toFixed(2)}%</b>；其餘滾入 <b>${money(d.rolled)}</b>`
                      : d ? `實際紀錄：<b>單位數 × 每次配息</b>，年化約 <b>${d.annual.toFixed(2)}%</b>`
@@ -2324,6 +2498,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       const items = [];
       for (const [, lab, d] of groups){
         d.gaps.forEach(g => items.push(`<li><b>${lab}｜${escapeHtml(shortName(g.name))}</b>：${g.from === g.to ? g.from : `${g.from} ～ ${g.to}`} 沒有配息紀錄</li>`));
+        if (d.rot && d.est.length) items.push(`<li><b>${lab}｜雙配輪動</b>：${d.est.map(n => escapeHtml(shortName(n))).join('、')} 沒有紀錄的早期月份，基準日照平常的日子推估，只用來決定哪天轉換</li>`);
         (d.late || []).forEach(g => items.push(`<li><b>${lab}｜${escapeHtml(shortName(g.name))}</b>：最後一筆配息紀錄是 ${g.last}，最新一期還沒補進來，滾入可能少算一期</li>`));
       }
       const src = state.divSrc === 'file' ? `（讀的是網站備份檔，資料到 ${escapeHtml(state.divAt)}）` : '';
@@ -2352,7 +2527,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       const parts = [
         `回測區間：${s.labels[0]} ～ ${s.labels[s.histLen - 1]}（${entryLabel()}${state.shortest && state.shortest.key === s.labels[0] ? `，起點受限於資料最短的「${shortName(state.shortest.name)}」` : ''}）`,
         `初始本金 ${money(s.p0)}`,
-        divMethodText(s, yields.join('／')), cmpText, ccyText,
+        divMethodText(s, yields.join('／')), rotMethodText(s), cmpText, ccyText,
         s.fee ? `保險費用已扣：${feeList(s)}，未計其他保單費用` : ''
       ].filter(Boolean);
       if (state.showFuture) parts.push(`虛線為依 CAGR 假設推估之未來 ${$('proj-years').value} 年情境，非預期報酬`);
@@ -2400,12 +2575,16 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       $('mdd-tbody').innerHTML = '<tr><td colspan="4" style="color:#475569;text-align:center;padding:20px;">請先選擇基金並確認選擇</td></tr>';
     }
 
+    // 輪動組合的配息紀錄不完整 → 金額前面標「至少」，不讓少算的數字看起來像完整的
+    const atLeast = (s, t) => s && s.divInfo && s.divInfo[t] && s.divInfo[t].short && !s.divInfo[t].re ? '至少 ' : '';
+    const shortSay = s => { const a = [['momo', 'A'], ['bench', 'B']].filter(([t]) => atLeast(s, t)); return a.length ? `${a.map(x => x[1]).join('、')} 的早期配息沒有紀錄、沒算進去` : ''; };
     const anyRe = () => (state.momo.length > 0 && fullRe('momo')) || (state.bench.length > 0 && fullRe('bench'));
-    const feeTitle = () => feeAny() ? `・${[['momo', 'A'], ['bench', 'B']].filter(([t]) => feeOn(t)).map(x => x[1]).join('、')} 已扣保險費用` : '';
-    const feeTag = t => feeOn(t) ? '・扣保險費用後' : '';
+    const rotTitle = () => { const a = [['momo', 'A'], ['bench', 'B']].filter(([t]) => rotOn(t)); return a.length ? `・${a.map(x => x[1]).join('、')} 雙配輪動` : ''; };
+    const feeTitle = () => rotTitle() + (feeAny() ? `・${[['momo', 'A'], ['bench', 'B']].filter(([t]) => feeOn(t)).map(x => x[1]).join('、')} 已扣保險費用` : '');
+    const feeTag = t => (rotOn(t) ? '・雙配輪動' : '') + (feeOn(t) ? '・扣保險費用後' : '');
     const feeList = s => [['momo', 'A'], ['bench', 'B']].filter(([t]) => state[t].length).map(([t, l]) => feeOn(t) ? `${l} ${feeText(t)}${s && s.fee[t] ? `（區間內 ${s.fee[t].count} 次）` : ''}` : `${l} 不計`).join('，');
     // 圖例用的配息處理註記
-    const useTag = t => fullRe(t) ? '・配息滾入' : partOn(t) && groupPays(t) ? `・配息${partText(t)}其餘滾入` : '';
+    const useTag = t => (rotOn(t) ? '・雙配輪動' : '') + (fullRe(t) ? '・配息滾入' : partOn(t) && groupPays(t) ? `・配息${partText(t)}其餘滾入` : '');
     const lineKind = t => (partOn(t) && groupPays(t) ? `本金(配息${partText(t)}、其餘滾入)` : !anyRe() && !['momo', 'bench'].some(partOn) ? '淨值(不含息)' : !groupPays(t) ? '淨值(不配息)' : reinvOn(t) ? '總報酬(配息滾入)' : '淨值(不含息)') + feeTag(t);
     const endLabel = t => partOn(t) ? `期末本金（部分配息已滾入${feeOn(t) ? '、已扣保險費用' : ''}）` : reinvOn(t) ? (feeOn(t) ? '期末資產（配息已滾入、已扣保險費用）' : '期末資產（配息已滾入）') : (feeOn(t) ? '期末本金（已扣保險費用）' : '期末本金');
 
@@ -2459,15 +2638,15 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       const momoDiv = s.momoP ? s.momoDiv[i] : 0, benchDiv = s.benchP ? s.benchDiv[i] : 0;
       const momoTW = momoP + momoDiv, benchTW = benchP + benchDiv;
 
-      $('momo-total').textContent = money(momoTW);
-      $('bench-total').textContent = money(benchTW);
+      $('momo-total').textContent = atLeast(s, 'momo') + money(momoTW);
+      $('bench-total').textContent = atLeast(s, 'bench') + money(benchTW);
       $('momo-principal-lab').textContent = endLabel('momo');
       $('bench-principal-lab').textContent = endLabel('bench');
       $('lead-principal-lab').textContent = anyRe() ? '期末資產差額' : '本金差額';
       $('momo-principal').textContent = money(momoP);
       $('bench-principal').textContent = money(benchP);
-      $('momo-acc-div-big').textContent = money(momoDiv);
-      $('bench-acc-div-big').textContent = money(benchDiv);
+      $('momo-acc-div-big').textContent = atLeast(s, 'momo') + money(momoDiv);
+      $('bench-acc-div-big').textContent = atLeast(s, 'bench') + money(benchDiv);
 
       setPctBadge($('momo-nav-pct'), s.momoP ? (momoP / s.momoP[0] - 1) * 100 : 0);
       setPctBadge($('bench-nav-pct'), s.benchP ? (benchP / s.benchP[0] - 1) * 100 : 0);
@@ -2544,9 +2723,10 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       $('vd-grid').innerHTML = (hasA ? row('MOMO', momoP, momoDiv, momoTW, C.ap, C.ad, true, fullRe('momo')) : '') + (hasB ? row('原始方案', benchP, benchDiv, benchTW, C.bp, C.bd, !hasA, fullRe('bench')) : '');
       const f = [];
       f.push(`最大回撤　${hasA ? `MOMO <b class="neg">${(mD?.mdd ?? 0).toFixed(1)}%</b>` : ''}${hasA && hasB ? '　' : ''}${hasB ? `原始 <b class="neg">${(bD?.mdd ?? 0).toFixed(1)}%</b>` : ''}`);
-      const dv = (t, v) => s.divInfo[t] && s.divInfo[t].re ? `滾入 ${money(s.divInfo[t].rolled)}` : anyRe() && !groupPays(t) ? '不配息' : `${anyRe() ? '領出 ' : ''}${money(v)}`;
+      const dv = (t, v) => s.divInfo[t] && s.divInfo[t].re ? `滾入 ${money(s.divInfo[t].rolled)}` : anyRe() && !groupPays(t) ? '不配息' : `${anyRe() ? '領出 ' : ''}${atLeast(s, t)}${money(v)}`;
       f.push(`累積配息　${hasA ? `MOMO <b>${dv('momo', momoDiv)}</b>` : ''}${hasA && hasB ? '　' : ''}${hasB ? `原始 <b>${dv('bench', benchDiv)}</b>` : ''}`);
       if (s.fee) f.push(`保險費用　${hasA ? `MOMO <b>${s.fee.momo ? money(s.fee.momo.paid) : '不計'}</b>` : ''}${hasA && hasB ? '　' : ''}${hasB ? `原始 <b>${s.fee.bench ? money(s.fee.bench.paid) : '不計'}</b>` : ''}`);
+      if (shortSay(s)) f.push(`⚠️ ${shortSay(s)}，總價值和差額只能當參考，請看本金`);
       $('vd-foot').innerHTML = f.map(x => `<span>${x}</span>`).join('');
     }
 
@@ -2793,19 +2973,19 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
 
       // A / B 對照卡
       const pctSpan = v => `<span class="${v >= 0 ? 'ig-up' : 'ig-down'}">${signPct(v)}</span>`;
-      $('ig-a-total').textContent = money(mT);
-      $('ig-b-total').textContent = money(bT);
+      $('ig-a-total').textContent = atLeast(s, 'momo') + money(mT);
+      $('ig-b-total').textContent = atLeast(s, 'bench') + money(bT);
       $('ig-a-principal').innerHTML = `${money(mP)}${pctSpan(mPct)}`;
       $('ig-b-principal').innerHTML = `${money(bP)}${pctSpan(bPct)}`;
-      $('ig-a-div').textContent = money(s.divInfo.momo && s.divInfo.momo.re ? s.divInfo.momo.rolled : mD);
-      $('ig-b-div').textContent = money(s.divInfo.bench && s.divInfo.bench.re ? s.divInfo.bench.rolled : bD);
+      $('ig-a-div').textContent = atLeast(s, 'momo') + money(s.divInfo.momo && s.divInfo.momo.re ? s.divInfo.momo.rolled : mD);
+      $('ig-b-div').textContent = atLeast(s, 'bench') + money(s.divInfo.bench && s.divInfo.bench.re ? s.divInfo.bench.rolled : bD);
       $('ig-a-mdd').innerHTML = `<span class="ig-neg">${mMdd.toFixed(1)}%</span>`;
       $('ig-b-mdd').innerHTML = `<span class="ig-neg">${bMdd.toFixed(1)}%</span>`;
 
       // 風險揭露
       $('ig-meta').textContent = [
         `回測區間 ${labels[0]} ～ ${labels[i]}`,
-        divMethodText(s, `A ${num('momo-div').toFixed(2)}%／B ${num('bench-div').toFixed(2)}%`),
+        divMethodText(s, `A ${num('momo-div').toFixed(2)}%／B ${num('bench-div').toFixed(2)}%`), rotMethodText(s),
         !ccyInfo(['momo', 'bench']).foreign ? '' : state.fxOn ? '已用當天匯率換算台幣，報酬含匯率漲跌' : `A ${groupCcy('momo').filter(Boolean).join('、')}、B ${groupCcy('bench').filter(Boolean).join('、')}，原幣報酬未計匯率`,
         s.fee ? `保險費用已扣：${feeList()}，未計其他保單費用` : `未計入保單相關費用`,
         `製表日 ${dateKey(new Date())}`
@@ -2971,12 +3151,12 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
         pmCount($('pm-big'), tw); $('pm-chip').style.display = 'none';
       }
       const A = s.momoP ? 'a' : 'b';
-      $('pm-k1').textContent = pmMoney(s.momoP ? momoTW : benchTW);
-      $('pm-k1b').innerHTML = both ? `原始方案 <b>${pmMoney(benchTW)}</b>` : '';
+      $('pm-k1').textContent = atLeast(s, s.momoP ? 'momo' : 'bench') + pmMoney(s.momoP ? momoTW : benchTW);
+      $('pm-k1b').innerHTML = both ? `原始方案 <b>${atLeast(s, 'bench')}${pmMoney(benchTW)}</b>` : '';
       const mdd = d => d ? `${d.mdd.toFixed(1)}%` : '—';
       $('pm-k2').textContent = mdd(s.momoP ? mD : bD);
       $('pm-k2b').innerHTML = both ? `原始方案 <b>${mdd(bD)}</b>` : '';
-      const dv = (t, v) => s.divInfo[t] && s.divInfo[t].re ? pmMoney(s.divInfo[t].rolled) + ' 滾入' : anyRe() && !groupPays(t) ? '不配息' : pmMoney(v) + (anyRe() ? ' 領出' : '');
+      const dv = (t, v) => s.divInfo[t] && s.divInfo[t].re ? pmMoney(s.divInfo[t].rolled) + ' 滾入' : anyRe() && !groupPays(t) ? '不配息' : atLeast(s, t) + pmMoney(v) + (anyRe() ? ' 領出' : '');
       $('pm-k3').textContent = dv(s.momoP ? 'momo' : 'bench', s.momoP ? momoDiv : benchDiv);
       $('pm-k3b').innerHTML = both ? `原始方案 <b>${dv('bench', benchDiv)}</b>` : '';
       $('pm-meta').textContent = $('disclaimer-meta').textContent;
@@ -3074,6 +3254,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
         if (!p){ p = { name, cloud:true, a:[], b:[], c:[], cond:{} }; map.set(name, p); }
         const role = (g(r[C.role]) || 'A').toUpperCase().charAt(0), w = pnum(r[C.w]) || 0;
         if (role === 'B') p.b.push({ n:fund, w, l:false }); else if (role === 'C') p.c.push(fund); else p.a.push({ n:fund, w, l:false });
+        if (!p.rot && /雙配/.test(g(r[C.grp])) && /每年調回/.test(g(r[C.grp]))) p.rot = { on:true, reset:true };   // 組別寫「雙配…每年調回比例」：A 的前兩檔輪動
         const keep = (k, v) => { if (v !== '' && v !== null && p.cond[k] === undefined) p.cond[k] = v; };
         keep('pol', g(r[C.pol])); keep('grp', g(r[C.grp]));
         for (const k of ['tc','ty','tv','nd','cd','cs','md','rc','rv','rm','r1c','r1m','ry']) if (C[k] >= 0) keep(k, pnum(r[C[k]]));
@@ -3082,6 +3263,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
         if (C.proj >= 0 && !p.proj) p.proj = pnum(r[C.proj]) || 0;
         if (C.entry >= 0 && !p.entry){ const e = g(r[C.entry]); if (/^\d{4}-\d{2}-\d{2}$/.test(e)) p.entry = { date:e }; else if (e) p.entry = { r:e }; }
       }
+      for (const p of map.values()) if (p.rot) p.rot = p.a.length > 1 ? { momo:{ ...p.rot, a:p.a[0].n, b:p.a[1].n } } : null;
       return [...map.values()];
     }
     async function fetchSharedRows(){
@@ -3160,7 +3342,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
         p0: parseFloat($('p0').value) || 0,
         entry: state.entry.date ? { date: state.entry.date } : { r: state.entry.r },
         proj: parseInt($('proj-years').value) || 3,
-        du: { ...state.divUse }, pt: JSON.parse(JSON.stringify(state.part)), fee: JSON.parse(JSON.stringify(state.fee))
+        rot: JSON.parse(JSON.stringify(state.rot)), du: { ...state.divUse }, pt: JSON.parse(JSON.stringify(state.part)), fee: JSON.parse(JSON.stringify(state.fee))
       };
     }
 
@@ -3224,6 +3406,8 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       if (p.entry && typeof p.entry === 'object') setEntry(p.entry, { silent: true });
       else if (Number.isFinite(Number(p.entry))) setEntry(legacyEntry(Number(p.entry)), { silent: true });   // 舊版存檔（滑桿位置）
       if (Number(p.proj) >= 1) $('proj-years').value = p.proj;
+      // 雙配輪動：組合有設定才開，其他組合一律關掉
+      for (const t of ['momo', 'bench']){ const q = (p.rot && p.rot[t]) || {}; state.rot[t] = { on: !!q.on, reset: !!q.reset, a: String(q.a || ''), b: String(q.b || '') }; }
       // 組合裡有存配息處理／保險費用就照存的；舊存檔與雲端組合沒有這兩項，維持畫面上目前的設定
       if (p.du) for (const t of ['momo', 'bench', 'cmp']) state.divUse[t] = ['re', 'part'].includes(p.du[t]) ? p.du[t] : 'cash';
       if (p.pt) for (const t of ['momo', 'bench', 'cmp']) if (p.pt[t]) state.part[t] = { by: p.pt[t].by === 'rate' ? 'rate' : 'pct', pct: pctIn(p.pt[t].pct), rate: pctIn(p.pt[t].rate) };
@@ -3270,7 +3454,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
         const dup = incoming.filter(p => list.some(x => x.name === p.name)).length;
         if (dup && !confirm(`有 ${dup} 組和現有組合同名，匯入會取代它們，繼續嗎？`)) return;
         for (const p of incoming){
-          const clean = { name: p.name.trim(), savedAt: Number(p.savedAt) || Date.now(), a: Array.isArray(p.a) ? p.a : [], b: Array.isArray(p.b) ? p.b : [], c: Array.isArray(p.c) ? p.c.filter(n => typeof n === 'string') : [], p0: p.p0, entry: p.entry, proj: p.proj, du: p.du, pt: p.pt, fee: p.fee };
+          const clean = { name: p.name.trim(), savedAt: Number(p.savedAt) || Date.now(), a: Array.isArray(p.a) ? p.a : [], b: Array.isArray(p.b) ? p.b : [], c: Array.isArray(p.c) ? p.c.filter(n => typeof n === 'string') : [], p0: p.p0, entry: p.entry, proj: p.proj, du: p.du, pt: p.pt, fee: p.fee, rot: p.rot };
           const i = list.findIndex(x => x.name === clean.name);
           if (i >= 0) list[i] = clean; else list.push(clean);
         }
@@ -3301,7 +3485,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       const pay = { cash: '配息領出', re: '配息全部滾回', part: `配息${partText(t)}` }[state.divUse[t]], f = state.fee[t];
       if (!f) return pay;
       const who = f.x ? '自訂' : { 0.165: '元大', 0.16: '安聯' }[f.r] || '自訂';
-      return `${pay}・${f.r > 0 && f.y > 0 ? `${who} ${+f.r.toFixed(4)}%` : '不計費用'}`;
+      return `${rotSet(t) ? (rotOn(t) || !state[t].length ? '雙配輪動・' : '輪動未生效・') : ''}${pay}・${f.r > 0 && f.y > 0 ? `${who} ${+f.r.toFixed(4)}%` : '不計費用'}`;
     }
     // 展開／收合記在這台裝置，第一次打開是全部收合
     const USE_OPEN = 'momo_sim_use_open';
@@ -3321,6 +3505,17 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
         q('.use-part').hidden = state.divUse[t] !== 'part';
         q('.part-by').value = state.part[t].by; put(q('.part-v'), state.part[t][state.part[t].by]);
         const f = state.fee[t]; if (!f) return;
+        const R = state.rot[t], pays = state[t].filter(n => fundPays(n));
+        c.querySelectorAll('.rot-mode button').forEach(b => b.classList.toggle('on', b.dataset.rot === (R.on ? R.reset ? '2' : '1' : '0')));
+        q('.rot-detail').hidden = !R.on;
+        for (const [k, sel] of [['a', q('.rot-a')], ['b', q('.rot-b')]]){
+          const list = [...new Set([...pays, R[k]].filter(Boolean))];
+          sel.innerHTML = '<option value="">選一檔</option>' + list.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(shortName(n))}</option>`).join(''); sel.value = R[k] || '';
+        }
+        if (R.on){
+          const why = state[t].length ? rotWhy(t) : '先選好這組的基金', w = why ? [] : getWeights(t), pw = why ? 0 : (w[state[t].indexOf(R.a)] + w[state[t].indexOf(R.b)]) * 100;
+          q('.rot-say').textContent = why ? `還不能輪動：${why}，先照一直持有計算。` : `輪動部位 ${+pw.toFixed(1)}%，同一時間只持有其中一檔${R.reset ? '；每滿一年全部調回原本比例' : ''}。`;
+        }
         const known = !f.x && ['0.165', '0.16'].find(r => Number(r) === f.r), on = f.x ? 'x' : known || (f.r > 0 ? 'x' : '0');
         c.querySelectorAll('.fee-mode button').forEach(b => b.classList.toggle('on', b.dataset.f === on));
         q('.fee-detail').hidden = on === '0';
@@ -3336,7 +3531,12 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       const done = t => { syncUse(); if (t !== 'cmp') fillCagrFromHistory(t); scheduleUpdate(); };
       box.addEventListener('click', e => {
         const b = e.target.closest('button'), t = of(e); if (!b || !t) return;
-        if (b.dataset.u){ if (state.divUse[t] === b.dataset.u) return; state.divUse[t] = b.dataset.u; }
+        if (b.dataset.rot !== undefined){
+          const R = state.rot[t]; Object.assign(R, { on: b.dataset.rot !== '0', reset: b.dataset.rot === '2' });
+          if (R.on && ![R.a, R.b].every(n => n && state[t].includes(n))) [R.a, R.b] = [0, 1].map(i => state[t].filter(fundPays)[i] || '');   // 預設這組的前兩檔配息基金
+          calcWeightedYield(t);
+        }
+        else if (b.dataset.u){ if (state.divUse[t] === b.dataset.u) return; state.divUse[t] = b.dataset.u; }
         else if (b.dataset.f === 'x') state.fee[t].x = true;
         else Object.assign(state.fee[t], b.dataset.f === '0' ? { r: 0, x: false } : { r: Number(b.dataset.f), y: 4, x: false });
         done(t);
@@ -3349,6 +3549,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
         else if (c.contains('fee-rate')) Object.assign(state.fee[t], { r: val(el, 5), x: true });
         else if (c.contains('fee-years')) state.fee[t].y = val(el, 50);
         else if (c.contains('fee-start')) state.fee[t].s = el.value || '';
+        else if (c.contains('rot-a') || c.contains('rot-b')){ state.rot[t][c.contains('rot-a') ? 'a' : 'b'] = el.value; calcWeightedYield(t); }
         else return;
         done(t);
       });
