@@ -420,6 +420,8 @@ body.theme-a .vd-bar .p{color:#fff;} body.theme-a .vd-foot .neg{color:#a12d2d;} 
 .range-custom span{white-space:nowrap;}
 .range-custom input[type="date"]{flex:1;min-width:0;background:#000;border:1px solid var(--line);border-radius:8px;padding:6px 8px;color:#fff;font-weight:800;font-family:inherit;font-size:12px;color-scheme:dark;}
 .range-custom input.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset;}
+.divuse{margin-top:6px;} .divuse span{min-width:98px;margin-right:6px;white-space:nowrap;} .divuse-hint{margin-top:6px;font-size:12px;font-weight:700;color:#8aa0b8;line-height:1.5;} body.theme-a .divuse-hint{color:#7a8296;}
+.ccy-note{margin:8px 2px 0;font-size:12.5px;font-weight:700;line-height:1.6;color:#8aa0b8;} body.theme-a .ccy-note{color:#44506a;}
 .range-info{margin-top:6px;font-size:11px;font-weight:800;color:#8aa0b8;line-height:1.45;}
 body.theme-a .range-chips button{background:#fff;} body.theme-a .range-chips button.on{background:#a88a3d;border-color:#a88a3d;color:#fff;}
 body.theme-a .range-custom input[type="date"]{background:#fff;color:#0c152a;color-scheme:light;} body.theme-a .range-info{color:#7a8296;}
@@ -481,6 +483,13 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
             <input type="date" id="entry-date" title="從這一天的收盤淨值開始算（遇假日用前一個交易日）" />
           </div>
           <div class="range-info" id="entry-range-info">選基金後顯示實際區間</div>
+        </div>
+        <div class="input-group" id="divuse-box">
+          <label>配息怎麼處理（各組分開選）</label>
+          <div class="ymode divuse" data-t="momo"><span>A（MOMO）</span><button type="button" data-u="cash">領出</button><button type="button" data-u="re">滾回買單位</button></div>
+          <div class="ymode divuse" data-t="bench"><span>B（原始）</span><button type="button" data-u="cash">領出</button><button type="button" data-u="re">滾回買單位</button></div>
+          <div class="ymode divuse" data-t="cmp"><span>C（單檔比較）</span><button type="button" data-u="cash">領出</button><button type="button" data-u="re">滾回買單位</button></div>
+          <div class="divuse-hint">滾回＝用實際配息紀錄，在除息後第一個淨值買回同一檔基金。不配息的級別選哪個都一樣。</div>
         </div>
         <div class="input-group" style="display:none" data-hidden="future">
           <label>未來推演年數: <span id="year-display" style="color:#fff">3</span> 年</label>
@@ -639,11 +648,12 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       <div>
         <div class="chart-wrapper">
           <div class="chart-title">
-            <h4>整合輸出：淨值走勢（不含息）</h4>
+            <h4 id="main-chart-title">整合輸出：淨值走勢（不含息）</h4>
             <div style="display:flex;gap:8px;align-items:center;"><button class="btn-present" id="btn-present" type="button" title="收起設定，只顯示結論、走勢與重點數字（Esc 離開）">▶ 展示模式</button><div class="badge" id="year-badge" style="display:none">歷史尾端</div></div>
           </div>
           <div class="chart-canvas-wrap"><canvas id="mainChart"></canvas></div>
         </div>
+        <div class="ccy-note" id="ccy-note" hidden></div>
 
         <div class="bottom-grid">
           <div id="verdict">
@@ -652,7 +662,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
               <div class="vd-r" id="vd-r">期末本金差額<b id="vd-pd">$ 0</b></div>
             </div>
             <div class="vd-bars">
-              <div class="vd-leg"><span><i id="vd-lp"></i>期末本金</span><span><i id="vd-ld"></i>累積配息</span></div>
+              <div class="vd-leg"><span><i id="vd-lp"></i><span id="vd-lp-t">期末本金</span></span><span><i id="vd-ld"></i>累積配息</span></div>
               <div class="vd-grid" id="vd-grid"></div>
               <div class="vd-foot" id="vd-foot"></div>
             </div>
@@ -664,7 +674,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
                 <span class="pct" id="momo-nav-pct">+0.0%</span>
               </div>
               <div class="big" id="momo-total">$ 0</div>
-              <div class="sub">期末本金：<b id="momo-principal" style="color:#fff;">$ 0</b></div>
+              <div class="sub"><span id="momo-principal-lab">期末本金</span>：<b id="momo-principal" style="color:#fff;">$ 0</b></div>
               <div class="sub mdd">⚠️ 區間最大回撤：<b id="momo-mdd">-0.0%</b></div>
             </div>
             <div class="metric-card">
@@ -673,7 +683,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
                 <span class="pct" id="bench-nav-pct">+0.0%</span>
               </div>
               <div class="big" id="bench-total">$ 0</div>
-              <div class="sub">期末本金：<b id="bench-principal" style="color:#fff;">$ 0</b></div>
+              <div class="sub"><span id="bench-principal-lab">期末本金</span>：<b id="bench-principal" style="color:#fff;">$ 0</b></div>
               <div class="sub mdd">⚠️ 區間最大回撤：<b id="bench-mdd">-0.0%</b></div>
             </div>
             <div class="metric-card lead-card" id="lead-card">
@@ -684,7 +694,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
                 <div class="lead-pct" id="lead-pct">+0.0%</div>
               </div>
               <div class="big" id="lead-value">$ 0</div>
-              <div class="sub">本金差額：<b id="lead-principal-diff">$ 0</b></div>
+              <div class="sub"><span id="lead-principal-lab">本金差額</span>：<b id="lead-principal-diff">$ 0</b></div>
               <div class="sub">領息差額：<b id="lead-div-diff">$ 0</b></div>
             </div>
           </div>
@@ -819,7 +829,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
     </div>
 
     <div class="ig-chart-box">
-      <div class="ig-chart-title">淨值走勢（不含息）</div>
+      <div class="ig-chart-title" id="ig-chart-title">淨值走勢（不含息）</div>
       <canvas id="ig-chart" width="928" height="340" style="width:928px;height:340px;"></canvas>
     </div>
 
@@ -828,16 +838,16 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
         <div class="ig-card-head"><span class="dot gold"></span>MOMO 策略（A）</div>
         <div class="ig-card-label">總含息價值</div>
         <div class="ig-card-big" id="ig-a-total">$ 0</div>
-        <div class="ig-kv"><span>期末本金</span><b id="ig-a-principal">$ 0</b></div>
-        <div class="ig-kv"><span>累積配息</span><b id="ig-a-div">$ 0</b></div>
+        <div class="ig-kv"><span id="ig-a-principal-lab">期末本金</span><b id="ig-a-principal">$ 0</b></div>
+        <div class="ig-kv"><span id="ig-a-div-lab">累積配息</span><b id="ig-a-div">$ 0</b></div>
         <div class="ig-kv"><span>最大回撤</span><b id="ig-a-mdd">0.0%</b></div>
       </div>
       <div class="ig-card b">
         <div class="ig-card-head"><span class="dot blue"></span>原始方案（B）</div>
         <div class="ig-card-label">總含息價值</div>
         <div class="ig-card-big" id="ig-b-total">$ 0</div>
-        <div class="ig-kv"><span>期末本金</span><b id="ig-b-principal">$ 0</b></div>
-        <div class="ig-kv"><span>累積配息</span><b id="ig-b-div">$ 0</b></div>
+        <div class="ig-kv"><span id="ig-b-principal-lab">期末本金</span><b id="ig-b-principal">$ 0</b></div>
+        <div class="ig-kv"><span id="ig-b-div-lab">累積配息</span><b id="ig-b-div">$ 0</b></div>
         <div class="ig-kv"><span>最大回撤</span><b id="ig-b-mdd">0.0%</b></div>
       </div>
     </div>
@@ -939,6 +949,8 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       yieldMode: (() => { try { return localStorage.getItem('momo_sim_ymode') === 'now' ? 'now' : 'base'; } catch (e) { return 'base'; } })(),
       // 累積配息：real＝Dividend_History 實際紀錄（持有單位數 × 每單位配息），est＝本金 × 配息率估算
       divMode: (() => { try { return localStorage.getItem('momo_sim_divmode') === 'est' ? 'est' : 'real'; } catch (e) { return 'real'; } })(),
+      // 配息處理：cash＝領出（預設），re＝滾回買單位；A、B、C 各自選，不記在瀏覽器裡，每次打開都從「領出」開始
+      divUse: { momo: 'cash', bench: 'cash', cmp: 'cash' },
       divRaw: null,          // { byName: Map(名稱 → 紀錄), byCode: Map(代號 → 名稱) }
       divIndex: null,        // 基金名稱（淨值表頭）→ [{t, key, amt}]
       divSrc: '',            // sheet｜file
@@ -1030,22 +1042,26 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
     }
     // Dividend_History：A 代號、B 基金名稱、C 配息基準日、D 除息日、G 每單位分配金額、J 備註（反推列一律不用）
     function parseDividendHistory(pack){
-      const rows = pack.rows || [], byName = new Map(), byCode = new Map();
+      const rows = pack.rows || [], byName = new Map(), byCode = new Map(), ccy = new Map();
       let count = 0;
       for (let i = 1; i < rows.length; i++){
         const r = rows[i]; if (!r || !r[1]) continue;
         if (/反推/.test(String(r[9] ?? ''))) continue;
         const name = String(r[1]).trim(), code = String(r[0] ?? '').trim().toUpperCase();
-        const dt = parseDateLoose(r[2]) || parseDateLoose(r[3]);
+        const rec = parseDateLoose(r[2]), exd = parseDateLoose(r[3]), dt = rec || exd;
         let amt = r[6]; if (typeof amt === 'string') amt = parseFloat(amt.replace(/,/g, ''));
         if (!name || !dt || !(amt > 0)) continue;
         const key = dateKey(dt);
         if (!byName.has(name)) byName.set(name, new Map());
-        byName.get(name).set(key, { t: new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()).getTime(), key, amt });   // 同一天重複的只留一筆
+        const day0 = (d, add = 0) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + add).getTime();
+        // buy：滾回買單位最早可用的淨值日＝除息日；沒填除息日就用基準日的隔天
+        const buy = !rec ? day0(exd) : (exd && exd > rec ? day0(exd) : day0(rec, 1));
+        byName.get(name).set(key, { t: day0(dt), key, amt, buy });   // 同一天重複的只留一筆
+        if (r[8]) ccy.set(name, String(r[8]).trim());
         if (code && !byCode.has(code)) byCode.set(code, name);
         count++;
       }
-      state.divRaw = { byName, byCode, count };
+      state.divRaw = { byName, byCode, count, ccy };
       state.divSrc = pack.src; state.divAt = pack.at || '';
     }
     // 配息紀錄的基金名稱 → 淨值表頭名稱：完全相同 → 去掉空白與「- (配現金)」後相同 → Config 代號對照
@@ -1094,9 +1110,80 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
         while (k < ev.length && ev[k].t <= tj){ acc += ev[k].cash; k++; }
         cum[j] = acc;
       }
+      return { cum, total: acc, gaps: listGaps(names, t0, t1) };
+    }
+    function listGaps(names, t0, t1){
       const gaps = [];
       names.forEach(n => divGaps(n, t0, t1).forEach(g => gaps.push({ name: n, from: ym(g[0]), to: ym(g[1]) })));
-      return { cum, total: acc, gaps };
+      return gaps;
+    }
+
+    // ── 配息滾回買單位 ──────────────────────────────────────
+    // 只用實際配息紀錄；配息在除息後第一個「真的有報價」的淨值買回同一檔基金，不計手續費與稅
+    const reinvOn = type => state.divUse[type] === 're' && !!state.divRaw;
+    // 期初 1 單位 → 每個交易日變成幾單位（units），以及累計滾入多少錢（cash，每 1 期初單位）
+    function reinvestPath(name, rows){
+      const t0 = rows[0].dt.getTime();
+      const ev = (getDivIndex().get(name) || []).filter(r => r.t > t0);
+      const units = new Array(rows.length), cash = new Array(rows.length);
+      let k = 0, u = 1, c = 0;
+      for (let j = 0; j < rows.length; j++){
+        const nav = rows[j].raw[name], tj = rows[j].dt.getTime();
+        if (nav !== null && nav !== undefined) while (k < ev.length && ev[k].buy <= tj){
+          const pay = u * ev[k].amt;
+          c += pay; u += pay / nav; k++;
+        }
+        units[j] = u; cash[j] = c;
+      }
+      return { units, cash };
+    }
+    // 最後一筆配息離區間終點已超過一個配息週期 → 最新一期多半還沒補進紀錄，滾入會少算一期
+    function lateDividends(names, t1){
+      const out = [];
+      for (const n of names){
+        const recs = (getDivIndex().get(n) || []).filter(r => r.t <= t1);
+        if (recs.length < 3) continue;
+        const steps = recs.slice(1).map((r, i) => (r.t - recs[i].t) / DAY_MS).sort((a, b) => a - b);
+        const last = recs[recs.length - 1], step = steps[Math.floor(steps.length / 2)], lag = (t1 - last.t) / DAY_MS;
+        if (lag > step + 1 && lag <= step * 1.6) out.push({ name: n, last: last.key });   // 更久的由 divGaps 列出
+      }
+      return out;
+    }
+
+    // 計價幣別：看基金名稱（取最後出現的那個），名稱沒寫就用配息紀錄的幣別
+    function fundCcy(name){
+      const map = { '南非幣':'南非幣', '澳幣':'澳幣', '人民幣':'人民幣', '日圓':'日圓', '日幣':'日圓', '新臺幣':'台幣', '新台幣':'台幣', '台幣':'台幣', '美元':'美元', '美金':'美元', 'USD':'美元', '歐元':'歐元' };
+      const m = String(name).match(/南非幣|澳幣|人民幣|日圓|日幣|新臺幣|新台幣|台幣|美元|美金|USD|歐元/g);
+      if (m) return map[m[m.length - 1]];
+      const c = state.divRaw && state.divRaw.ccy.get(name);
+      return c || '';
+    }
+    const groupCcy = type => [...new Set(state[type].map(fundCcy))];
+    // 走勢與金額都用基金計價幣別的報酬計算，沒有換算台幣；全是台幣基金就不用提醒
+    function ccyInfo(types = ['momo', 'bench', 'cmp']){
+      const all = [...new Set(types.flatMap(groupCcy))];
+      const known = all.filter(Boolean);
+      return { foreign: known.some(c => c !== '台幣'), mixed: known.length > 1, known };
+    }
+    function renderCcyNote(){
+      const el = $('ccy-note'), info = ccyInfo();
+      if (!info.foreign){ el.hidden = true; el.innerHTML = ''; return; }
+      const list = [['momo', 'A'], ['bench', 'B'], ['cmp', 'C']].filter(([t]) => state[t].length)
+        .map(([t, l]) => `${l} ${groupCcy(t).map(c => c || '其他（名稱未標幣別）').join('、')}`);
+      el.hidden = false;
+      el.innerHTML = `幣別：${escapeHtml(list.join('｜'))}。走勢是原幣報酬，沒有換算台幣，匯率漲跌不算在內。` +
+        (info.mixed ? '<b>幣別不同的線只能比原幣報酬，換回台幣後高低可能不一樣。</b>' : '');
+    }
+    const fundPays = n => (state.yieldBase.get(n) || state.yieldNow.get(n) || 0) > 0 || (getDivIndex().get(n) || []).length > 0;
+    const groupPays = type => state[type].some(fundPays);   // 整組都是不配息級別時，說「不配息」而不是「不含息」
+    // 圖表標題：依各組配息處理方式
+    function seriesTitle(types){
+      const L = { momo: 'A', bench: 'B', cmp: 'C' };
+      const on = types.filter(t => state[t].length), re = on.filter(reinvOn), cash = on.filter(t => !reinvOn(t));
+      if (!re.length) return '淨值走勢（不含息）';
+      if (!cash.length) return '總報酬走勢（配息滾回買單位）';
+      const ex = cash.filter(groupPays), acc = cash.filter(t => !groupPays(t)), names = a => a.map(t => L[t]).join('、');
+      return `走勢（${[`${names(re)} 配息滾回買單位`, ex.length && `${names(ex)} 淨值不含息`, acc.length && `${names(acc)} 不配息`].filter(Boolean).join('；')}）`;
     }
 
     function setLed(prefix, status, text){
@@ -1682,29 +1769,32 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       rows = sliceByEntryWindow(rows);
       renderRangeInfo(rows.map(r => r.key));
 
-      const units = {};
+      const units = {}, re = {};
       const series = type => {
         const names = state[type];
         if (!names.length) return null;
         const w = getWeights(type), base = names.map(n => rows[0].filled[n]);
         units[type] = names.map((n, i) => p0 * w[i] / base[i]);   // 進場時買到的單位數（買進持有、不再平衡）
-        return rows.map(r => {
+        const paths = reinvOn(type) ? names.map(n => reinvestPath(n, rows)) : null;   // 配息滾回：單位數會跟著增加
+        if (paths) re[type] = { rolled: paths.reduce((a, p, i) => a + units[type][i] * p.cash[rows.length - 1], 0) };
+        return rows.map((r, j) => {
           let s = 0;
-          for (let i = 0; i < names.length; i++) s += w[i] * r.filled[names[i]] / base[i];
+          for (let i = 0; i < names.length; i++) s += w[i] * r.filled[names[i]] / base[i] * (paths ? paths[i].units[j] : 1);
           return p0 * s;
         });
       };
-      return { labels: rows.map(r => r.key), dts: rows.map(r => r.dt), momo: series('momo'), bench: series('bench'), units };
+      return { labels: rows.map(r => r.key), dts: rows.map(r => r.dt), momo: series('momo'), bench: series('bench'), units, re };
     }
 
     // 依目前進場區間計算歷史報酬（與主圖同一組資料）
     // 滿一年：本金年化報酬（CAGR）；未滿一年：區間報酬，不年化（短期年化會被放大，容易誤讀）
-    const CAGR_LABEL = { year: '本金年化報酬 (%)（依進場區間自動計算，可手改）', short: '區間報酬 (%)（未滿一年，不年化）' };
+    const CAGR_LABEL = { year: '本金年化報酬 (%)（依進場區間自動計算，可手改）', short: '區間報酬 (%)（未滿一年，不年化）',
+      yearRe: '總報酬年化 (%)（配息滾入，依進場區間自動計算，可手改）', shortRe: '區間總報酬 (%)（配息滾入，未滿一年，不年化）' };
     function setCagrMode(isShort){
       state.cagrShort = isShort;
       for (const t of ['momo', 'bench']){
         const lab = document.querySelector(`label[for="${UI[t].cagr}"]`);
-        if (lab) lab.textContent = isShort ? CAGR_LABEL.short : CAGR_LABEL.year;
+        if (lab) lab.textContent = CAGR_LABEL[(isShort ? 'short' : 'year') + (reinvOn(t) ? 'Re' : '')];
         $(UI[t].cagr).readOnly = isShort;
       }
     }
@@ -1770,6 +1860,11 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       const mk = (type, rate) => {
         const out = [0];
         let real = null;
+        if (h.re[type]){   // 配息滾回買單位：沒有領出的配息，價值已經在走勢裡
+          const t0 = dts[0].getTime(), t1 = dts[histLen - 1].getTime();
+          divInfo[type] = { re: true, total: 0, rolled: h.re[type].rolled, gaps: listGaps(state[type], t0, t1), late: lateDividends(state[type], t1) };
+          return dts.map(() => 0);
+        }
         if (useReal && state[type].length && h.units[type]){
           real = realDividends(state[type], h.units[type], dts, histLen);
           divInfo[type] = real;
@@ -1783,7 +1878,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       };
       const momoDiv = mk('momo', rM), benchDiv = mk('bench', rB);
       const histYears = (dts[histLen - 1] - dts[0]) / DAY_MS / 365;
-      for (const t of ['momo', 'bench']) if (divInfo[t]) divInfo[t].annual = histYears > 0 && p0 > 0 ? divInfo[t].total / p0 / histYears * 100 : 0;
+      for (const t of ['momo', 'bench']) if (divInfo[t] && !divInfo[t].re) divInfo[t].annual = histYears > 0 && p0 > 0 ? divInfo[t].total / p0 / histYears * 100 : 0;
       return { p0, labels, histLen, momoP: mp, benchP: bp, momoDiv, benchDiv, divInfo, end: labels.length - 1 };
     }
 
@@ -1823,17 +1918,24 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
         labels = rows.map(r => r.key);
       }
       const lines = names.map((n, i) => {
-        let base = null;
+        const j0 = rows.findIndex(r => r && r.filled[n] !== null);
+        const base = j0 >= 0 ? rows[j0].filled[n] : null;
+        const path = j0 >= 0 && reinvOn('cmp') ? reinvestPath(n, rows.slice(j0)) : null;   // 配息滾回買單位
         const data = labels.map((k, j) => {
           const r = rows[j];
-          if (!r || r.filled[n] === null) return null;
-          if (base === null) base = r.filled[n];
-          return p0 * r.filled[n] / base;
+          if (!r || j < j0 || r.filled[n] === null) return null;
+          return p0 * r.filled[n] / base * (path ? path.units[j - j0] : 1);
         });
+        const tag = !reinvOn('cmp') ? '' : path && path.cash[path.cash.length - 1] > 0 ? '・配息滾入' : fundPays(n) ? '・沒有配息紀錄' : '・不配息';
         const last = [...data].reverse().find(v => v !== null && v !== undefined);
-        return { name: n, data, color: (isBrand() ? CMP_COLORS_BRAND : CMP_COLORS)[i % CMP_COLORS.length], pct: last ? (last / p0 - 1) * 100 : null };
+        return { name: n, tag, data, color: (isBrand() ? CMP_COLORS_BRAND : CMP_COLORS)[i % CMP_COLORS.length], pct: last ? (last / p0 - 1) * 100 : null };
       });
-      return { labels, lines, histLen: rows.length };
+      let info = null;
+      if (reinvOn('cmp')){
+        const t0 = rows[0].dt.getTime(), t1 = rows[rows.length - 1].dt.getTime();
+        info = { re: true, gaps: listGaps(names, t0, t1), late: lateDividends(names, t1) };
+      }
+      return { labels, lines, histLen: rows.length, info };
     }
     const shortName = n => n.replace(/基金|證券投資信託|\(配現金\)|- \(配現金\)|（本基金.*?）|\(本基金.*?\)/g, '').trim().slice(0, 18);
 
@@ -1887,6 +1989,12 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
         cap.textContent = '每少領 1 元配息，換回的總價值';
         return;
       }
+      if (anyRe()){   // 有一組把配息滾回去，領息差額沒有比較意義
+        setBadge(badge, reinvOn('momo') ? '配息滾入' : groupPays('momo') ? '配息領出' : '不配息', 'neutral');
+        line.textContent = reinvOn('momo') && reinvOn('bench') ? '兩組配息都滾回買單位' : `${reinvOn('momo') ? 'A' : 'B'} 組配息滾回買單位，${reinvOn('momo') ? 'B' : 'A'} 組${groupPays(reinvOn('momo') ? 'bench' : 'momo') ? '領出' : '不配息'}`;
+        cap.textContent = '配息有滾回買單位，不計算倍數';
+        return;
+      }
       if (gap < -1){
         setBadge(badge, `少領 ${wan(gap)}`, 'gold');
         if (lead > 0){
@@ -1911,43 +2019,60 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
     // 累積配息的算法說明（卡片小字、缺紀錄提醒）
     function divMethodText(s, yieldsText){
       const est = `${state.yieldMode === 'now' ? '現價配息率' : '原本配息率'}估算（${yieldsText}）`;
+      const lab = { momo: 'A', bench: 'B' }, on = ['momo', 'bench'].filter(t => state[t].length);
+      const re = s && s.divInfo ? on.filter(t => s.divInfo[t] && s.divInfo[t].re) : [];
+      if (re.length){
+        const cash = on.filter(t => !re.includes(t)), use = cash.length && s.divInfo.real ? s.divInfo[cash[0]] : null;
+        const nGap = re.reduce((a, t) => a + s.divInfo[t].gaps.length, 0);
+        return `${re.map(t => lab[t]).join('、')} 配息依實際配息紀錄滾回買單位（除息後首個淨值買入，不計費用${nGap ? `；有 ${nGap} 段期間無紀錄，以 0 計` : ''}）` +
+          (cash.length && !groupPays(cash[0]) ? `，${lab[cash[0]]} 不配息` : cash.length ? `，${lab[cash[0]]} 配息領出、${use ? `依實際配息紀錄計算${use.gaps.length ? `（有 ${use.gaps.length} 段期間無紀錄，以 0 計）` : ''}` : `依${est}`}` : '');
+      }
       if (!s || !s.divInfo || !s.divInfo.real) return `累積配息依${est}，非實際配息紀錄`;
       const n = (s.divInfo.momo ? s.divInfo.momo.gaps.length : 0) + (s.divInfo.bench ? s.divInfo.bench.gaps.length : 0);
       return `累積配息依實際配息紀錄計算（進場單位數 × 每單位配息，領出不再投入${n ? `；有 ${n} 段期間無紀錄，以 0 計` : ''}）` +
         (state.showFuture ? `，未來段依${est}` : '');
     }
-    function renderDivInfo(s){
-      const note = $('div-gap-note'), real = s && s.divInfo && s.divInfo.real;
+    function renderDivInfo(s, cmp){
+      const note = $('div-gap-note'), di = (s && s.divInfo) || {}, wantRe = ['momo', 'bench', 'cmp'].some(t => state.divUse[t] === 're' && state[t].length);
       for (const t of ['momo', 'bench']){
-        const el = $(`${t}-div-how`), d = real && s.divInfo[t];
+        const el = $(`${t}-div-how`), d = di[t];
         if (!el) continue;
-        el.innerHTML = d ? `實際紀錄：<b>單位數 × 每次配息</b>，年化約 <b>${d.annual.toFixed(2)}%</b>`
+        el.innerHTML = d && d.re ? `配息滾回買單位，沒有領出；共滾入 <b>${money(d.rolled)}</b>`
+                     : d ? `實際紀錄：<b>單位數 × 每次配息</b>，年化約 <b>${d.annual.toFixed(2)}%</b>`
                          : '推估方式：<b>起始本金 × 年配息率 × 時間</b>';
       }
       if (!note) return;
-      if (state.divMode === 'real' && !state.divRaw){
+      if ((state.divMode === 'real' || wantRe) && !state.divRaw){
         note.hidden = false;
-        note.innerHTML = '⚠️ 沒讀到實際配息紀錄，累積配息暫時改用配息率估算。';
+        note.innerHTML = '⚠️ 沒讀到實際配息紀錄，累積配息暫時改用配息率估算' + (wantRe ? '，「滾回買單位」也暫時不能算，走勢仍是淨值不含息。' : '。');
         return;
       }
-      if (!real){ note.hidden = true; note.innerHTML = ''; return; }
+      const groups = [['momo', 'A', di.momo], ['bench', 'B', di.bench], ['cmp', 'C', cmp && cmp.info]].filter(g => g[2]);
+      if (!groups.length){ note.hidden = true; note.innerHTML = ''; return; }
       const items = [];
-      for (const [t, lab] of [['momo', 'A'], ['bench', 'B']]){
-        const d = s.divInfo[t]; if (!d) continue;
+      for (const [, lab, d] of groups){
         d.gaps.forEach(g => items.push(`<li><b>${lab}｜${escapeHtml(shortName(g.name))}</b>：${g.from === g.to ? g.from : `${g.from} ～ ${g.to}`} 沒有配息紀錄</li>`));
+        (d.late || []).forEach(g => items.push(`<li><b>${lab}｜${escapeHtml(shortName(g.name))}</b>：最後一筆配息紀錄是 ${g.last}，最新一期還沒補進來，滾入可能少算一期</li>`));
       }
       const src = state.divSrc === 'file' ? `（讀的是網站備份檔，資料到 ${escapeHtml(state.divAt)}）` : '';
       if (!items.length){
         note.hidden = !src;
-        note.innerHTML = src ? `累積配息用實際配息紀錄計算${src}。` : '';
+        note.innerHTML = src ? `配息用實際配息紀錄計算${src}。` : '';
         return;
       }
       note.hidden = false;
-      note.innerHTML = `⚠️ 下面這些期間沒有配息紀錄，累積配息以 0 計，所以會比實際少${src}：<ul>${items.join('')}</ul>`;
+      note.innerHTML = `⚠️ 下面這些配息沒有紀錄，以 0 計，所以${groups.some(g => g[2].re) ? '累積配息或滾入後的走勢' : '累積配息'}會比實際少${src}：<ul>${items.join('')}</ul>`;
     }
 
-    function updateDisclaimer(s){
+    function updateDisclaimer(s, cmp){
       const el = $('disclaimer-meta');
+      const cmpText = state.cmp.length && reinvOn('cmp') ? 'C 配息依實際配息紀錄滾回買單位（除息後首個淨值買入，不計費用）' : '';
+      const ccyText = ccyInfo().foreign ? '以基金計價幣別的報酬計算，未計匯率變動' : '';
+      if (!s && cmp){   // 只選 C 單檔比較
+        el.textContent = ['回測區間：' + cmp.labels[0] + ' ～ ' + cmp.labels[cmp.histLen - 1] + `（${entryLabel()}）`, `初始本金 ${money(num('p0'))}`,
+          cmpText || 'C 為淨值走勢，不含息', ccyText, `製表日 ${dateKey(new Date())}`].filter(Boolean).join('｜');
+        return;
+      }
       if (!s){ el.textContent = '回測資訊：請選擇基金後自動產生'; return; }
       const yields = [];
       if (state.momo.length)  yields.push(`A ${num('momo-div').toFixed(2)}%`);
@@ -1955,8 +2080,8 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       const parts = [
         `回測區間：${s.labels[0]} ～ ${s.labels[s.histLen - 1]}（${entryLabel()}${state.shortest && state.shortest.key === s.labels[0] ? `，起點受限於資料最短的「${shortName(state.shortest.name)}」` : ''}）`,
         `初始本金 ${money(s.p0)}`,
-        divMethodText(s, yields.join('／'))
-      ];
+        divMethodText(s, yields.join('／')), cmpText, ccyText
+      ].filter(Boolean);
       if (state.showFuture) parts.push(`虛線為依 CAGR 假設推估之未來 ${$('proj-years').value} 年情境，非預期報酬`);
       parts.push(`製表日 ${dateKey(new Date())}`);
       el.textContent = parts.join('｜');
@@ -2002,6 +2127,10 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       $('mdd-tbody').innerHTML = '<tr><td colspan="4" style="color:#475569;text-align:center;padding:20px;">請先選擇基金並確認選擇</td></tr>';
     }
 
+    const anyRe = () => (state.momo.length > 0 && reinvOn('momo')) || (state.bench.length > 0 && reinvOn('bench'));
+    const lineKind = t => !anyRe() ? '淨值(不含息)' : !groupPays(t) ? '淨值(不配息)' : reinvOn(t) ? '總報酬(配息滾入)' : '淨值(不含息)';
+    const endLabel = t => reinvOn(t) ? '期末資產（配息已滾入）' : '期末本金';
+
     let _updRaf = 0;
     function scheduleUpdate(){
       if (_updRaf) return;
@@ -2013,11 +2142,15 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       if (!charts.main) initMainChart();
       const s = buildSeries();
       const cmp = buildCompare(s);
+      $('main-chart-title').textContent = '整合輸出：' + seriesTitle(['momo', 'bench', 'cmp']);
+      renderCcyNote();
+      renderDivInfo(s, cmp);
       if (!s){
         resetOutputs();
+        updateDisclaimer(null, cmp);
         if (cmp){   // 只選 C：主圖只畫單檔比較線
           charts.main.data.labels = cmp.labels;
-          charts.main.data.datasets = cmp.lines.map(l => ({ label: `C｜${shortName(l.name)}（${l.pct === null ? '—' : (l.pct >= 0 ? '+' : '') + l.pct.toFixed(1) + '%'}）`, data: l.data, borderColor: l.color, borderWidth: 1.8, tension: 0.08, fill: false, spanGaps: false }))
+          charts.main.data.datasets = cmp.lines.map(l => ({ label: `C｜${shortName(l.name)}${l.tag}（${l.pct === null ? '—' : (l.pct >= 0 ? '+' : '') + l.pct.toFixed(1) + '%'}）`, data: l.data, borderColor: l.color, borderWidth: 1.8, tension: 0.08, fill: false, spanGaps: false }))
             .concat([{ label:'初始水位', data: cmp.labels.map(() => num('p0')), borderColor:TC().base, borderWidth:1.5, tension:0, fill:false, borderDash:[3, 6] }]);
           charts.main.update();
         }
@@ -2033,9 +2166,9 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       const ds = [];
       // 圖例標上區間報酬（歷史段，與 C 單檔比較同口徑；不含配息）
       const histPct = arr => { if (!arr) return ''; const v = (arr[s.histLen - 1] / arr[0] - 1) * 100; return `（${v >= 0 ? '+' : ''}${v.toFixed(1)}%）`; };
-      if (s.momoP) ds.push({ label:'MOMO策略 淨值(不含息)' + histPct(s.momoP), data:s.momoP, borderColor:t.a, backgroundColor:grad, borderWidth:3, cubicInterpolationMode:'monotone', tension:0.08, fill: s.benchP ? 1 : false, segment });
-      if (s.benchP) ds.push({ label:'原始方案(B) 淨值(不含息)' + histPct(s.benchP), data:s.benchP, borderColor:t.b, backgroundColor:t.bFill, borderWidth:3, cubicInterpolationMode:'monotone', tension:0.08, fill:false, segment });
-      if (cmp) cmp.lines.forEach(l => ds.push({ label: `C｜${shortName(l.name)}（${l.pct === null ? '—' : (l.pct >= 0 ? '+' : '') + l.pct.toFixed(1) + '%'}）`, data: l.data, borderColor: l.color, borderWidth: 1.6, borderDash: [], tension: 0.08, fill: false, spanGaps: false }));
+      if (s.momoP) ds.push({ label:`MOMO策略 ${lineKind('momo')}` + histPct(s.momoP), data:s.momoP, borderColor:t.a, backgroundColor:grad, borderWidth:3, cubicInterpolationMode:'monotone', tension:0.08, fill: s.benchP ? 1 : false, segment });
+      if (s.benchP) ds.push({ label:`原始方案(B) ${lineKind('bench')}` + histPct(s.benchP), data:s.benchP, borderColor:t.b, backgroundColor:t.bFill, borderWidth:3, cubicInterpolationMode:'monotone', tension:0.08, fill:false, segment });
+      if (cmp) cmp.lines.forEach(l => ds.push({ label: `C｜${shortName(l.name)}${l.tag}（${l.pct === null ? '—' : (l.pct >= 0 ? '+' : '') + l.pct.toFixed(1) + '%'}）`, data: l.data, borderColor: l.color, borderWidth: 1.6, borderDash: [], tension: 0.08, fill: false, spanGaps: false }));
       ds.push({ label:'初始水位', data:s.labels.map(() => s.p0), borderColor:t.base, borderWidth:1.5, tension:0, fill:false, borderDash:[3, 6] });
       ch.data.labels = s.labels;
       ch.data.datasets = ds;
@@ -2049,6 +2182,9 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
 
       $('momo-total').textContent = money(momoTW);
       $('bench-total').textContent = money(benchTW);
+      $('momo-principal-lab').textContent = endLabel('momo');
+      $('bench-principal-lab').textContent = endLabel('bench');
+      $('lead-principal-lab').textContent = anyRe() ? '期末資產差額' : '本金差額';
       $('momo-principal').textContent = money(momoP);
       $('bench-principal').textContent = money(benchP);
       $('momo-acc-div-big').textContent = money(momoDiv);
@@ -2060,7 +2196,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       // 領先／領息差額比
       const lead = momoTW - benchTW, diffAbs = Math.abs(momoDiv - benchDiv);
       const rEl = $('lead-div-ratio');
-      if (diffAbs > 1){
+      if (diffAbs > 1 && !anyRe()){
         const r = lead / diffAbs;
         rEl.textContent = r.toFixed(2);
         rEl.style.color = r >= 1 ? '#c4b5fd' : '#fca5a5';
@@ -2068,8 +2204,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       $('lead-div-ratio-lead').textContent = money(lead);
       $('lead-div-ratio-diff').textContent = money(diffAbs);
       renderDivTradeoff(momoDiv, benchDiv, lead);
-      renderDivInfo(s);
-      updateDisclaimer(s);
+      updateDisclaimer(s, cmp);
 
       setLeadCard(lead, benchTW, momoP - benchP, momoDiv - benchDiv);
 
@@ -2108,28 +2243,30 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
         $('vd-k').textContent = lead >= 0 ? 'MOMO 配置比原始方案多出' : 'MOMO 配置比原始方案少了';
         $('vd-v').textContent = money(Math.abs(lead));
         let tail = '';
-        if (Math.abs(dd) > 1){
+        if (Math.abs(dd) > 1 && !anyRe()){
           if (dd < 0 && lead > 0) tail = `　·　少領配息 ${money(-dd)}，換回 ${(lead / -dd).toFixed(2)} 倍`;
           else tail = `　·　${dd < 0 ? '少領' : '多領'}配息 ${money(Math.abs(dd))}`;
         }
         $('vd-s').innerHTML = `總含息價值 <span class="${lp >= 0 ? 'up' : 'dn'}">${pctTxt(lp)}</span>${tail}`;
-        $('vd-r').innerHTML = `期末本金差額<b id="vd-pd">${pd >= 0 ? '+' : '-'}${money(Math.abs(pd)).replace('$ ', '$ ')}</b>`;
+        $('vd-r').innerHTML = `${anyRe() ? '期末資產差額' : '期末本金差額'}<b id="vd-pd">${pd >= 0 ? '+' : '-'}${money(Math.abs(pd)).replace('$ ', '$ ')}</b>`;
       } else {
         const P = hasA ? momoP : benchP, TW = hasA ? momoTW : benchTW, arr = hasA ? s.momoP : s.benchP;
         $('vd-k').textContent = (hasA ? 'MOMO 配置' : '原始方案') + '｜總含息價值';
         $('vd-v').textContent = money(TW);
-        $('vd-s').innerHTML = `本金報酬 <span class="${P >= arr[0] ? 'up' : 'dn'}">${pctTxt((P / arr[0] - 1) * 100)}</span>（不含息）`;
-        $('vd-r').innerHTML = `期末本金<b id="vd-pd">${money(P)}</b>`;
+        $('vd-s').innerHTML = `${anyRe() ? '總報酬' : '本金報酬'} <span class="${P >= arr[0] ? 'up' : 'dn'}">${pctTxt((P / arr[0] - 1) * 100)}</span>（${anyRe() ? '配息滾入' : '不含息'}）`;
+        $('vd-r').innerHTML = `${endLabel(hasA ? 'momo' : 'bench')}<b id="vd-pd">${money(P)}</b>`;
       }
+      $('vd-lp-t').textContent = anyRe() ? '期末本金（滾入的配息算在內）' : '期末本金';
       const max = Math.max(hasA ? momoTW : 0, hasB ? benchTW : 0) || 1;
-      const row = (name, P, D, TW, cp, cd, strong) => `
+      const row = (name, P, D, TW, cp, cd, strong, re) => `
         <span style="${strong ? '' : `color:${C.bt}`}">${name}</span>
-        <div class="vd-bar"><div class="p" style="width:${(P / max * 100).toFixed(2)}%;background:${cp}">本金 ${wan(P)}</div><div class="d" style="width:${(D / max * 100).toFixed(2)}%;background:${cd};padding:0"></div></div>
+        <div class="vd-bar"><div class="p" style="width:${(P / max * 100).toFixed(2)}%;background:${cp}">${re ? '資產' : '本金'} ${wan(P)}</div><div class="d" style="width:${(D / max * 100).toFixed(2)}%;background:${cd};padding:0"></div></div>
         <span class="vd-tot" style="${strong ? '' : `color:${C.bt}`}">${money(TW)}</span>`;
-      $('vd-grid').innerHTML = (hasA ? row('MOMO', momoP, momoDiv, momoTW, C.ap, C.ad, true) : '') + (hasB ? row('原始方案', benchP, benchDiv, benchTW, C.bp, C.bd, !hasA) : '');
+      $('vd-grid').innerHTML = (hasA ? row('MOMO', momoP, momoDiv, momoTW, C.ap, C.ad, true, reinvOn('momo')) : '') + (hasB ? row('原始方案', benchP, benchDiv, benchTW, C.bp, C.bd, !hasA, reinvOn('bench')) : '');
       const f = [];
       f.push(`最大回撤　${hasA ? `MOMO <b class="neg">${(mD?.mdd ?? 0).toFixed(1)}%</b>` : ''}${hasA && hasB ? '　' : ''}${hasB ? `原始 <b class="neg">${(bD?.mdd ?? 0).toFixed(1)}%</b>` : ''}`);
-      f.push(`累積配息　${hasA ? `MOMO <b>${money(momoDiv)}</b>` : ''}${hasA && hasB ? '　' : ''}${hasB ? `原始 <b>${money(benchDiv)}</b>` : ''}`);
+      const dv = (t, v) => s.divInfo[t] && s.divInfo[t].re ? `滾入 ${money(s.divInfo[t].rolled)}` : anyRe() && !groupPays(t) ? '不配息' : `${anyRe() ? '領出 ' : ''}${money(v)}`;
+      f.push(`累積配息　${hasA ? `MOMO <b>${dv('momo', momoDiv)}</b>` : ''}${hasA && hasB ? '　' : ''}${hasB ? `原始 <b>${dv('bench', benchDiv)}</b>` : ''}`);
       $('vd-foot').innerHTML = f.map(x => `<span>${x}</span>`).join('');
     }
 
@@ -2140,7 +2277,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
         <td><span style="font-weight:900;color:#fff">${money(d.troughVal)}</span><div class="date-sub">${d.troughDate}</div></td>
         <td><span class="mdd-badge">${d.mdd.toFixed(2)}%</span></td>
       </tr>`;
-      const html = row('MOMO 組合', mD) + row('原始方案', bD);
+      const html = row('MOMO 組合' + (reinvOn('momo') ? '（配息滾入）' : ''), mD) + row('原始方案' + (reinvOn('bench') ? '（配息滾入）' : ''), bD);
       $('mdd-tbody').innerHTML = html || '<tr><td colspan="4" style="color:#475569;text-align:center;padding:20px;">資料不足，請先選擇基金</td></tr>';
     }
 
@@ -2363,14 +2500,24 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       $('ig-hero-line').innerHTML = line;
       $('ig-ratio').textContent = ratio;
 
+      if (anyRe()){   // 配息滾回時不談「少領」
+        line = `兩組合總價值差 <b>${money(Math.abs(lead))}</b>`; ratio = '';
+        $('ig-hero-line').innerHTML = line; $('ig-ratio').textContent = ratio;
+      }
+      $('ig-chart-title').textContent = seriesTitle(['momo', 'bench']);
+      for (const [t, k] of [['momo', 'a'], ['bench', 'b']]){
+        $(`ig-${k}-principal-lab`).textContent = reinvOn(t) ? '期末資產' : '期末本金';
+        $(`ig-${k}-div-lab`).textContent = reinvOn(t) ? '配息滾入' : '累積配息';
+      }
+
       // A / B 對照卡
       const pctSpan = v => `<span class="${v >= 0 ? 'ig-up' : 'ig-down'}">${signPct(v)}</span>`;
       $('ig-a-total').textContent = money(mT);
       $('ig-b-total').textContent = money(bT);
       $('ig-a-principal').innerHTML = `${money(mP)}${pctSpan(mPct)}`;
       $('ig-b-principal').innerHTML = `${money(bP)}${pctSpan(bPct)}`;
-      $('ig-a-div').textContent = money(mD);
-      $('ig-b-div').textContent = money(bD);
+      $('ig-a-div').textContent = money(s.divInfo.momo && s.divInfo.momo.re ? s.divInfo.momo.rolled : mD);
+      $('ig-b-div').textContent = money(s.divInfo.bench && s.divInfo.bench.re ? s.divInfo.bench.rolled : bD);
       $('ig-a-mdd').innerHTML = `<span class="ig-neg">${mMdd.toFixed(1)}%</span>`;
       $('ig-b-mdd').innerHTML = `<span class="ig-neg">${bMdd.toFixed(1)}%</span>`;
 
@@ -2378,9 +2525,10 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       $('ig-meta').textContent = [
         `回測區間 ${labels[0]} ～ ${labels[i]}`,
         divMethodText(s, `A ${num('momo-div').toFixed(2)}%／B ${num('bench-div').toFixed(2)}%`),
+        ccyInfo(['momo', 'bench']).mixed ? `A ${groupCcy('momo').filter(Boolean).join('、')}、B ${groupCcy('bench').filter(Boolean).join('、')}，原幣報酬未計匯率` : '',
         `未計入保單相關費用`,
         `製表日 ${dateKey(new Date())}`
-      ].join('｜');
+      ].filter(Boolean).join('｜');
       $('ig-warn').textContent = $('disclaimer-warn').textContent;
     }
 
@@ -2547,8 +2695,9 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       const mdd = d => d ? `${d.mdd.toFixed(1)}%` : '—';
       $('pm-k2').textContent = mdd(s.momoP ? mD : bD);
       $('pm-k2b').innerHTML = both ? `原始方案 <b>${mdd(bD)}</b>` : '';
-      $('pm-k3').textContent = pmMoney(s.momoP ? momoDiv : benchDiv);
-      $('pm-k3b').innerHTML = both ? `原始方案 <b>${pmMoney(benchDiv)}</b>` : '';
+      const dv = (t, v) => s.divInfo[t] && s.divInfo[t].re ? pmMoney(s.divInfo[t].rolled) + ' 滾入' : anyRe() && !groupPays(t) ? '不配息' : pmMoney(v) + (anyRe() ? ' 領出' : '');
+      $('pm-k3').textContent = dv(s.momoP ? 'momo' : 'bench', s.momoP ? momoDiv : benchDiv);
+      $('pm-k3b').innerHTML = both ? `原始方案 <b>${dv('bench', benchDiv)}</b>` : '';
       $('pm-meta').textContent = $('disclaimer-meta').textContent;
 
       // 走勢圖：年份刻度、A 金、B 灰藍、C 淡色
@@ -2556,9 +2705,9 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       const fmt = v => v === null ? '' : `${v >= 0 ? '+' : ''}${v.toFixed(1)}%`;
       const seg = { borderDash: c => (c.p0DataIndex >= s.histLen - 1 ? [6, 6] : undefined) };
       const ds = [], leg = [];
-      if (s.momoP){ ds.push({ label: 'MOMO 配置', data: s.momoP, borderColor: '#a88a3d', backgroundColor: 'rgba(210,198,150,.22)', borderWidth: 3.2, fill: true, tension: .1, segment: seg }); leg.push(`<span><i style="background:#a88a3d"></i>MOMO 配置 ${fmt(pct(s.momoP))}</span>`); }
-      if (s.benchP){ ds.push({ label: '原始方案', data: s.benchP, borderColor: '#8b96ab', borderWidth: 2.4, fill: false, tension: .1, segment: seg }); leg.push(`<span><i style="background:#8b96ab"></i>原始方案 ${fmt(pct(s.benchP))}</span>`); }
-      if (cmp) cmp.lines.forEach(l => { ds.push({ label: shortName(l.name), data: l.data, borderColor: l.color, borderWidth: 1.4, fill: false, tension: .1, spanGaps: false }); leg.push(`<span><i style="background:${l.color}"></i>${escapeHtml(shortName(l.name))} ${fmt(l.pct)}</span>`); });
+      if (s.momoP){ ds.push({ label: 'MOMO 配置', data: s.momoP, borderColor: '#a88a3d', backgroundColor: 'rgba(210,198,150,.22)', borderWidth: 3.2, fill: true, tension: .1, segment: seg }); leg.push(`<span><i style="background:#a88a3d"></i>MOMO 配置${reinvOn('momo') ? '・配息滾入' : ''} ${fmt(pct(s.momoP))}</span>`); }
+      if (s.benchP){ ds.push({ label: '原始方案', data: s.benchP, borderColor: '#8b96ab', borderWidth: 2.4, fill: false, tension: .1, segment: seg }); leg.push(`<span><i style="background:#8b96ab"></i>原始方案${reinvOn('bench') ? '・配息滾入' : ''} ${fmt(pct(s.benchP))}</span>`); }
+      if (cmp) cmp.lines.forEach(l => { ds.push({ label: shortName(l.name), data: l.data, borderColor: l.color, borderWidth: 1.4, fill: false, tension: .1, spanGaps: false }); leg.push(`<span><i style="background:${l.color}"></i>${escapeHtml(shortName(l.name))}${l.tag} ${fmt(l.pct)}</span>`); });
       $('pm-legend').innerHTML = leg.join('');
       if (pmChart) pmChart.destroy();
       pmChart = new Chart($('pmChart').getContext('2d'), {
@@ -2712,7 +2861,8 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
         a: pack('momo'), b: pack('bench'), c: state.cmp.slice(),
         p0: parseFloat($('p0').value) || 0,
         entry: state.entry.date ? { date: state.entry.date } : { r: state.entry.r },
-        proj: parseInt($('proj-years').value) || 3
+        proj: parseInt($('proj-years').value) || 3,
+        du: { ...state.divUse }
       };
     }
 
@@ -2776,6 +2926,8 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       if (p.entry && typeof p.entry === 'object') setEntry(p.entry, { silent: true });
       else if (Number.isFinite(Number(p.entry))) setEntry(legacyEntry(Number(p.entry)), { silent: true });   // 舊版存檔（滑桿位置）
       if (Number(p.proj) >= 1) $('proj-years').value = p.proj;
+      for (const t of ['momo', 'bench', 'cmp']) state.divUse[t] = p.du && p.du[t] === 're' ? 're' : 'cash';   // 舊存檔與雲端組合沒有這個設定 → 領出
+      syncDivUse();
 
       renderFundSelectors();
       commitSelection();
@@ -2814,7 +2966,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
         const dup = incoming.filter(p => list.some(x => x.name === p.name)).length;
         if (dup && !confirm(`有 ${dup} 組和現有組合同名，匯入會取代它們，繼續嗎？`)) return;
         for (const p of incoming){
-          const clean = { name: p.name.trim(), savedAt: Number(p.savedAt) || Date.now(), a: Array.isArray(p.a) ? p.a : [], b: Array.isArray(p.b) ? p.b : [], c: Array.isArray(p.c) ? p.c.filter(n => typeof n === 'string') : [], p0: p.p0, entry: p.entry, proj: p.proj };
+          const clean = { name: p.name.trim(), savedAt: Number(p.savedAt) || Date.now(), a: Array.isArray(p.a) ? p.a : [], b: Array.isArray(p.b) ? p.b : [], c: Array.isArray(p.c) ? p.c.filter(n => typeof n === 'string') : [], p0: p.p0, entry: p.entry, proj: p.proj, du: p.du };
           const i = list.findIndex(x => x.name === clean.name);
           if (i >= 0) list[i] = clean; else list.push(clean);
         }
@@ -2839,8 +2991,21 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       window.addEventListener('storage', e => { if (e.key === PRESET_KEY) renderPresetOptions(); });
     }
 
+    const syncDivUse = () => document.querySelectorAll('#divuse-box .divuse').forEach(g =>
+      g.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.u === state.divUse[g.dataset.t])));
+
     function bindEvents(){
       bindPresetEvents();
+      syncDivUse();
+      $('divuse-box').addEventListener('click', e => {
+        const b = e.target.closest('button'); if (!b) return;
+        const t = b.closest('.divuse').dataset.t;
+        if (state.divUse[t] === b.dataset.u) return;
+        state.divUse[t] = b.dataset.u;
+        syncDivUse();
+        if (t !== 'cmp') fillCagrFromHistory(t);
+        scheduleUpdate();
+      });
       $('p0').addEventListener('input', scheduleUpdate);
       $('proj-years').addEventListener('input', scheduleUpdate);
       ['momo-cagr','bench-cagr','momo-div','bench-div'].forEach(id => $(id).addEventListener('input', scheduleUpdate));
