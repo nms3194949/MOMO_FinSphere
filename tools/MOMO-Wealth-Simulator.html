@@ -431,6 +431,57 @@ body.theme-a .range-custom input[type="date"]{background:#fff;color:#0c152a;colo
 .ymode button:first-of-type{border-radius:999px 0 0 999px;} .ymode button:last-of-type{border-radius:0 999px 999px 0;border-left:0;}
 .ymode button.on{background:var(--gold);border-color:var(--gold);color:#0A1221;}
 body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{background:#a88a3d;border-color:#a88a3d;color:#fff;}
+/* ═══ 商品報酬率展示頁（自備＋借款＝保單，①②③，報酬率以自備款計）═══ */
+.btn-rate{display:inline-block;margin:8px 0 0 8px;vertical-align:top;} body.exporting .btn-rate{display:none;}
+#rr{position:fixed;inset:0;z-index:9999;background:#f6f1e7;color:#0c152a;overflow:auto;display:none;font-family:-apple-system,BlinkMacSystemFont,'PingFang TC','Noto Sans TC','Microsoft JhengHei',sans-serif;}
+#rr.on{display:block;}
+#rr *{font-family:inherit;}
+#rr h2{margin:22px 0 0;font-size:clamp(28px,4.2vw,46px);font-weight:900;line-height:1.2;}
+.rr-sub{margin:6px 0 0;font-size:15px;color:#7a8296;}
+.rr-body{margin-top:20px;}
+.rr-body.set{display:grid;grid-template-columns:350px minmax(0,1fr);gap:22px;align-items:start;}
+.rr-set{background:#fffdf8;border:1px solid #e4dccb;border-radius:18px;padding:16px;}
+.rr-set[hidden]{display:none;}
+#rr label{display:block;margin:0;font-size:13px;font-weight:700;color:#44506a !important;}
+#rr .rr-set input[type="number"],#rr .rr-set input[type="text"]{width:100%;margin-top:4px;padding:8px 10px;font-size:16px;font-weight:800;border-radius:10px;background:#fff !important;color:#0c152a !important;border:1px solid #e4dccb !important;}
+#rr .rr-set input:focus{border-color:#a88a3d !important;}
+.rr-f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:10px;margin-top:10px;}
+.rr-f .w{grid-column:span 2;}
+#rr label.rr-ck{display:flex;align-items:center;gap:8px;margin-top:12px;cursor:pointer;}
+.rr-mode{display:flex;margin-top:4px;}
+.rr-mode button{flex:1;border:1px solid #e4dccb;background:#fff;color:#44506a;padding:8px 6px;font-size:13px;font-weight:800;cursor:pointer;}
+.rr-mode button:first-child{border-radius:10px 0 0 10px;} .rr-mode button:last-child{border-radius:0 10px 10px 0;border-left:0;}
+.rr-mode button.on{background:#a88a3d;border-color:#a88a3d;color:#fff;}
+.rr-hint{margin-top:8px;font-size:12.5px;line-height:1.6;color:#7a8296;}
+.rr-p{margin-top:14px;padding-top:14px;border-top:1px solid #e4dccb;}
+.rr-ph{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:900;color:#8a6d24;}
+.rr-ph button,.rr-btns button{border:1px solid #e4dccb;background:#fff;color:#44506a;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:800;cursor:pointer;}
+.rr-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;} .rr-btns button:first-child{background:#0c152a;border-color:#0c152a;color:#fff;} .rr-btns button:disabled{opacity:.45;cursor:default;}
+.rr-eq{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;font-size:clamp(19px,2.4vw,27px);font-weight:900;font-variant-numeric:tabular-nums;}
+.rr-eq span{white-space:nowrap;} .rr-eq i{font-style:normal;font-weight:400;color:#7a8296;} .rr-eq .p{color:#8a6d24;}
+.rr-lev{margin:4px 0 0;font-size:14px;color:#7a8296;}
+.rr-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:20px;margin-top:18px;}
+.rr-card{max-width:620px;background:#fffdf8;border:1px solid #e4dccb;border-radius:18px;padding:20px;min-width:0;}
+.rr-name{font-size:26px;font-weight:900;line-height:1.3;overflow-wrap:anywhere;} .rr-name small{font-size:15px;font-weight:700;color:#7a8296;margin-left:8px;}
+.rr-card .rr-eq{font-size:17px;gap:2px 8px;margin-top:8px;} .rr-card .rr-lev{font-size:13px;}
+.rr-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #ece5d6;}
+.rr-row b{display:block;font-size:17px;} .rr-row small{font-size:13.5px;color:#7a8296;}
+.rr-row strong{font-size:26px;font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums;} .rr-row .neg{color:#a12d2d;}
+.rr-res{margin-top:16px;border-radius:14px;padding:14px 16px;background:#0c152a;color:#fff;}
+.rr-res .t{font-size:14px;color:#c9b77a;font-weight:700;}
+.rr-res .v{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:2px 12px;font-variant-numeric:tabular-nums;}
+.rr-res .v b{font-size:38px;font-weight:900;line-height:1.25;color:#e9d18a;} .rr-res .v span{font-size:17px;font-weight:800;white-space:nowrap;}
+.rr-res.after{margin-top:10px;background:#f6f1e7;color:#0c152a;} .rr-res.after .t{color:#7a8296;} .rr-res.after .v b{font-size:30px;color:#8a6d24;}
+.rr-pr{margin-top:16px;} .rr-pr .t{font-size:15px;font-weight:900;}
+.rr-pr table{width:100%;border-collapse:collapse;margin-top:6px;font-variant-numeric:tabular-nums;}
+.rr-pr th{font-size:13px;font-weight:700;color:#7a8296;text-align:right;padding:4px 0 4px 10px;white-space:nowrap;} .rr-pr td{font-size:17px;font-weight:900;text-align:right;padding:7px 0 7px 10px;white-space:nowrap;border-top:1px solid #ece5d6;}
+.rr-pr th:first-child,.rr-pr td:first-child{text-align:left;padding-left:0;white-space:normal;font-size:14px;font-weight:700;} .rr-pr td.neg{color:#a12d2d;} .rr-pr td.na{font-size:13px;font-weight:700;color:#7a8296;}
+.rr-pr p{margin:6px 0 0;font-size:13px;line-height:1.6;color:#7a8296;}
+#rr .rr-set select{width:100%;margin-top:4px;padding:8px 10px;font-size:16px;font-weight:700;border-radius:10px;background:#fff !important;color:#0c152a !important;border:1px solid #e4dccb !important;}
+.rr-now{margin-top:6px;font-size:13px;color:#44506a;} .rr-now button{border:0;background:none;color:#8a6d24;font-size:13px;font-weight:800;text-decoration:underline;cursor:pointer;padding:0 0 0 6px;}
+.rr-note{margin-top:20px;font-size:13px;line-height:1.75;color:#7a8296;} .rr-note div{margin-top:2px;}
+@media(max-width:900px){.rr-body.set{grid-template-columns:minmax(0,1fr);}}
+@media(max-width:640px){#rr .pm-top{align-items:flex-start;flex-direction:column;gap:10px;} #rr h2{margin-top:16px;} .rr-card{padding:16px;} .rr-pr td{font-size:16px;}}
   /* 手機：小於 12px 的字放大（桌機與匯出圖不變） */
 @media screen and (max-width:640px){
   .contact-text .hint,#load-status,.preset-count,.preset-io,.link-btn,.preset-msg,.fund-item,.fund-name,.fund-group,.fund-group .g-count,.yield-tag,.sub-input label,.weight-row,.lock-hint,.pct,.section-title .hint,.sel-name,.sel-empty,.mdd-table .date-sub,.mdd-note,.corr-legend-labels,.theme-switch,.ymode,.ymode button,.range-chips button,.range-custom,.range-info{font-size:12.5px;}
@@ -451,6 +502,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
         <div class="title-wrap">
           <h1 id="main-title">『MOMO雙贏策略』配置策略推演</h1>
           <div class="theme-switch" id="theme-switch" data-html2canvas-ignore="true"><button type="button" data-th="brand">品牌色</button><button type="button" data-th="dark">深色</button></div>
+          <button class="btn-present btn-rate no-export" id="btn-rate" type="button" data-html2canvas-ignore="true" title="給客戶看：不同商品的報酬率比較，數字和槓桿成數都能改">▶ 商品報酬率</button>
         </div>
         <div class="contact-card">
           <div class="avatar-ring">
@@ -1339,6 +1391,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       scheduleUpdate();
 
       btn.innerHTML = oldText; btn.disabled = false;
+      fundsDone = true; window.dispatchEvent(new Event('momo-sim-data'));
       if (!navOk) alert(`❌ 淨值讀取失敗\n${navR.reason?.message || ""}\n\n請確認試算表已設為公開，GID 正確`);
     }
 
@@ -3189,6 +3242,33 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       });
     }
 
+    // 給「商品報酬率」展示頁用：基金清單、配息率、照領取比例算本金
+    let fundsDone = false;
+    // 期初 1 元 → 每次配息領走 take%、其餘在除息後第一個淨值買回，n 年後剩多少本金（原幣；不含保險費用、手續費與稅）
+    function principalPath(name, years, take){
+      const rows = state.rawData, has = j => rows[j].raw[name] !== null && rows[j].raw[name] !== undefined;
+      let e = rows.length - 1; while (e >= 0 && !has(e)) e--;
+      if (e < 1) return null;
+      const end = rows[e].dt, cut = new Date(end.getFullYear() - years, end.getMonth(), end.getDate()).getTime() + DAY_MS - 1;
+      let b = e; while (b >= 0 && !(has(b) && rows[b].dt.getTime() <= cut)) b--;
+      if (b < 0){ let f = 0; while (!has(f)) f++; return { to: rows[e].key, since: rows[f].key }; }
+      const t0 = rows[b].dt.getTime(), t1 = end.getTime(), keep = 1 - take / 100;
+      if (keep > 0){ const g = divGaps(name, t0, t1); if (g.length) return { to: rows[e].key, gap: `${ym(g[0][0])}～${ym(g[g.length - 1][1])}` }; }
+      const ev = (getDivIndex().get(name) || []).filter(r => r.t > t0);
+      let u = 1, k = 0;
+      for (let j = b + 1; j <= e; j++){
+        if (!has(j)) continue;
+        while (k < ev.length && ev[k].buy <= rows[j].dt.getTime()){ u += u * ev[k].amt * keep / rows[j].raw[name]; k++; }
+      }
+      return { from: rows[b].key, to: rows[e].key, v: u * rows[e].raw[name] / rows[b].raw[name], late: keep > 0 && lateDividends([name], t1).length > 0 };
+    }
+    window.MOMO_SIM_FUNDS = {
+      done: () => fundsDone, has: n => state.fundNames.includes(n),
+      groups: () => groupFunds().map(g => ({ label: g.label, names: g.names })),
+      rate: n => state.yieldNow.get(n) || state.yieldBase.get(n) || 0,
+      short: n => n.replace(/基金|證券投資信託|（本基金.*?）|\(本基金.*?\)/g, '').replace(/\s*-?\s*\(配現金\)/g, '').trim().slice(0, 40), pays: n => fundPays(n), ccy: n => fundCcy(n), path: principalPath
+    };
+
     window.addEventListener('load', () => {
       const img = $('advisor-avatar');
       img.onerror = () => { img.onerror = null; img.src = FALLBACK_AVATAR; };
@@ -3236,5 +3316,192 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       <div class="pm-foot"><span class="who">明哲MOMO｜MOMO雙贏策略</span>　<span id="pm-meta"></span><br />※ 本畫面為歷史淨值回測與情境模擬，僅供說明資產配置概念，不構成投資建議，亦非任何報酬之保證。基金過去績效不代表未來表現；配息率不代表報酬率，配息來源可能為本金。投資前請詳閱公開說明書。</div>
     </div>
   </div>
+  <!-- ═══════════ 商品報酬率展示頁（網址加 #rate 可直接打開） ═══════════ -->
+  <div id="rr" role="dialog" aria-modal="true" aria-label="商品報酬率展示頁">
+    <div class="pm-wrap">
+      <div class="pm-top"><span class="pm-brand">MOMO雙贏策略｜商品報酬率</span><span class="pm-acts"><button class="pm-close pm-shot" id="rr-gear" type="button" aria-expanded="false" aria-controls="rr-set">⚙ 設定</button><button class="pm-close" id="rr-close" type="button">✕ 離開展示</button></span></div>
+      <h2 id="rr-title"></h2>
+      <p class="rr-sub">保單借款試算，金額單位：萬元</p>
+      <div class="rr-body" id="rr-body">
+        <div class="rr-set" id="rr-set" hidden></div>
+        <div><div id="rr-out"></div><div class="rr-note" id="rr-note"></div></div>
+      </div>
+    </div>
+  </div>
+  <script>
+  (() => {
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const KEY = 'momo_sim_rate_v1', MAX_R = 9, MAX_P = 6;   // MAX_R：借款最多到保單價值的 9 成（＝自備款的 9 倍）
+    // own 自備款（萬）；r 借款÷自備款；mode 槓桿成數的算法：pv 占保單價值、own 占自備款；split 各商品分開設定
+    const DEF = () => ({ own: 100, r: 1, mode: 'pv', split: false, items: [
+      { name: '安聯', fund: 'M&G 南非幣月配', pick: 'M&G入息基金A(南非幣避險月配)F1', y: 15, take: 60, loan: 4.23, fee: 0.16, yrs: 4, r: 1 },
+      { name: '元大', fund: '', pick: '', y: 8, take: 100, loan: 3.95, fee: 0.165, yrs: 4, r: 1 }
+    ] });
+    const LIM = { own: [0, 1e6], y: [0, 100], take: [0, 100], loan: [0, 100], fee: [0, 5], yrs: [0, 99] };
+    const num = (v, k) => { const n = parseFloat(v), [a, b] = LIM[k]; const x = Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : 0; return k === 'yrs' ? Math.floor(x) : x; };
+    const okR = v => { const n = Number(v); return Number.isFinite(n) ? Math.min(MAX_R, Math.max(0, n)) : 0; };
+    const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    // 每年：①配息＝保單×配息率×領取比例；②利息＝借款×利率；③保險費用＝保單×月費率×12（只在收費年數內）；報酬率 ÷ 自備款
+    function calc(own, r, p){
+      const loan = own * r, pv = own + loan;
+      const inc = pv * p.y / 100 * p.take / 100, int = loan * p.loan / 100, fee = p.yrs > 0 ? pv * p.fee / 100 * 12 : 0;
+      const net = inc - int - fee, net2 = inc - int;
+      return { loan, pv, inc, int, fee, net, net2, rate: own > 0 ? net / own * 100 : null, rate2: own > 0 ? net2 / own * 100 : null };
+    }
+
+    function load(){
+      const d = DEF();
+      try {
+        const o = JSON.parse(localStorage.getItem(KEY) || 'null');
+        if (!o || !Array.isArray(o.items) || !o.items.length) return d;
+        return { own: num(o.own, 'own'), r: okR(o.r), mode: o.mode === 'own' ? 'own' : 'pv', split: !!o.split,
+          items: o.items.slice(0, MAX_P).map(p => ({ name: String(p.name || ''), fund: String(p.fund || ''), pick: String(p.pick || ''), y: num(p.y, 'y'), take: num(p.take, 'take'), loan: num(p.loan, 'loan'), fee: num(p.fee, 'fee'), yrs: num(p.yrs, 'yrs'), r: okR(p.r) })) };
+      } catch (e) { return d; }
+    }
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+    let st = load();
+
+    const rnd = (v, d) => { const k = 10 ** d, x = Math.round((Math.abs(v) + 1e-9) * k) / k; return v < 0 && x ? -x : x; };
+    const nf = v => Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: 2 });
+    const amt = v => { const x = rnd(v, 2); return (x < 0 ? '−' : '') + nf(x); };
+    const nf3 = v => Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: 3 });   // 三位小數，①−②−③ 才對得起來
+    const sgn = v => { const x = rnd(v, 3); return x === 0 ? '0' : (x < 0 ? '−' : '+') + nf3(x); };
+    const net3 = v => { const x = rnd(v, 3); return (x < 0 ? '−' : '') + nf3(x); };
+    const pct = v => { if (v === null) return '—'; const x = rnd(v, 2); return (x < 0 ? '−' : '') + Math.abs(x).toFixed(2) + '%'; };
+    const plain = v => String(rnd(v, 4));
+    const toLev = r => (st.mode === 'pv' ? r / (1 + r) : r) * 10;           // 借款÷自備款 → 幾成
+    const fromLev = v => { const x = Math.max(0, parseFloat(v) || 0) / 10; return st.mode === 'own' ? okR(x) : x >= MAX_R / (1 + MAX_R) ? MAX_R : x / (1 - x); };
+    const rOf = p => st.split ? p.r : st.r;
+
+    const eqHtml = c => `<div class="rr-eq"><span>自備 ${amt(st.own)}</span><i>＋</i><span>借款 ${amt(c.loan)}</span><i>＝</i><span class="p">保單 ${amt(c.pv)}</span></div>`
+      + `<p class="rr-lev">${c.loan > 0 ? `槓桿 ${plain(rnd(toLev(c.loan / st.own), 2))} 成（借款占${st.mode === 'pv' ? '保單價值' : '自備款'}）` : '沒有借款'}</p>`;
+    function cardHtml(p){
+      const c = calc(st.own, rOf(p), p), hasFee = p.yrs > 0 && p.fee > 0;
+      const row = (n, t, f, v, neg) => `<div class="rr-row"><div><b>${n} ${t}</b><small>${f}</small></div><strong${neg ? ' class="neg"' : ''}>${v}</strong></div>`;
+      const res = (cls, t, rate, net) => `<div class="rr-res${cls}"><div class="t">${t}</div><div class="v"><b>${pct(rate)}</b><span>淨領 ${net3(net)} 萬／年</span></div></div>`;
+      return `<section class="rr-card"><div class="rr-name">${esc(p.name || '未命名')}${p.fund ? `<small>${esc(p.fund)}</small>` : ''}</div>${st.split ? eqHtml(c) : ''}`
+        + row('①', '領到配息', `${amt(c.pv)} × ${plain(p.y)}%${p.take !== 100 ? ` × ${plain(p.take)}%` : ''}`, sgn(c.inc))
+        + row('②', '借款利息', `${amt(c.loan)} × ${plain(p.loan)}%`, sgn(-c.int))
+        + row('③', '保險費用', hasFee ? `${amt(c.pv)} × ${plain(p.fee)}% × 12 個月，收 ${p.yrs} 年` : '不收', sgn(-c.fee), hasFee)
+        + (hasFee ? res('', `${p.yrs === 1 ? '第 1 年' : `前 ${p.yrs} 年`}，每年報酬率　① − ② − ③`, c.rate, c.net) + res(' after', `第 ${p.yrs + 1} 年起，每年報酬率　① − ②`, c.rate2, c.net2)
+                  : res('', '每年報酬率　① − ②', c.rate2, c.net2)) + principalHtml(p) + '</section>';
+    }
+    // 照這樣領，本金年化報酬：基金本身，以及扣掉借款（借款金額不變，利息由配息付）後的自備款
+    const FD = () => window.MOMO_SIM_FUNDS;
+    const ann = (v, n) => v > 0 ? (Math.pow(v, 1 / n) - 1) * 100 : -100;
+    function principalHtml(p){
+      if (!p.pick) return '';
+      const F = FD(), r = rOf(p), box = t => `<div class="rr-pr"><div class="t">照這樣領，本金年化報酬</div>${t}</div>`;
+      if (!F || !F.done()) return box('<p>淨值讀取中…</p>');
+      if (!F.has(p.pick)) return box('<p>讀不到這檔基金的淨值。</p>');
+      const Y = [1, 2, 3], c = Y.map(y => F.path(p.pick, y, p.take)), ok = c.find(x => x);
+      if (!ok) return box('<p>這檔基金沒有淨值資料。</p>');
+      const td = f => c.map((x, i) => { if (!x || x.v === undefined) return `<td class="na">${x && x.gap ? '缺配息紀錄' : '資料不足'}</td>`; const v = f(x.v, Y[i]); return `<td${rnd(v, 2) < 0 ? ' class="neg"' : ''}>${pct(v)}</td>`; }).join('');
+      const since = c.find(x => x && x.since), gap = c.find(x => x && x.gap), notes = [];
+      notes.push(!F.pays(p.pick) ? '這檔不配息，收益都留在淨值裡。' : p.take < 100 ? `每次配息領出 ${plain(p.take)}%，其餘買回單位；領出的不算在內。` : '配息全部領出，不算在內。');
+      notes.push(`${F.ccy(p.pick) || '基金計價幣別'}計價，沒有換算匯率；淨值到 ${ok.to}。`);
+      if (since) notes.push(`淨值從 ${since.since} 開始。`);
+      if (gap) notes.push(`${gap.gap} 有缺配息紀錄。`);
+      if (c.some(x => x && x.late)) notes.push('最近一次配息還沒入紀錄，數字會略為低估。');
+      return box(`<table><tr><th></th>${Y.map(y => `<th>近 ${y} 年</th>`).join('')}</tr><tr><td>基金本身</td>${td((v, y) => ann(v, y))}</tr>`
+        + (r > 0 ? `<tr><td>自備款（扣掉借款）</td>${td((v, y) => ann(v * (1 + r) - r, y))}</tr>` : '') + `</table><p>${notes.map(esc).join('')}</p>`);
+    }
+    function draw(){
+      $('rr-title').textContent = `自備 ${amt(st.own)} 萬，每年領回多少`;
+      $('rr-out').innerHTML = (st.split ? '' : eqHtml(calc(st.own, st.r, st.items[0]))) + `<div class="rr-cards">${st.items.map(cardHtml).join('')}</div>`;
+      const part = st.items.filter(p => p.take < 100 && p.y > 0).map(p => `${esc(p.name || '未命名')}只計入 ${plain(p.take)}% 的配息`);
+      $('rr-note').innerHTML = '<div>報酬率＝每年淨領 ÷ 自備款，以自備款計，未計基金淨值與匯率漲跌。</div>'
+        + (st.items.some(p => p.pick) ? '<div>本金年化報酬用過去實際淨值和配息紀錄計算，不代表未來；保險費用已在 ③ 扣過，這裡不重複扣。</div>' : '')
+        + (part.length ? `<div>${part.join('；')}。</div>` : '')
+        + '<div>以保單價值不變試算。配息率和借款利率會變動，配息可能來自本金，這不是保證報酬。</div>';
+    }
+
+    // ── 設定區 ──
+    const fld = (k, t, v, i, step) => `<label>${t}<input type="number" inputmode="decimal" min="0" step="${step || 'any'}" data-k="${k}" data-i="${i}" value="${plain(v)}"></label>`;
+    const levVal = r => rnd(toLev(r), 2), loanVal = r => rnd(st.own * r, 2);
+    const levF = (r, i) => fld('lev', '槓桿成數（成）', levVal(r), i, '0.5') + fld('amt', '借款（萬）', loanVal(r), i);
+    let flt = [];   // 各商品的基金搜尋字（不記住）
+    function optHtml(p, q){
+      const F = FD(); if (!F || !F.done()) return `<option value="${esc(p.pick)}">${p.pick ? esc(p.pick) : '淨值讀取中…'}</option>`;
+      const ks = String(q || '').toLowerCase().split(/\s+/).filter(Boolean), hit = n => ks.every(k => n.toLowerCase().includes(k));
+      let n = 0;
+      const gs = F.groups().map(g => { const a = g.names.filter(x => x !== p.pick && hit(x)); n += a.length; return a.length ? `<optgroup label="${esc(g.label)}">${a.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('')}</optgroup>` : ''; }).join('');
+      return (p.pick ? `<option value="${esc(p.pick)}" selected>${esc(p.pick)}</option>` : '') + `<option value=""${p.pick ? '' : ' selected'}>${p.pick ? '不選基金' : ks.length ? `找到 ${n} 檔，點這裡選` : '選擇基金'}</option>` + gs;
+    }
+    const nowHtml = p => { const F = FD(), y = p.pick && F && F.done() ? F.rate(p.pick) : 0; return !p.pick || !F || !F.done() ? '' : y ? `目前配息率 ${plain(rnd(y, 2))}%${rnd(y, 2) !== p.y ? '<button type="button" data-use="1">帶入</button>' : ''}` : '這檔沒有配息'; };
+    function drawSet(){
+      $('rr-set').innerHTML = `<div class="rr-f" style="margin-top:0"><div class="w">${fld('own', '自備款（萬）', st.own, -1)}</div>${st.split ? '' : levF(st.r, -1)}</div>`
+        + `<label style="margin-top:12px !important">槓桿成數怎麼算</label><div class="rr-mode"><button type="button" data-m="pv" class="${st.mode === 'pv' ? 'on' : ''}">借款占保單價值</button><button type="button" data-m="own" class="${st.mode === 'own' ? 'on' : ''}">借款占自備款</button></div>`
+        + `<div class="rr-hint">${st.mode === 'pv' ? '例：5 成＝自備 100、借 100、保單 200。' : '例：10 成＝自備 100、借 100、保單 200。'}借款最多算到保單價值的 9 成。</div>`
+        + `<label class="rr-ck"><input type="checkbox" id="rr-split"${st.split ? ' checked' : ''}>各商品分開設定槓桿</label>`
+        + st.items.map((p, i) => `<div class="rr-p"><div class="rr-ph"><span>商品 ${i + 1}</span>${st.items.length > 1 ? `<button type="button" data-del="${i}">刪除</button>` : ''}</div><div class="rr-f">`
+          + `<label>商品名稱<input type="text" maxlength="20" data-k="name" data-i="${i}" value="${esc(p.name)}"></label><label>基金／說明<input type="text" maxlength="40" data-k="fund" data-i="${i}" value="${esc(p.fund)}"></label>`
+          + `<label class="w">基金標的<input type="text" data-q="${i}" placeholder="搜尋，例如：貝萊德 美元" value="${esc(flt[i] || '')}"><select data-pick="${i}">${optHtml(p, flt[i])}</select></label><div class="w rr-now" data-now="${i}" style="margin-top:-4px">${nowHtml(p)}</div>`
+          + (st.split ? levF(p.r, i) : '')
+          + fld('y', '年配息率（%）', p.y, i) + fld('take', '領取比例（%）', p.take, i) + `<div class="w">${fld('loan', '借款利率（%）', p.loan, i)}</div>`
+          + fld('fee', '保險費用（每月 %）', p.fee, i) + fld('yrs', '收費年數', p.yrs, i, '1') + '</div></div>').join('')
+        + `<div class="rr-btns"><button type="button" id="rr-add"${st.items.length >= MAX_P ? ' disabled' : ''}>＋ 新增商品</button><button type="button" id="rr-reset">還原預設</button></div>`
+        + '<div class="rr-hint">改了馬上重算，設定會記在這台裝置。</div>';
+    }
+    // 自備款、成數、借款三格連動；正在輸入的那格不改寫
+    function sync(){
+      $('rr-set').querySelectorAll('input[data-k="lev"],input[data-k="amt"]').forEach(e => {
+        if (e === document.activeElement) return;
+        const r = +e.dataset.i < 0 ? st.r : st.items[+e.dataset.i].r;
+        e.value = plain(e.dataset.k === 'lev' ? levVal(r) : loanVal(r));
+      });
+    }
+    $('rr-set').addEventListener('input', e => {
+      if (e.target.dataset.q !== undefined){ const q = +e.target.dataset.q; flt[q] = e.target.value; $('rr-set').querySelector(`select[data-pick="${q}"]`).innerHTML = optHtml(st.items[q], flt[q]); return; }
+      const k = e.target.dataset.k; if (!k) return;
+      const i = +e.target.dataset.i, v = e.target.value, tgt = i < 0 ? st : st.items[i];
+      if (k === 'lev') tgt.r = fromLev(v);
+      else if (k === 'amt') tgt.r = st.own > 0 ? okR((parseFloat(v) || 0) / st.own) : tgt.r;
+      else if (k === 'name' || k === 'fund') tgt[k] = v;
+      else tgt[k] = num(v, k);
+      if (k === 'y') $('rr-set').querySelector(`[data-now="${i}"]`).innerHTML = nowHtml(tgt);
+      sync(); draw(); save();
+    });
+    // 離開輸入格時，把實際採用的數字寫回去（空白、超出範圍）
+    $('rr-set').addEventListener('focusout', e => {
+      const k = e.target.dataset.k; if (!k || k === 'name' || k === 'fund') return;
+      const i = +e.target.dataset.i, tgt = i < 0 ? st : st.items[i];
+      e.target.value = plain(k === 'lev' ? levVal(tgt.r) : k === 'amt' ? loanVal(tgt.r) : tgt[k]);
+    });
+    $('rr-set').addEventListener('change', e => {
+      if (e.target.dataset.pick !== undefined){   // 換基金：帶入名稱和目前配息率，其他數字不動
+        const i = +e.target.dataset.pick, p = st.items[i], F = FD();
+        p.pick = e.target.value; flt[i] = '';
+        if (F && F.done() && p.pick){ p.fund = F.short(p.pick); p.y = rnd(F.rate(p.pick), 2); } else if (!p.pick) p.fund = '';
+        drawSet(); draw(); save(); return;
+      }
+      if (e.target.id !== 'rr-split') return;
+      st.split = e.target.checked; if (st.split) st.items.forEach(p => { p.r = st.r; });
+      drawSet(); draw(); save();
+    });
+    $('rr-set').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.m) st.mode = b.dataset.m;
+      else if (b.dataset.use){ const p = st.items[+b.parentNode.dataset.now]; p.y = rnd(FD().rate(p.pick), 2); }
+      else if (b.dataset.del){ st.items.splice(+b.dataset.del, 1); flt = []; }
+      else if (b.id === 'rr-add') st.items.push({ name: `商品 ${st.items.length + 1}`, fund: '', pick: '', y: 8, take: 100, loan: 4, fee: 0, yrs: 0, r: st.r });
+      else if (b.id === 'rr-reset') { if (!confirm('還原成安聯、元大兩個預設商品？現在的設定會清掉。')) return; st = DEF(); flt = []; }
+      drawSet(); draw(); save();
+    });
+
+    const setOpen = on => { $('rr-set').hidden = !on; $('rr-body').classList.toggle('set', on); $('rr-gear').setAttribute('aria-expanded', on); $('rr-gear').textContent = on ? '✓ 收起設定' : '⚙ 設定'; if (on) drawSet(); };
+    const open = () => { $('rr').classList.add('on'); document.body.style.overflow = 'hidden'; setOpen(false); draw(); };
+    const close = () => { $('rr').classList.remove('on'); document.body.style.overflow = ''; if (location.hash === '#rate') history.replaceState(null, '', location.pathname + location.search); };
+    $('btn-rate').addEventListener('click', open);
+    $('rr-close').addEventListener('click', close);
+    $('rr-gear').addEventListener('click', () => setOpen($('rr-set').hidden));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('rr').classList.contains('on')) { if (!$('rr-set').hidden) setOpen(false); else close(); } });
+    window.addEventListener('momo-sim-data', () => { if (!$('rr').classList.contains('on')) return; draw(); if (!$('rr-set').hidden && !$('rr-set').contains(document.activeElement)) drawSet(); });
+    window.addEventListener('hashchange', () => { if (location.hash === '#rate') open(); });
+    if (location.hash === '#rate') open();
+  })();
+  </script>
 </body>
 </html>
