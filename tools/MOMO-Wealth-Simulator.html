@@ -436,7 +436,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
 #rr{position:fixed;inset:0;z-index:9999;background:#f6f1e7;color:#0c152a;overflow:auto;display:none;font-family:-apple-system,BlinkMacSystemFont,'PingFang TC','Noto Sans TC','Microsoft JhengHei',sans-serif;}
 #rr.on{display:block;}
 #rr *{font-family:inherit;}
-#rr h2{margin:22px 0 0;font-size:clamp(28px,4.2vw,46px);font-weight:900;line-height:1.2;}
+#rr h2{margin:22px 0 0;text-wrap:balance;font-size:clamp(28px,4.2vw,46px);font-weight:900;line-height:1.2;}
 .rr-sub{margin:6px 0 0;font-size:15px;color:#7a8296;}
 .rr-body{margin-top:20px;}
 .rr-body.set{display:grid;grid-template-columns:350px minmax(0,1fr);gap:22px;align-items:start;}
@@ -456,7 +456,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
 .rr-eq{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;font-size:clamp(19px,2.4vw,27px);font-weight:900;font-variant-numeric:tabular-nums;}
 .rr-eq span{white-space:nowrap;} .rr-eq i{font-style:normal;font-weight:400;color:#7a8296;} .rr-eq .p{color:#8a6d24;}
 .rr-lev{margin:4px 0 0;font-size:14px;color:#7a8296;}
-.rr-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));column-gap:20px;margin-top:18px;}
+.rr-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));column-gap:20px;margin-top:18px;}
 .rr-card{max-width:620px;margin-bottom:20px;background:#fffdf8;border:1px solid #e4dccb;border-radius:18px;padding:20px;min-width:0;}
 .rr-name{font-size:26px;font-weight:900;line-height:1.3;overflow-wrap:anywhere;} .rr-name small{display:block;margin-top:2px;font-size:15px;line-height:1.45;font-weight:700;color:#7a8296;}
 /* 8 列：名稱、自備＋借款、①、②、③、結果、收完費用後、本金。同一排的卡片共用列高 */
@@ -473,14 +473,14 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
 .rr-res.after{margin-top:10px;background:#f6f1e7;color:#0c152a;} .rr-res.after .t{color:#7a8296;} .rr-res.after .v b{font-size:30px;color:#8a6d24;}
 .rr-pr{margin-top:16px;} .rr-pr .t{font-size:15px;font-weight:900;}
 .rr-pr table{width:100%;table-layout:fixed;border-collapse:collapse;margin-top:6px;font-variant-numeric:tabular-nums;}
-.rr-pr th{font-size:13px;font-weight:700;color:#7a8296;text-align:right;padding:4px 0 4px 6px;white-space:nowrap;} .rr-pr td{font-size:17px;font-weight:900;text-align:right;padding:7px 0 7px 6px;white-space:nowrap;border-top:1px solid #ece5d6;}
-.rr-pr th:first-child,.rr-pr td:first-child{width:26%;text-align:left;padding-left:0;font-size:14px;font-weight:700;} .rr-pr td small{display:block;font-size:12.5px;color:#7a8296;} .rr-pr td.neg{color:#a12d2d;} .rr-pr td.na{font-size:13px;font-weight:700;color:#7a8296;}
+.rr-pr th{font-size:13px;font-weight:700;color:#7a8296;text-align:right;padding:4px 0 4px 6px;white-space:nowrap;} .rr-pr td{font-size:16px;font-weight:900;text-align:right;padding:7px 0 7px 6px;white-space:nowrap;border-top:1px solid #ece5d6;}
+.rr-pr th:first-child,.rr-pr td:first-child{width:32%;text-align:left;padding-left:0;font-size:13.5px;font-weight:700;} .rr-pr td.neg{color:#a12d2d;} .rr-pr td.na{font-size:13px;font-weight:700;color:#7a8296;}
 .rr-pr p{margin:6px 0 0;font-size:13px;line-height:1.6;color:#7a8296;}
 #rr .rr-set select{width:100%;margin-top:4px;padding:8px 10px;font-size:16px;font-weight:700;border-radius:10px;background:#fff !important;color:#0c152a !important;border:1px solid #e4dccb !important;}
 .rr-now{margin-top:6px;font-size:13px;color:#44506a;} .rr-now button{border:0;background:none;color:#8a6d24;font-size:13px;font-weight:800;text-decoration:underline;cursor:pointer;padding:0 0 0 6px;}
 .rr-note{margin-top:20px;font-size:13px;line-height:1.75;color:#7a8296;} .rr-note div{margin-top:2px;}
 @media(max-width:900px){.rr-body.set{grid-template-columns:minmax(0,1fr);}}
-@media(max-width:640px){#rr .pm-top{align-items:flex-start;flex-direction:column;gap:10px;} #rr h2{margin-top:16px;} .rr-card{padding:16px;} .rr-pr td{font-size:16px;}}
+@media(max-width:640px){#rr .pm-top{align-items:flex-start;flex-direction:column;gap:10px;} #rr h2{margin-top:16px;} .rr-card{padding:16px;}}
   /* 手機：小於 12px 的字放大（桌機與匯出圖不變） */
 @media screen and (max-width:640px){
   .contact-text .hint,#load-status,.preset-count,.preset-io,.link-btn,.preset-msg,.fund-item,.fund-name,.fund-group,.fund-group .g-count,.yield-tag,.sub-input label,.weight-row,.lock-hint,.pct,.section-title .hint,.sel-name,.sel-empty,.mdd-table .date-sub,.mdd-note,.corr-legend-labels,.theme-switch,.ymode,.ymode button,.range-chips button,.range-custom,.range-info{font-size:12.5px;}
@@ -3243,7 +3243,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
 
     // 給「商品報酬率」展示頁用：基金清單、配息率、照領取比例算本金
     let fundsDone = false;
-    // 期初 1 元 → 每次配息領走 take%、其餘在除息後第一個淨值買回，n 年後剩多少本金（原幣；不含保險費用、手續費與稅）
+    // 期初 1 元 → 每次配息領走 take%、其餘在除息後第一個淨值買回，n 年後剩多少本金 v、共領走多少現金 cash（原幣；不含保險費用、手續費與稅）
     function principalPath(name, years, take){
       const rows = state.rawData, has = j => rows[j].raw[name] !== null && rows[j].raw[name] !== undefined;
       let e = rows.length - 1; while (e >= 0 && !has(e)) e--;
@@ -3252,14 +3252,18 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       let b = e; while (b >= 0 && !(has(b) && rows[b].dt.getTime() <= cut)) b--;
       if (b < 0){ let f = 0; while (!has(f)) f++; return { to: rows[e].key, since: rows[f].key }; }
       const t0 = rows[b].dt.getTime(), t1 = end.getTime(), keep = 1 - take / 100;
-      if (keep > 0){ const g = divGaps(name, t0, t1); if (g.length) return { to: rows[e].key, gap: `${ym(g[0][0])}～${ym(g[g.length - 1][1])}` }; }
+      const g = divGaps(name, t0, t1), gap = g.length ? `${ym(g[0][0])}～${ym(g[g.length - 1][1])}` : '';
+      if (gap && keep > 0) return { to: rows[e].key, gap };   // 有滾回才會影響本金；全部領出時只有含息算不出來
       const ev = (getDivIndex().get(name) || []).filter(r => r.t > t0);
-      let u = 1, k = 0;
+      let u = 1, k = 0, cash = 0;
+      const n0 = rows[b].raw[name];
       for (let j = b + 1; j <= e; j++){
         if (!has(j)) continue;
-        while (k < ev.length && ev[k].buy <= rows[j].dt.getTime()){ u += u * ev[k].amt * keep / rows[j].raw[name]; k++; }
+        while (k < ev.length && ev[k].buy <= rows[j].dt.getTime()){ const pay = u * ev[k].amt; cash += pay * (1 - keep); u += pay * keep / rows[j].raw[name]; k++; }
       }
-      return { from: rows[b].key, to: rows[e].key, v: u * rows[e].raw[name] / rows[b].raw[name], late: keep > 0 && lateDividends([name], t1).length > 0 };
+      // late：最近一次配息還沒入紀錄，照上一次的金額估計少算多少（只寫在說明，不加進數字）
+      const late = ev.length && lateDividends([name], t1).length ? u * ev[ev.length - 1].amt / n0 : 0;
+      return { from: rows[b].key, to: rows[e].key, v: u * rows[e].raw[name] / n0, cash: cash / n0, gap, late };
     }
     window.MOMO_SIM_FUNDS = {
       done: () => fundsDone, has: n => state.fundNames.includes(n),
@@ -3390,32 +3394,39 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
         + (hasFee ? res('', `${p.yrs === 1 ? '第 1 年' : `前 ${p.yrs} 年`}，每年報酬率　① − ② − ③`, c.rate, c.net) + res(' after', `第 ${p.yrs + 1} 年起，每年報酬率　① − ②`, c.rate2, c.net2)
                   : res('', '每年報酬率　① − ②', c.rate2, c.net2) + '<div></div>') + `<div>${principalHtml(p)}</div></section>`;   // 沒有的列放空格，八列才對得齊
     }
-    // 照這樣領，本金年化報酬：基金本身，以及扣掉借款（借款金額不變，利息由配息付）後的自備款
+    // 照這樣領，自備款的年化報酬（借款金額不變）
+    // 本金＝(期末保單價值−借款)÷自備款；含息＝再加實際領到的配息，減借款利息和保險費用（收費年數內）
     const FD = () => window.MOMO_SIM_FUNDS;
     const ann = (v, n) => v > 0 ? (Math.pow(v, 1 / n) - 1) * 100 : -100;
     function principalHtml(p){
       if (!p.pick) return '';
-      const F = FD(), r = rOf(p), box = t => `<div class="rr-pr"><div class="t">照這樣領，本金年化報酬</div>${t}</div>`;
+      const F = FD(), own = st.own > 0 ? st.own : 100, m = calc(own, rOf(p), p), box = t => `<div class="rr-pr"><div class="t">照這樣領，${m.loan > 0 ? '扣除借款後的' : ''}自備款報酬</div>${t}</div>`;
       if (!F || !F.done()) return box('<p>淨值讀取中…</p>');
       if (!F.has(p.pick)) return box('<p>讀不到這檔基金的淨值。</p>');
       const Y = [1, 2, 3], c = Y.map(y => F.path(p.pick, y, p.take)), ok = c.find(x => x);
       if (!ok) return box('<p>這檔基金沒有淨值資料。</p>');
-      const td = f => c.map((x, i) => { if (!x || x.v === undefined) return `<td class="na">${x && x.gap ? '缺紀錄' : '資料不足'}</td>`; const v = f(x.v, Y[i]); return `<td${rnd(v, 2) < 0 ? ' class="neg"' : ''}>${pct(v)}</td>`; }).join('');
-      const since = c.find(x => x && x.since), gap = c.find(x => x && x.gap), notes = [];
-      notes.push(!F.pays(p.pick) ? '這檔不配息，收益都留在淨值裡。' : p.take < 100 ? `每次配息領出 ${plain(p.take)}%，其餘買回單位；領出的不算在內。` : '配息全部領出，不算在內。');
+      const cell = v => typeof v === 'string' ? `<td class="na">${v}</td>` : `<td${rnd(v, 2) < 0 ? ' class="neg"' : ''}>${pct(v)}</td>`;
+      const none = x => !x || x.since ? '資料不足' : x.v === undefined ? '缺紀錄' : '';
+      const end = x => x.v * m.pv - m.loan;
+      const prin = c.map((x, i) => none(x) || ann(end(x) / own, Y[i]));
+      const tot = c.map((x, i) => none(x) || (x.gap ? '缺紀錄' : ann((end(x) + x.cash * m.pv - m.int * Y[i] - m.fee * Math.min(Y[i], p.yrs)) / own, Y[i])));
+      const since = c.find(x => x && x.since), gap = c.find(x => x && x.gap), late = c.find(x => x && x.late), notes = [];
+      const cost = [m.int > 0 ? '借款利息' : '', m.fee > 0 ? '保險費用' : ''].filter(Boolean).join('和');
+      notes.push(F.pays(p.pick) ? `含息報酬＝本金變化加上實際領到的配息${cost ? `，再減${cost}` : ''}。` : `這檔不配息${cost ? `，含息報酬是本金變化減${cost}` : ''}。`);
+      if (F.pays(p.pick) && p.take < 100) notes.push(`每次配息領出 ${plain(p.take)}%，其餘買回單位。`);
+      if (m.fee > 0) notes.push('本金年化沒有扣保險費用。');
       notes.push(`${F.ccy(p.pick) || '基金計價幣別'}計價，沒有換算匯率；淨值到 ${ok.to}。`);
       if (since) notes.push(`淨值從 ${since.since} 開始。`);
       if (gap) notes.push(`${gap.gap} 有缺配息紀錄。`);
-      if (c.some(x => x && x.late)) notes.push('最近一次配息還沒入紀錄，數字會略為低估。');
-      return box(`<table><tr><th></th>${Y.map(y => `<th>近 ${y} 年</th>`).join('')}</tr><tr><td>基金本身</td>${td((v, y) => ann(v, y))}</tr>`
-        + (r > 0 ? `<tr><td>自備款<small>扣掉借款</small></td>${td((v, y) => ann(v * (1 + r) - r, y))}</tr>` : '') + `</table><p>${notes.map(esc).join('')}</p>`);
+      if (late) notes.push(`最近一次配息還沒入紀錄，近 1 年含息約少算 ${pct(late.late * m.pv / own * 100)}。`);
+      return box(`<table><tr><th></th>${Y.map(y => `<th>近 ${y} 年</th>`).join('')}</tr><tr><td>本金年化報酬</td>${prin.map(cell).join('')}</tr><tr><td>含息年化報酬</td>${tot.map(cell).join('')}</tr></table><p>${notes.map(esc).join('')}</p>`);
     }
     function draw(){
       $('rr-title').textContent = `自備 ${amt(st.own)} 萬，每年領回多少`;
       $('rr-out').innerHTML = (st.split ? '' : eqHtml(calc(st.own, st.r, st.items[0]))) + `<div class="rr-cards">${st.items.map(cardHtml).join('')}</div>`;
       const part = st.items.filter(p => p.take < 100 && p.y > 0).map(p => `${esc(p.name || '未命名')}只計入 ${plain(p.take)}% 的配息`);
       $('rr-note').innerHTML = '<div>報酬率＝每年淨領 ÷ 自備款，以自備款計，未計基金淨值與匯率漲跌。</div>'
-        + (st.items.some(p => p.pick) ? '<div>本金年化報酬用過去實際淨值和配息紀錄計算，不代表未來；保險費用已在 ③ 扣過，這裡不重複扣。</div>' : '')
+        + (st.items.some(p => p.pick) ? '<div>近 1、2、3 年的報酬用過去實際淨值和配息紀錄計算，不代表未來。</div>' : '')
         + (part.length ? `<div>${part.join('；')}。</div>` : '')
         + '<div>以保單價值不變試算。配息率和借款利率會變動，配息可能來自本金，這不是保證報酬。</div>';
     }
