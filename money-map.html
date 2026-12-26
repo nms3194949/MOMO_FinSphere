@@ -84,8 +84,12 @@
   ]
 }
   </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" />
+  <link rel="preload" href="/assets/fonts/sans-700-0.v1.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/sans-900-0.v1.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/momo-base.css" />
+  <link rel="stylesheet" href="/assets/momo-sans-500.css" />
+  <link rel="stylesheet" href="/assets/momo-sans-700.css" />
+  <link rel="stylesheet" href="/assets/momo-sans-900.css" />
   <style>
     :root {
       --bg: #fff4dc; --ink: #1d1a33; --ink-2: #4a4766; --muted: #8a87a3; --card: #ffffff; --line: #efe3c6;
@@ -94,9 +98,9 @@
     }
     * { box-sizing: border-box; }
     html, body { margin: 0; }
-    body { font-family: "Noto Sans TC", -apple-system, BlinkMacSystemFont, "PingFang TC", sans-serif; color: var(--ink); background: var(--bg);
-      background-image: radial-gradient(circle at 10% 10%, #ffe0b8 0 120px, transparent 121px), radial-gradient(circle at 92% 30%, #d9f5ea 0 90px, transparent 91px), radial-gradient(circle at 80% 95%, #e6dcff 0 140px, transparent 141px);
-      background-attachment: fixed; min-height: 100vh; -webkit-font-smoothing: antialiased; }
+    html { background: var(--bg); }
+    body { font-family: "Noto Sans TC", -apple-system, BlinkMacSystemFont, "PingFang TC", sans-serif; color: var(--ink); min-height: 100vh; -webkit-font-smoothing: antialiased; }
+    body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background-image: radial-gradient(circle at 10% 10%, #ffe0b8 0 120px, transparent 121px), radial-gradient(circle at 92% 30%, #d9f5ea 0 90px, transparent 91px), radial-gradient(circle at 80% 95%, #e6dcff 0 140px, transparent 141px); }   /* 獨立圖層，捲動時不用重畫 */
     .app { max-width: 560px; margin: 0 auto; padding: 18px 16px 60px; min-height: 100vh; display: flex; flex-direction: column; }
     .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
     .brand { display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--ink); font-weight: 900; font-size: 15px; }

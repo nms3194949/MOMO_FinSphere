@@ -120,8 +120,9 @@
 }
   </script>
 
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;800&display=swap" />
+  <link rel="preload" href="/assets/fonts/serif-800-0.v1.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/momo-base.css" />
+  <link rel="stylesheet" href="/assets/momo-serif.css" />
 
   <style>
     :root {
@@ -400,13 +401,16 @@
         '%</b>，每年維持不變；配息領出不再投入，未計入費用、稅負與匯率。實際淨值與配息會隨市場變動，可能虧損，結果僅供教育參考。';
     }
 
+    // 拉桿滑動時一秒會觸發上百次，合併成每個畫面最多重算一次
+    var raf = 0;
+    function renderSoon() { if (!raf) raf = requestAnimationFrame(function () { raf = 0; render(); }); }
     function touch() { if (!tracked && window.momoTrack) { window.momoTrack('calculator_use', { tool: 'dividend_cashflow' }); tracked = true; } }
 
     $('amt').addEventListener('input', function () {
       var v = +this.value; state.principal = Number.isFinite(v) ? Math.min(Math.max(v, 0), 1e9) : 0; render(); touch();
     });
-    $('dist').addEventListener('input', function () { state.dist = +this.value; render(); touch(); });
-    $('ret').addEventListener('input', function () { state.ret = Math.min(+this.value, MAX_RETURN); render(); touch(); });
+    $('dist').addEventListener('input', function () { state.dist = +this.value; renderSoon(); touch(); });
+    $('ret').addEventListener('input', function () { state.ret = Math.min(+this.value, MAX_RETURN); renderSoon(); touch(); });
     document.querySelectorAll('.seg button').forEach(function (b) {
       b.addEventListener('click', function () {
         document.querySelectorAll('.seg button').forEach(function (x) { x.classList.remove('on'); });
