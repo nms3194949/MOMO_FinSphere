@@ -3,12 +3,13 @@
 <head>
 <!-- 自用工具：密碼頁（需放最前面） -->
 <script src="/MOMO_FinSphere/assets/momo-gate.js"></script>
-<script src="/MOMO_FinSphere/assets/momo-data.js"></script>
+<script src="/MOMO_FinSphere/assets/momo-data.js?v=7"></script>
 <meta name="robots" content="noindex,nofollow">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>市場季節性分析｜S&amp;P 500 月內走勢與勝率｜自用</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <link rel="stylesheet" href="/assets/momo-base.css" />
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -105,7 +106,6 @@ footer{padding:12px 24px;border-top:1px solid var(--bd);font-size:11px;color:var
   <!-- MOMO財商智庫：網站圖示、GA4、統一頁尾與免責聲明 -->
   <link rel="icon" href="/MOMO_FinSphere/assets/icons/seasonality.svg?v=2" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <script defer src="/MOMO_FinSphere/assets/momo-site.js"></script>
   <!-- SEO／GEO：頁面說明與結構化資料 -->
   <meta name="description" content="以 S&amp;P 500 長期歷史收盤價統計市場季節性：月內各交易日的平均累積報酬與勝率、月份總覽、板塊輪動與區間勝率矩陣，搭配 VIX 觀察波動。內容僅供教育參考。">
   <link rel="canonical" href="https://momowinwin.com/MOMO_FinSphere/tools/seasonality.html">
@@ -222,6 +222,7 @@ footer{padding:12px 24px;border-top:1px solid var(--bd);font-size:11px;color:var
 </style>
 </head>
 <body>
+  <script src="/MOMO_FinSphere/assets/momo-site.js"></script><!-- 放 body 開頭：品牌列跟第一次畫面一起出現 -->
 
 <div id="loader">
   <div class="spin" id="spin-icon"></div>
@@ -683,17 +684,68 @@ function showError(code, extra) {
   setStatus('err','載入失敗：'+title);
 }
 
+// ── 上次的資料存在這台裝置：下次打開先顯示，再到背景更新 ─────
+var CHART_READY = new Promise(function(ok){ document.readyState==='loading' ? document.addEventListener('DOMContentLoaded',ok,{once:true}) : ok(); }); // 圖表庫是 defer，DOMContentLoaded 時一定載好
+function snapDb(cb){
+  try {
+    var q=indexedDB.open('momo_season_snapshot',1);
+    q.onupgradeneeded=function(){q.result.createObjectStore('snap');};
+    q.onsuccess=function(){cb(q.result);}; q.onerror=function(){cb(null);};
+  } catch(e){ cb(null); }
+}
+function snapLoad(){ return new Promise(function(ok){ snapDb(function(db){
+  if(!db) return ok(null);
+  try { var r=db.transaction('snap').objectStore('snap').get('d'); r.onsuccess=function(){ok(r.result||null);}; r.onerror=function(){ok(null);}; } catch(e){ ok(null); }
+}); }); }
+function snapSave(raw){ snapDb(function(db){ if(db) try { db.transaction('snap','readwrite').objectStore('snap').put({t:Date.now(),raw:raw},'d'); } catch(e){} }); }
+var shownRaw=null, touched=false;
+document.addEventListener('pointerdown',function(){touched=true;},{passive:true,once:true});
+function genText(json){ return json.generated_at ? new Date(json.generated_at).toLocaleString('zh-TW') : '—'; }
+function showData(json,statusTxt){
+  D=json;
+  document.getElementById('loader').style.display='none';
+  setStatus('ok',statusTxt);
+  buildSR(); initUI(); selM(cm); drawMonthly();
+  fetchLiveQuotes();
+}
+// 背景更新回來：內容一樣就只改狀態；不一樣時，還沒操作過就直接換上新的，正在看就給按鈕自己按
+function gotFresh(raw,json,elapsed){
+  snapSave(raw);
+  if(raw===shownRaw){ setStatus('ok','✓ 已是最新　計算時間：'+genText(json)+'　耗時 '+elapsed+'s'); return; }
+  shownRaw=raw;
+  var use=function(){ showData(json,'✓ 已從 Google Sheets 載入　計算時間：'+genText(json)+'　耗時 '+elapsed+'s'); };
+  if(!touched) return use();
+  setStatus('ok','有新資料（計算時間 '+genText(json)+'），');
+  var b=document.createElement('button'); b.type='button'; b.textContent='點這裡更新'; b.style.cssText='border:1px solid var(--gold);background:none;color:var(--gold);border-radius:12px;padding:2px 10px;font-size:11px;cursor:pointer';
+  b.onclick=use; document.getElementById('gs-txt').appendChild(b);
+}
+
 // ── fetch CSV from Sheets ────────────────────────────────────
-function fetchData() {
+// 自動載入：有上次的資料就先顯示（「重新整理」「重試」按鈕照舊直接抓最新）
+function autoLoad(){
+  Promise.all([snapLoad(),CHART_READY]).then(function(r){
+    var json=null; if(r[0]) try{ json=JSON.parse(r[0].raw); }catch(e){}
+    if(!json||!json.intramonth) return fetchData();
+    shownRaw=r[0].raw;
+    fetchData(true);   // 先出發去抓最新的，再畫上次的
+    try { showData(json,'⚡ 上次的資料（計算時間：'+genText(json)+'），背景更新中…'); }
+    catch(e){ if(window.console) console.warn(e); shownRaw=null; touched=false; }   // 舊資料畫不出來就等新的
+  });
+}
+function fetchData(quiet) {
+  quiet = quiet === true;
+  if (!quiet) {
   document.getElementById('loader').style.display    = 'flex';
   document.getElementById('spin-icon').style.display = 'block';
   document.getElementById('load-msg').style.display  = 'block';
   setStatus('loading','連線中...');
   startProgress();
+  }
   var t0 = Date.now();
 
   // 走資料 API 時第一次可能要輸入密碼，逾時放寬到 2 分鐘
   var _timeout = setTimeout(function(){
+    if (quiet) { setStatus('err','更新逾時，顯示上次的資料'); return; }
     showError('timeout', null);
   }, (window.MOMO_DATA && MOMO_DATA.enabled()) ? 120000 : 30000);
 
@@ -739,25 +791,22 @@ function fetchData() {
       var json;
       try { json = JSON.parse(raw); } catch(e) { throw {code:'json'}; }
       if (!json.intramonth) throw {code:'json'};
+      if (quiet) { var el0=((Date.now()-t0)/1000).toFixed(1); setTimeout(function(){ gotFresh(raw,json,el0); },0); return; }
       clearInterval(_timer);
       STEPS.forEach(function(s){ setStep(s.id,'done'); });
       setFill(100);
       document.getElementById('load-msg').textContent = '載入完成！';
       document.getElementById('spin-icon').style.display = 'none';
-      D = json;
+      shownRaw = raw; snapSave(raw);
       var elapsed = ((Date.now()-t0)/1000).toFixed(1);
-      var ts = json.generated_at
-        ? new Date(json.generated_at).toLocaleString('zh-TW') : '—';
-      setTimeout(function(){
-        document.getElementById('loader').style.display = 'none';
-        setStatus('ok','✓ 已從 Google Sheets 載入　計算時間：'+ts+'　耗時 '+elapsed+'s');
-        buildSR(); initUI(); selM(cm); drawMonthly();
-        fetchLiveQuotes();
-      }, 400);
+      CHART_READY.then(function(){ setTimeout(function(){
+        showData(json,'✓ 已從 Google Sheets 載入　計算時間：'+genText(json)+'　耗時 '+elapsed+'s');
+      },0); });
     })
     .catch(function(e) {
       clearTimeout(_timeout);
       clearInterval(_timer);
+      if (quiet) { if (window.console) console.warn(e); setStatus('err','更新失敗，顯示上次的資料'); return; }
       if (e && e.code) showError(e.code, e.msg||null);
       else showError('network', String(e));
     });
@@ -3017,7 +3066,7 @@ function renderDecisionCard() {
     '　｜　更新時間 '+new Date().toLocaleString('zh-TW');
 }
 
-fetchData();
+autoLoad();
 </script>
 <!-- 關於這個工具（純文字，給讀者與搜尋引擎／AI 爬蟲） -->
 <section class="momo-about" aria-labelledby="about-title">
