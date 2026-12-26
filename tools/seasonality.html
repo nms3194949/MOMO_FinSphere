@@ -3,7 +3,7 @@
 <head>
 <!-- 自用工具：密碼頁（需放最前面） -->
 <script src="/MOMO_FinSphere/assets/momo-gate.js"></script>
-<script src="/MOMO_FinSphere/assets/momo-data.js?v=7"></script>
+<script src="/MOMO_FinSphere/assets/momo-data.js?v=8"></script>
 <meta name="robots" content="noindex,nofollow">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -690,7 +690,7 @@ function snapDb(cb){
   try {
     var q=indexedDB.open('momo_season_snapshot',1);
     q.onupgradeneeded=function(){q.result.createObjectStore('snap');};
-    q.onsuccess=function(){cb(q.result);}; q.onerror=function(){cb(null);};
+    q.onsuccess=function(){ q.result.onversionchange=function(){q.result.close();}; cb(q.result); }; q.onerror=function(){cb(null);};
   } catch(e){ cb(null); }
 }
 function snapLoad(){ return new Promise(function(ok){ snapDb(function(db){
@@ -723,6 +723,7 @@ function gotFresh(raw,json,elapsed){
 // ── fetch CSV from Sheets ────────────────────────────────────
 // 自動載入：有上次的資料就先顯示（「重新整理」「重試」按鈕照舊直接抓最新）
 function autoLoad(){
+  if(window.momoLocked) return;   // 還沒登入：不讀也不存
   Promise.all([snapLoad(),CHART_READY]).then(function(r){
     var json=null; if(r[0]) try{ json=JSON.parse(r[0].raw); }catch(e){}
     if(!json||!json.intramonth) return fetchData();

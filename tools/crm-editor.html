@@ -110,7 +110,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&am
 let CUR = TABS[0], D = null, F = {}, EDIT = null;
 // 統一登入：跟 MOMO專用工具 共用同一把 token
 function getTk() { try { return localStorage.getItem(TK) || ''; } catch (e) { return ''; } }
-function setTk(t) { try { t ? localStorage.setItem(TK, t) : localStorage.removeItem(TK); } catch (e) {} }
+function setTk(t) { if (!t && window.momoClearDevice) momoClearDevice(); try { t ? localStorage.setItem(TK, t) : localStorage.removeItem(TK); } catch (e) {} }
 async function api(body) { const r = await fetch(API, { method: 'POST', body: JSON.stringify(Object.assign({ token: getTk() }, body)) }); return r.json(); }
 
 function showLogin() { $('#loading').hidden = true; $('#app').hidden = true; $('#login').hidden = false; }

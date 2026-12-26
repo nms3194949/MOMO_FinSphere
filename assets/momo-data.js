@@ -23,8 +23,10 @@
   var TK = 'momo_data_token';
   var pending = null;   // 同時有多個請求時只跳一次登入框
 
+  // 登出或登入失效：清掉自用工具存在這台裝置的資料（清單在 momo-gate.js）
+  function forget() { window.momoClearDevice ? momoClearDevice() : keepClear(); }
   function getTk() { try { return localStorage.getItem(TK) || ''; } catch (e) { return ''; } }
-  function setTk(t) { if (!t && typeof keepClear === 'function') keepClear(); try { t ? localStorage.setItem(TK, t) : localStorage.removeItem(TK); } catch (e) {} }
+  function setTk(t) { if (!t) forget(); try { t ? localStorage.setItem(TK, t) : localStorage.removeItem(TK); } catch (e) {} }
 
   function post(body, url) {
     return fetch(url || API, { method: 'POST', body: JSON.stringify(body) }).then(function (r) {
@@ -330,6 +332,6 @@
     toGviz: toGviz,
     navMonitor: navMonitor,
     navSource: navSrc,
-    logout: function () { setTk(''); keepClear(); }
+    logout: function () { setTk(''); }
   };
 })();

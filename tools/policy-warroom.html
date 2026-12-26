@@ -293,7 +293,7 @@ async function api(body) {
 }
 // 統一登入：跟 MOMO專用工具 共用同一把 token
 function getTk() { try { return localStorage.getItem(TK) || ''; } catch (e) { return ''; } }
-function setTk(t) { try { t ? localStorage.setItem(TK, t) : localStorage.removeItem(TK); } catch (e) {} }
+function setTk(t) { if (!t && window.momoClearDevice) momoClearDevice(); try { t ? localStorage.setItem(TK, t) : localStorage.removeItem(TK); } catch (e) {} }
 
 let MKT = null, REV = { st: 'wait', map: {}, info: {} };   // REV：試算表「保單檢視總覽」
 const MKT_P = loadMkt();

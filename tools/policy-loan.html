@@ -177,6 +177,7 @@
     <p class="note">斷頭線以借款成數 90% 計算；未計入利息增加、匯率與費用，實際規則以保險公司條款為準。僅供試算參考，不構成投資或借款建議。</p>
   </div>
 
+  <script src="/MOMO_FinSphere/assets/momo-gate.js" data-lib></script>
   <script>
   (function () {
     var $ = function (id) { return document.getElementById(id); };
@@ -296,7 +297,7 @@
     var TK_KEY = 'momo_data_token', list = null;
     try { localStorage.removeItem('momo_pl_token'); } catch (e) {}
     var getTk = function () { try { return localStorage.getItem(TK_KEY) || ''; } catch (e) { return ''; } };
-    var setTk = function (t) { try { t ? localStorage.setItem(TK_KEY, t) : localStorage.removeItem(TK_KEY); } catch (e) {} };
+    var setTk = function (t) { if (!t && window.momoClearDevice) momoClearDevice(); try { t ? localStorage.setItem(TK_KEY, t) : localStorage.removeItem(TK_KEY); } catch (e) {} };
     var post = function (b) { return fetch(PL_API, { method: 'POST', body: JSON.stringify(b) }).then(function (r) { return r.json(); }); };
     function info(t, err) { $('pk-info').textContent = t; $('pk-info').className = 'pk-info' + (err ? ' err' : ''); }
     function showPick(on) { $('pk-login').hidden = on; $('pk-pick').hidden = !on; }

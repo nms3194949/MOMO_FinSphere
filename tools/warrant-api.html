@@ -448,7 +448,7 @@ function idbOpen(){
     if(typeof indexedDB==='undefined')return ng(new Error('no idb'));
     const r=indexedDB.open('momo-warrant',1);
     r.onupgradeneeded=()=>r.result.createObjectStore('kv');
-    r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error);
+    r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close();ok(r.result);};r.onerror=()=>ng(r.error);
   });
 }
 async function idbPut(k,v){const db=await idbOpen();return new Promise((ok,ng)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=()=>ng(t.error);t.onabort=()=>ng(t.error);});}
@@ -739,6 +739,7 @@ async function parseCSV(csv){
 }
 
 async function loadData(force=false){
+  if(window.momoLocked)return;   // 還沒登入：不讀也不存
   $('#btnFetch').disabled=true;$('#btnForce').disabled=true;
   $('#btnFetchMob').disabled=true;$('#btnForceMob').disabled=true;
   $('#sp1').style.display='inline-block';$('#btnText').textContent=force?'更新中...':'載入中...';

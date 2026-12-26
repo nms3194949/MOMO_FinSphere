@@ -8,6 +8,9 @@
  * - 每次登入都會登記成一台裝置（可取名字），到「登入裝置」頁（tools/devices.html）可以單獨登出某一台
  * - 打開自用頁時會在背景問一次後台：這台被登出了就清掉 token、回到密碼頁（同一個分頁 3 分鐘內只問一次）
  * - 更換密碼：MOMO_PrivateDataAPI → 指令碼屬性 PASSWORD 改掉 → 執行 resetTokens()，所有裝置要重新登入
+ * - 登出、被遠端登出、或打開時沒有登入：把自用工具存在這台裝置的資料一起清掉（清單在下面 PRIVATE）
+ *   新的自用頁如果會把讀到的資料存在裝置上，把名稱加進 PRIVATE；自己存的組合和設定不要加
+ * - 不擋畫面、只借用登出與清除功能的頁面：<script src="…/momo-gate.js" data-lib></script>
  * - 真正的保護在各個 API（沒有 token 讀不到資料）；這一頁只是擋住畫面，網頁原始碼在 GitHub 上看得到
  */
 (function () {
@@ -18,15 +21,42 @@
   var CHK = 'momo_tk_checked';    // sessionStorage：上次跟後台確認 token 還有效的時間
   try { localStorage.removeItem('momo_gate_v1'); } catch (e) {}   // 舊版密碼頁的紀錄，已停用
 
-  window.__momoPrivate = true; // 讓 momo-site.js 知道這是自用頁：不送 GA、不加公開頁尾
+  // ── 自用工具存在這台裝置的「讀來的資料」，登出時全部清掉（唯一的清單，momo-data.js 等都呼叫這裡）──
+  // 不清：使用者自己存的組合、偏好設定（momo_sim_presets_v1、momo_f3d_v1、常用工具、顯示方式…）
+  var PRIVATE = {
+    ls: ['cmv2_last',                              // 全球資金輪動
+      'fund_radar_v48', 'fund_radar_th_v1',        // 基金戰情室
+      'momo_pw_sum', 'momo_me_health',             // 專用工具首頁的今日狀態
+      'momo_policy_loan_v1',                       // 保單借款試算：帶入的保單金額
+      'momo-ts3', 'momo-exp3'],                    // 權證工具箱的暫存時間
+    db: ['momo_nav_cache', 'momo_season_snapshot', 'momo_sim_snapshot', 'momo-warrant'],
+    cache: /^momo-warrant/                         // Cache Storage
+  };
+  window.momoClearDevice = function () {
+    PRIVATE.ls.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+    var jobs = PRIVATE.db.map(function (n) {
+      return new Promise(function (done) {
+        try { var q = indexedDB.deleteDatabase(n); q.onsuccess = q.onerror = q.onblocked = done; } catch (e) { done(); }
+      });
+    });
+    if (window.caches) jobs.push(caches.keys().then(function (ks) {
+      return Promise.all(ks.filter(function (k) { return PRIVATE.cache.test(k); }).map(function (k) { return caches.delete(k); }));
+    }).catch(function () {}));
+    return Promise.race([Promise.all(jobs), new Promise(function (done) { setTimeout(done, 1500); })]);   // 最多等 1.5 秒
+  };
+
+  var LIB = document.currentScript && document.currentScript.hasAttribute('data-lib');
+  if (!LIB) window.__momoPrivate = true; // 讓 momo-site.js 知道這是自用頁：不送 GA、不加公開頁尾
 
   // 不讓搜尋引擎收錄
+  if (!LIB) {
   var m = document.createElement('meta');
   m.name = 'robots'; m.content = 'noindex,nofollow';
   document.head.appendChild(m);
+  }
 
   // iPhone／iPad：點小字輸入框時不自動放大（iOS 仍可用兩指縮放；Android 沒這問題，不動）
-  if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+  if (!LIB && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))) {
     document.addEventListener('DOMContentLoaded', function () {
       var v = document.querySelector('meta[name="viewport"]');
       if (v && !/maximum-scale/.test(v.content)) v.content += ', maximum-scale=1';
@@ -53,13 +83,15 @@
   window.momoGateLogout = function () {
     var t = token();
     try { localStorage.removeItem(TK); sessionStorage.removeItem(CHK); } catch (e) {}
-    try { indexedDB.deleteDatabase('momo_nav_cache'); } catch (e) {}   // momo-data.js 留的淨值暫存
-    var go = function () { location.reload(); };
+    var cleared = momoClearDevice();
+    var go = function () { cleared.then(function () { location.reload(); }); };
     if (!t) return go();
     var timer = setTimeout(go, 4000);
     fetch(API, { method: 'POST', body: JSON.stringify({ op: 'logout', token: t }) })
       .catch(function () {}).then(function () { clearTimeout(timer); go(); });
   };
+
+  if (LIB) return;
 
   if (ok()) {
     // 背景確認：這台是不是已經被別的裝置登出了
@@ -71,8 +103,8 @@
         .then(function (j) {
           if (j.ok) { try { sessionStorage.setItem(CHK, String(Date.now())); } catch (e) {} return; }
           if (j.auth === false && token() === t0) {
-            try { localStorage.removeItem(TK); sessionStorage.removeItem(CHK); indexedDB.deleteDatabase('momo_nav_cache'); } catch (e) {}
-            location.reload();
+            try { localStorage.removeItem(TK); sessionStorage.removeItem(CHK); } catch (e) {}
+            momoClearDevice().then(function () { location.reload(); });
           }
         })
         .catch(function () {});   // 連不到後台時不動，資料 API 本身仍會擋
@@ -80,7 +112,11 @@
     return;
   }
 
-  // 未登入：先藏起整頁內容
+  // 未登入：清掉上次登入留下的資料，並告訴頁面先不要讀寫資料（登入後會重新載入）
+  window.momoLocked = true;
+  momoClearDevice();
+
+  // 先藏起整頁內容
   var hide = document.createElement('style');
   hide.id = 'momo-gate-hide';
   hide.textContent = 'html{visibility:hidden!important;background:#f6f1e7!important}' +

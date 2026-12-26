@@ -330,6 +330,7 @@ table.hm tr.row td { box-shadow: inset 0 0 0 1px #0C152A33; }
   var touched = false;
   document.addEventListener('pointerdown', function () { touched = true; }, { passive: true, once: true });
   function load() {
+    if (window.momoLocked) return;   // 還沒登入：不讀也不存
     if (/[?&]fixture=1/.test(location.search)) { start(fixture()); return; }
     // 先畫上次成功的資料（立即有畫面），同時到背景抓最新的
     var shown = null;
