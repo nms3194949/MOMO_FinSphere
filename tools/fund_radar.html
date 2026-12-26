@@ -3,12 +3,13 @@
 <head>
   <!-- 自用工具：密碼頁（需放最前面） -->
   <script src="/MOMO_FinSphere/assets/momo-gate.js"></script>
-  <script src="/MOMO_FinSphere/assets/momo-data.js?v=6"></script>
+  <script src="/MOMO_FinSphere/assets/momo-data.js?v=7"></script>
   <meta name="robots" content="noindex,nofollow">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>基金戰情室｜自用</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/assets/momo-base.css" />
   <style>
     :root {
       --bg: #0f172a; --card: #1e293b; --card-2: #111c33; --line: #334155; --text: #f1f5f9; --text-2: #cbd5e1; --muted: #94a3b8; --dim: #64748b;
@@ -120,9 +121,9 @@
   </style>
   <link rel="icon" href="/MOMO_FinSphere/assets/icons/fund_radar.svg?v=2" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <script defer src="/MOMO_FinSphere/assets/momo-site.js"></script>
 </head>
 <body>
+  <script src="/MOMO_FinSphere/assets/momo-site.js"></script><!-- 放 body 開頭：品牌列跟第一次畫面一起出現 -->
 <div class="container">
   <h1>🎯 基金戰情室</h1>
   <p class="subtitle">近 1 年回撤監控・NAV 報酬排行</p>
@@ -218,12 +219,15 @@
     }
     return out;
   }
+  // 滑動視窗最大值：用單調佇列，每筆只進出一次（以前每筆都回頭看 250 筆）
   function rollingMax(arr, n) {
-    const out = new Array(arr.length);
+    const out = new Array(arr.length), q = [];
+    let h = 0;
     for (let i = 0; i < arr.length; i++) {
-      let m = -Infinity;
-      for (let k = Math.max(0, i - n + 1); k <= i; k++) if (arr[k] > m) m = arr[k];
-      out[i] = m;
+      while (q.length > h && arr[q[q.length - 1]] <= arr[i]) q.pop();
+      q.push(i);
+      if (q[h] <= i - n) h++;
+      out[i] = arr[q[h]];
     }
     return out;
   }
@@ -574,8 +578,10 @@
     thresholds.funds = j.funds || {};
   }
 
+  let shownNewest = 0, thUsed = '';
   function useData(json, label) {
-    const newest = processData(json.headers, json.data);
+    thUsed = JSON.stringify(thresholds);
+    const newest = shownNewest = processData(json.headers, json.data);
     render();
     return newest;
   }
@@ -608,10 +614,12 @@
       return;
     }
     await thPromise;
+    // 跟畫面上的快取一模一樣就不用重算、重畫（門檻也沒變的時候）
+    const same = hasCache && JSON.stringify([rawCache.headers, rawCache.data]) === JSON.stringify([json.headers, json.data]) && JSON.stringify(thresholds) === thUsed;
     json.timestamp = Date.now();
     rawCache = json;
     const cachedOk = ls.set(CACHE_KEY, JSON.stringify(json));   // 資料太大存不進去也沒關係，只是下次沒有快取
-    const newest = useData(json);
+    const newest = same ? shownNewest : useData(json);
     loading.style.display = 'none';
     const d = new Date(newest);
     status.textContent = `✅ 已更新 ${new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' })}・最新 NAV ${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}` + (cachedOk ? '' : '・（資料量大，未存快取）');
@@ -647,7 +655,8 @@
 
   // ---------- 事件 ----------
   $('chips').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; state.filter = b.dataset.f; render(); });
-  $('search').addEventListener('input', (e) => { state.q = e.target.value; render(); });
+  let qT = 0;   // 打字時停 0.15 秒才重畫
+  $('search').addEventListener('input', (e) => { state.q = e.target.value; clearTimeout(qT); qT = setTimeout(render, 150); });
   document.querySelectorAll('.view-btn').forEach((b) => b.addEventListener('click', () => { state.view = b.dataset.view; ls.set('fund_radar_view', state.view); render(); }));
   $('btn-update').addEventListener('click', manualUpdate);
   $('btn-refresh').addEventListener('click', forceReload);

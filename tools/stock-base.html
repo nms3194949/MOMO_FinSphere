@@ -57,8 +57,9 @@
   ]
 }
   </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;800&display=swap">
+  <link rel="preload" href="/assets/fonts/serif-800-0.v1.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/momo-base.css" />
+  <link rel="stylesheet" href="/assets/momo-serif.css" />
   <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js" defer></script>
   <style>
     :root {
@@ -151,6 +152,8 @@
     .ok { color: var(--green); } .ng { color: var(--red); } .na { color: var(--muted); }
     .pass { color: var(--green); font-weight: 800; }
     .cards { display: none; gap: 10px; }
+    /* 畫面外的卡片先不排版，一千多檔也能順順滑 */
+    #t-market .cards > .card, #t-breakout .cards > .card { content-visibility: auto; contain-intrinsic-size: auto 230px; }
     .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; cursor: pointer; }
     .card-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .card-g { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 10px; margin-top: 10px; font-size: 13px; }
@@ -442,11 +445,12 @@
       var x = s.seed_snapshot; if (!x) return '';
       return '<span class="sub">快照 ' + esc(x.date) + '：收 ' + num(x.close) + '、S3 ' + num(x.s3, 2, '%') + '、S4 ' + (x.s4 != null ? num(x.s4, 2, '%') : esc(x.s4_note || '—')) + '（未驗證）</span>';
     }
+    var PHONE = window.matchMedia('(max-width: 760px)');   // 跟 CSS 的切換寬度一致：手機看卡片、電腦看表格
     function table(id, rows, showWatch, isNeg) {
-      var el = $(id);
+      var el = $(id), phone = PHONE.matches;
       if (!rows.length) { el.innerHTML = '<div class="empty">目前沒有符合的個股</div>'; return; }
       var th = COLS.map(function (c) { var ar = S.sort && S.sort.k === c[0] ? (S.sort.dir > 0 ? ' ▲' : ' ▼') : ''; return '<th class="' + (c[2] || '') + '" data-k="' + c[0] + '">' + c[1] + '<span class="ar">' + ar + '</span></th>'; }).join('');
-      var trs = rows.map(function (s) {
+      var trs = phone ? '' : rows.map(function (s) {
         var sp = s.spread_pct || {};
         return '<tr data-t="' + esc(s.ticker) + '">' +
           '<td class="l"><span class="tk">' + esc(s.ticker) + '</span> <span class="nm">' + esc(s.name) + '</span><span class="sub">' + esc(s.market === 'TPEx' ? '上櫃' : '上市') + (s.industry ? '・' + esc(s.industry) : '') + (showWatch && s.seed_priority ? '・原始 ' + esc(s.seed_priority) : '') + '</span></td>' +
@@ -463,7 +467,7 @@
           '<td class="l">' + (flags(s.risk_flags) || '<span class="na">—</span>') + '</td>' +
           '<td class="l">' + dyn(s) + '</td></tr>';
       }).join('');
-      var cards = rows.map(function (s) {
+      var cards = !phone ? '' : rows.map(function (s) {
         var sp = s.spread_pct || {};
         return '<div class="card" data-t="' + esc(s.ticker) + '"><div class="card-h"><div><span class="tk">' + esc(s.ticker) + '</span> <span class="nm">' + esc(s.name) + '</span></div>' + badge(s.status) + '</div>' +
           '<div class="card-g"><div><span>評分</span><b>' + (s.score != null ? num(s.score, 0) : (s.known_score != null ? num(s.known_score, 0) + '/' + num(s.available_max_score, 0) : '—')) + '</b></div>' +
@@ -480,8 +484,10 @@
         var k = h.getAttribute('data-k'); if (!k) return;
         h.onclick = function () { S.sort = S.sort && S.sort.k === k ? { k: k, dir: -S.sort.dir } : { k: k, dir: ['pos', 's4', 's3', 'tk', 'st', 'vol'].indexOf(k) >= 0 ? 1 : -1 }; render(); };
       });
-      el.querySelectorAll('[data-t]').forEach(function (r) { r.onclick = function () { openDetail(r.getAttribute('data-t')); }; });
+      el.onclick = function (e) { var r = e.target.closest('[data-t]'); if (r && el.contains(r)) openDetail(r.getAttribute('data-t')); };   // 整個清單只綁一次，不用每列各綁
     }
+    // 轉向或改視窗大小跨過 760px 時，換成另一種版面
+    (PHONE.addEventListener ? PHONE.addEventListener.bind(PHONE, 'change') : PHONE.addListener.bind(PHONE))(function () { if (S.latest) render(); });
 
     // ---------- 篩選 ----------
     function buildFilters(rows) {
@@ -542,7 +548,10 @@
       $('f-summary').textContent = '共 ' + all.length + ' 檔候選，依目前條件顯示 ' + rows.length + ' 檔。' + (S.preset === 'pick' && !rows.length ? '精選暫時沒有符合的個股，可改看「差一步」或放寬流動性。' : '');
       table('t-market', sortRows(rows));
     }
-    ['f-q', 'f-bd', 'f-pos', 'f-s4', 'f-liq', 'f-ind'].forEach(function (id) { var e = $(id); if (e) e.addEventListener('input', renderMarket); });
+    // 打字搜尋：停 0.15 秒才重畫清單，輸入時不卡
+    var qT = 0;
+    $('f-q').addEventListener('input', function () { clearTimeout(qT); qT = setTimeout(renderMarket, 150); });
+    ['f-bd', 'f-pos', 'f-s4', 'f-liq', 'f-ind'].forEach(function (id) { var e = $(id); if (e) e.addEventListener('input', renderMarket); });
     $('f-reset').onclick = function () {
       $('f-q').value = ''; $('f-bd').value = '0'; $('f-pos').value = ''; $('f-s4').value = ''; $('f-ind').value = ''; $('f-liq').value = 'amt500';
       S.statusFilter = {}; S.ex = { broken: true, loss: false, anomaly: true }; S.preset = 'pick'; buildFilters(S.market || []); renderMarket();
