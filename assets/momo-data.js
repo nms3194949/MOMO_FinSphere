@@ -24,7 +24,7 @@
   var pending = null;   // 同時有多個請求時只跳一次登入框
 
   function getTk() { try { return localStorage.getItem(TK) || ''; } catch (e) { return ''; } }
-  function setTk(t) { try { t ? localStorage.setItem(TK, t) : localStorage.removeItem(TK); } catch (e) {} }
+  function setTk(t) { if (!t && typeof keepClear === 'function') keepClear(); try { t ? localStorage.setItem(TK, t) : localStorage.removeItem(TK); } catch (e) {} }
 
   function post(body, url) {
     return fetch(url || API, { method: 'POST', body: JSON.stringify(body) }).then(function (r) {
@@ -100,17 +100,54 @@
 
   function navSrc() { try { return localStorage.getItem(SRC_KEY) === 'sheet' ? 'sheet' : 'cloud'; } catch (e) { return 'cloud'; } }
 
+  // 雲端副本在這台裝置留 10 分鐘：連續開好幾個工具時不用每頁重新下載整份淨值。
+  // 登出、切換來源、更新雲端副本時一起清掉；背景比對（checkStale）照常執行，有更新的淨值一樣會提醒。
+  var KEEP = 'momo_nav_cache', KEEP_MS = 10 * 6e4, firstSnap = true;
+  function keepDb(cb) {
+    try {
+      var q = indexedDB.open(KEEP, 1);
+      q.onupgradeneeded = function () { q.result.createObjectStore('s'); };
+      q.onsuccess = function () { cb(q.result); }; q.onerror = q.onblocked = function () { cb(null); };
+    } catch (e) { cb(null); }
+  }
+  function keepGet() {
+    return new Promise(function (ok) {
+      setTimeout(function () { ok(null); }, 1500);   // 讀本機暫存最多等 1.5 秒，讀不到就照常下載
+      keepDb(function (db) {
+        if (!db) return ok(null);
+        try {
+          var g = db.transaction('s').objectStore('s').get('j');
+          g.onsuccess = function () { var v = g.result; db.close(); ok(v && Date.now() - v.t < KEEP_MS && v.t <= Date.now() ? v.j : null); };
+          g.onerror = function () { db.close(); ok(null); };
+        } catch (e) { db.close(); ok(null); }
+      });
+    });
+  }
+  function keepPut(j) {
+    keepDb(function (db) {
+      if (!db) return;
+      try { var tx = db.transaction('s', 'readwrite'); tx.objectStore('s').put({ t: Date.now(), j: j }, 'j'); tx.oncomplete = tx.onabort = function () { db.close(); }; } catch (e) { db.close(); }
+    });
+  }
+  function keepClear() { try { indexedDB.deleteDatabase(KEEP); } catch (e) {} }
+
   function snapshot() {
     if (snapP) return snapP;
     var get = function (tk) { return post({ token: tk }, NAV_URL); };
     var t = getTk();
-    snapP = (t ? Promise.resolve(t) : login()).then(get).then(function (j) {
-      if (j.auth === false) { setTk(''); return login().then(get); }
-      return j;
-    }).then(function (j) {
-      if (!j.ok || !j.tabs || !j.tabs[DB_GID]) throw new Error(j.error || '雲端副本格式不對');
-      return j;
-    });
+    var fresh = function () {
+      return (t ? Promise.resolve(t) : login()).then(get).then(function (j) {
+        if (j.auth === false) { setTk(''); return login().then(get); }
+        return j;
+      }).then(function (j) {
+        if (!j.ok || !j.tabs || !j.tabs[DB_GID]) throw new Error(j.error || '雲端副本格式不對');
+        keepPut(j);
+        return j;
+      });
+    };
+    // 只有剛打開頁面的第一次用暫存；在頁面上按「重新讀取」一定重新下載
+    snapP = t && firstSnap ? keepGet().then(function (j) { if (j) { j.kept = true; return j; } return fresh(); }) : fresh();
+    firstSnap = false;
     var clear = function () { snapP = null; };
     snapP.then(function () { setTimeout(clear, 20000); }, clear);   // 同一次載入共用一份，之後按「重新讀取」會重抓
     return snapP;
@@ -195,6 +232,7 @@
         });
         if (diff) why.push('試算表最近幾天有 ' + diff + ' 筆淨值比副本新');
       }
+      if (why.length && j.kept) { keepClear(); why = ['有新的淨值，重新整理頁面就會更新']; }   // 舊的只是這台裝置的暫存，不是雲端副本
       stale = why.length ? why : null; paint();
     }).catch(function () {});   // 比對失敗不影響使用
   }
@@ -248,6 +286,7 @@
   }
   // 清掉頁面自己的暫存再重新整理，確保看到的就是選的那個來源
   function reloadPage() {
+    keepClear();
     try { localStorage.removeItem('fund_radar_v48'); } catch (e) {}
     var done = false, go = function () { if (!done) { done = true; location.reload(); } };
     try { var q = indexedDB.deleteDatabase('momo_sim_snapshot'); q.onsuccess = q.onerror = q.onblocked = go; } catch (e) { go(); }
@@ -291,6 +330,6 @@
     toGviz: toGviz,
     navMonitor: navMonitor,
     navSource: navSrc,
-    logout: function () { setTk(''); }
+    logout: function () { setTk(''); keepClear(); }
   };
 })();
