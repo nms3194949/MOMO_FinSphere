@@ -34,8 +34,14 @@ MOMO雙贏策略旗下的工具與數據網站：配息現金流試算、景氣�
    <link rel="icon" href="/favicon.ico" sizes="48x48">
    <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+   <link rel="preload" href="/assets/fonts/serif-800-0.v1.woff2" as="font" type="font/woff2" crossorigin>
+   <link rel="stylesheet" href="/assets/momo-base.css">
+   <link rel="stylesheet" href="/assets/momo-serif.css">
    <script defer src="/MOMO_FinSphere/assets/momo-site.js"></script>
    ```
+   字型與手感設定放在 `nms3194949.github.io` 的 `assets/`（三個網站共用），不要再引用 Google Fonts。
+   頁面沒有自己的頁首時，把 `momo-site.js` 改放在 `<body>` 開頭、拿掉 `defer`，品牌列才不會晚一步把內容往下推。
+   Chart.js 用 `defer`，匯出圖片、Excel 這類大檔等按下按鈕才下載。
 2. 在 `index.html`（數據與分析工具區）與 `tools/index.html` 各加一張工具卡片
 3. 在 `sitemap.xml` 加網址
 
