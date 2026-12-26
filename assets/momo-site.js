@@ -4,6 +4,8 @@
  * 2. 追蹤 LINE / IG / Threads 點擊（line_click、instagram_click、threads_click，含 link_location）
  * 3. 在每頁底部加上統一頁尾：部落格、工具、LINE、IG、Threads 連結＋免責聲明
  *    若頁面已有 <footer id="momo-footer">（例如首頁），就不再重複加。
+ * 4. 沒有頁首的頁面，在最上面加品牌列
+ * 5. 站內連結預先載入　6. 滑出畫面的動畫先停
  * 用法：<script defer src="/MOMO_FinSphere/assets/momo-site.js"></script>
  */
 (function () {
@@ -46,10 +48,16 @@
   }
   if (!window.__momoGa && !PRIVATE && !FRAMED) {
     window.__momoGa = true;
-    var s = document.createElement('script');
-    s.async = true;
-    s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
-    document.head.appendChild(s);
+    // 等畫面載完再下載 GA，不跟頁面搶網路和 CPU；在那之前的事件先排在 dataLayer，不會漏
+    var loadGa = function () {
+      setTimeout(function () {
+        var s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
+        document.head.appendChild(s);
+      }, 0);
+    };
+    if (document.readyState === 'complete') loadGa(); else window.addEventListener('load', loadGa, { once: true });
     window.gtag('js', new Date());
     window.gtag('config', GA_ID);
   }
@@ -166,7 +174,39 @@
     }
   }
 
-  function boot() { if (FRAMED) return; injectTopbar(); injectFooter(); }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-  else boot();
+  /* ---------- 5. 換頁提速：手指碰到（滑鼠移到）站內連結時就先抓那一頁 ---------- */
+  function warmLinks() {
+    var seen = {}, c = navigator.connection;
+    if (c && c.saveData) return;
+    function warm(e) {
+      var a = e.target && e.target.closest && e.target.closest('a[href]');
+      if (!a || a.origin !== location.origin || a.hasAttribute('download')) return;
+      var p = a.pathname;
+      if (p === location.pathname || seen[p] || !/(\/|\.html?)$/.test(p)) return;
+      seen[p] = 1;
+      fetch(p + a.search, { credentials: 'same-origin' }).catch(function () {});
+    }
+    document.addEventListener('touchstart', warm, { passive: true, capture: true });   // 有這個監聽，iOS 的 :active 按壓效果才會作用
+    document.addEventListener('mouseover', warm, { passive: true });
+  }
+
+  /* ---------- 6. 滑出畫面的循環動畫先停（SVG 動畫每一格都要重畫，看不到時不用浪費） ---------- */
+  function pauseOffscreen() {
+    var list = document.querySelectorAll('.mri-core');
+    if (!list.length || !window.IntersectionObserver) return;
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (x) { x.target.classList.toggle('momo-off', !x.isIntersecting); });
+    });
+    list.forEach(function (g) { io.observe(g.ownerSVGElement || g); });
+  }
+
+  // 沒有自己頁首的頁面，把這個檔案放在 <body> 開頭（不加 defer）：品牌列在第一次畫面就在，不會載入後才把內容往下推
+  function boot() { injectTopbar(); injectFooter(); pauseOffscreen(); }
+  if (!FRAMED) {
+    warmLinks();
+    if (document.readyState === 'loading') {
+      if (document.body) injectTopbar();
+      document.addEventListener('DOMContentLoaded', boot);
+    } else boot();
+  }
 })();

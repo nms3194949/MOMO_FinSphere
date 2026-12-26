@@ -33,6 +33,9 @@
     });
   }
 
+  // iOS 要有觸控監聽，按鈕的按壓效果（:active）才會作用；沒有載入 momo-site.js 的自用頁也需要
+  document.addEventListener('touchstart', function () {}, { passive: true });
+
   // 給後台登記用：瀏覽器資訊（iPad 新版會假裝成 Mac，用觸控點數分辨）
   window.momoDeviceInfo = function (name) {
     var ua = navigator.userAgent || '';
@@ -50,6 +53,7 @@
   window.momoGateLogout = function () {
     var t = token();
     try { localStorage.removeItem(TK); sessionStorage.removeItem(CHK); } catch (e) {}
+    try { indexedDB.deleteDatabase('momo_nav_cache'); } catch (e) {}   // momo-data.js 留的淨值暫存
     var go = function () { location.reload(); };
     if (!t) return go();
     var timer = setTimeout(go, 4000);
@@ -67,7 +71,7 @@
         .then(function (j) {
           if (j.ok) { try { sessionStorage.setItem(CHK, String(Date.now())); } catch (e) {} return; }
           if (j.auth === false && token() === t0) {
-            try { localStorage.removeItem(TK); sessionStorage.removeItem(CHK); } catch (e) {}
+            try { localStorage.removeItem(TK); sessionStorage.removeItem(CHK); indexedDB.deleteDatabase('momo_nav_cache'); } catch (e) {}
             location.reload();
           }
         })

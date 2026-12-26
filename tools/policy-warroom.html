@@ -7,6 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>保單戰情室｜自用</title>
 <meta name="theme-color" content="#0c152a" />
+  <link rel="stylesheet" href="/assets/momo-base.css" />
 <style>
   :root {
     --bg: #f6f1e7; --surface: #fffdf8; --ink: #0c152a; --ink-2: #44506a; --muted: #7a8296;
@@ -869,7 +870,7 @@ $('#fRoom').addEventListener('change', () => {
 
 // ── 市場建議：MRI × S&P 500 季節性 × 各市場資金流向（讀網站每日快照，不經 GAS） ──
 async function loadMkt() {
-  const get = u => fetch('/MOMO_FinSphere/data/' + u + '?t=' + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null);
+  const get = u => fetch('/MOMO_FinSphere/data/' + u, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
   const [mri, seas, flow] = await Promise.all([get('mri.json'), get('spx-seasonality.json'), get('seasonal-flow.json')]);
   if (!mri || !flow) return;
   const A = {}; (flow.assets || []).forEach(a => { A[a.key] = a; });

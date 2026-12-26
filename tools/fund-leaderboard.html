@@ -7,7 +7,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>基金龍虎榜｜自用</title>
 <meta name="theme-color" content="#0c152a">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/assets/momo-base.css" />
 <style>
   :root { --bg:#f6f1e7; --card:#fffdf8; --ink:#0c152a; --mut:#7a8296; --line:#e4dccb; --gold:#a88a3d; --up:#d23b2c; --dn:#1f8a4c; }
   * { box-sizing:border-box; } body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.6 -apple-system,'PingFang TC','Noto Sans TC','Microsoft JhengHei',sans-serif; }
@@ -67,17 +68,22 @@ const num = s => s === '' || s == null ? null : Number(String(s).replace(/,/g, '
 const f = (x, d = 2) => x == null || isNaN(x) ? '—' : (x > 0 ? '+' : '') + x.toFixed(d);
 const cl = x => x == null ? '' : x >= 0 ? 'up' : 'dn';
 const GAS = 'https://script.google.com/macros/s/AKfycbw1_KrYAH7Posl9hV4_i5zuSMBn8swxaREWUkKr5Uyaf1L9jYEl14QanTRp_4pkerUw/exec?plus=1';
+const DOM_READY = new Promise(r => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', r, { once: true }) : r());   // 圖表庫用 defer 載入（不擋畫面），這時一定已經好了
+let SIG = '';
 function take(d, live) {
   if (!d || !(d.full || []).length) return false;
+  const sig = JSON.stringify({ ...d, ok: 0 });
+  if (D && sig === SIG) { document.getElementById('asof').textContent = (live ? '即時 ' : '快照 ') + (d.asOf || ''); return true; }   // 跟畫面上的一樣就不重畫
+  SIG = sig;
   D = d; document.getElementById('asof').textContent = (live ? '即時 ' : '快照 ') + (d.asOf || '');
   init(); return true;
 }
 (async () => {
   let shown = false;
-  try { const r = await fetch('/MOMO_FinSphere/data/leaderboard-plus.json?t=' + Date.now()); if (r.ok) shown = take(await r.json(), false); } catch (e) {}
+  try { const r = await fetch('/MOMO_FinSphere/data/leaderboard-plus.json', { cache: 'no-cache' }); if (r.ok) { const d = await r.json(); await DOM_READY; shown = take(d, false); } } catch (e) {}
   try {
     const ac = new AbortController(); setTimeout(() => ac.abort(), 20000);
-    const r = await fetch(GAS, { signal: ac.signal }); const d = await r.json();
+    const r = await fetch(GAS, { signal: ac.signal }); const d = await r.json(); await DOM_READY;
     if (d && d.ok) shown = take(d, true) || shown;
   } catch (e) {}
   if (!shown) document.getElementById('box').textContent = '讀不到資料：請確認龍虎榜 GAS 已加上 ?plus=1 並重新部署、且 lbpRunAll 跑過。';

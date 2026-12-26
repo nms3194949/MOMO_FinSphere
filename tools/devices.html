@@ -9,6 +9,7 @@
 <meta name="theme-color" content="#f6f1e7">
 <link rel="icon" href="/MOMO_FinSphere/assets/icons/devices.svg?v=1" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/assets/momo-base.css" />
 <style>
   :root {
     --bg: #f6f1e7; --surface: #fffdf8; --ink: #0c152a; --ink-2: #44506a; --muted: #7a8296;
@@ -51,6 +52,7 @@
 </style>
 </head>
 <body>
+  <script src="/MOMO_FinSphere/assets/momo-site.js"></script><!-- 放 body 開頭：品牌列跟第一次畫面一起出現 -->
 <header><div class="wrap hdr"><a href="/MOMO_FinSphere/me/">← MOMO專用工具</a><a href="#" id="reload">重新整理</a></div></header>
 <main class="wrap">
   <h1>登入裝置</h1>
@@ -66,7 +68,7 @@
     <b>名稱怎麼來：</b>登入時可以自己取名字；沒取的話，會用手機或電腦的種類加瀏覽器，例如「iPhone · Safari」。點「詳細」可以看完整的瀏覽器資訊。後台看不到 IP 或地點。
   </p>
 </main>
-<script src="/MOMO_FinSphere/assets/momo-data.js"></script>
+<script src="/MOMO_FinSphere/assets/momo-data.js?v=7"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -157,6 +159,5 @@
   load();
 })();
 </script>
-<script defer src="/MOMO_FinSphere/assets/momo-site.js"></script>
 </body>
 </html>

@@ -15,6 +15,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="icon" href="/MOMO_FinSphere/assets/icons/me.svg?v=2" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/assets/momo-base.css" />
   <style>
     :root {
       --bg: #f6f1e7; --surface: #fffdf8; --ink: #0c152a; --ink-2: #44506a; --muted: #7a8296;
@@ -240,7 +241,7 @@
     </div>
   </main>
 
-  <script src="/MOMO_FinSphere/assets/momo-data.js"></script>
+  <script src="/MOMO_FinSphere/assets/momo-data.js?v=7"></script>
   <script src="/MOMO_FinSphere/assets/automation-rules.js"></script>
   <script>
   (function () {
@@ -292,7 +293,7 @@
       })).then(function () { var c = MOMO_AUTO.evaluate(j).alerts; H = { t: j.generatedAt, bad: c.filter(function (a) { return a.state === 'bad'; }).length, warn: c.filter(function (a) { return a.state === 'warn'; }).length }; set('momo_me_health', H); health(H); });
     }).catch(function () { if (!H) tile('tHealth', 'warn', '—', '讀取失敗'); });
 
-    fetch('/MOMO_FinSphere/data/mri-latest.json?t=' + Date.now()).then(function (r) { return r.json(); }).then(function (m) {
+    fetch('/MOMO_FinSphere/data/mri-latest.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (m) {
       tile('tMri', m.value >= 80 ? 'bad' : m.value >= 60 ? 'warn' : 'ok', m.value, m.band + '・' + m.as_of.slice(5).replace('-', '/'));
     }).catch(function () { tile('tMri', '', '—', '讀取失敗'); });
 

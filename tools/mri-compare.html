@@ -2,13 +2,14 @@
 <html lang="zh-Hant-TW">
 <head>
 <script src="/MOMO_FinSphere/assets/momo-gate.js"></script>
-<script src="/MOMO_FinSphere/assets/momo-data.js"></script>
+<script src="/MOMO_FinSphere/assets/momo-data.js?v=7"></script>
 <meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>MRI 指數版 vs 基金版｜自用</title>
 <meta name="theme-color" content="#0c152a" />
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/assets/momo-base.css" />
 <style>
   :root {
     --bg: #f6f1e7; --surface: #fffdf8; --ink: #0c152a; --ink-2: #44506a; --muted: #7a8296;
@@ -145,6 +146,7 @@ const cell = c => {
 const rows = r => ((r.table && r.table.rows) || []).map(x => (x.c || []).map(cell));
 const cols = r => ((r.table && r.table.cols) || []).map(c => String(c.label || '').trim());
 
+const DOM_READY = new Promise(r => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', r, { once: true }) : r());   // 圖表庫用 defer 載入（不擋畫面），這時一定已經好了
 let ALL = [], chart = null, RANGE = '1095', MODE = 'ma';
 
 async function load() {
@@ -152,8 +154,9 @@ async function load() {
     const [lab, sum, pub, px] = await Promise.all([
       gviz('MRI_Index_Lab'),
       gviz('MRI_Index_Summary', { headers: 0, range: 'A1:H40' }),
-      fetch('/MOMO_FinSphere/data/mri.json?t=' + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null),
-      gviz('MRI_Index_Data', { tq: 'select * order by A desc limit 8' }).catch(() => null)
+      fetch('/MOMO_FinSphere/data/mri.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null),
+      gviz('MRI_Index_Data', { tq: 'select * order by A desc limit 8' }).catch(() => null),
+      DOM_READY
     ]);
     const H = cols(lab), R = rows(lab);
     const ci = n => H.indexOf(n);
