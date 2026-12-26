@@ -7,8 +7,10 @@
   <title>MCS 景氣循環儀表板｜MOMO財商智庫</title>
   <meta name="theme-color" content="#f6f1e7" />
   
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://mcs-worker.nms3194949.workers.dev" crossorigin>
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
+  <link rel="stylesheet" href="/assets/momo-base.css" />
   <style>
     :root {
       --deep: #f6f1e7; --card: #fffdf8; --ink: #0c152a; --ink-2: #44506a; --muted: #7a8296;
@@ -161,9 +163,9 @@
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <script defer src="/MOMO_FinSphere/assets/momo-site.js"></script>
 </head>
 <body>
+  <script src="/MOMO_FinSphere/assets/momo-site.js"></script><!-- 放 body 開頭：品牌列跟第一次畫面一起出現 -->
 <div class="page">
   
   <div class="page-header-row">
@@ -711,10 +713,10 @@
     }
   };
 
-  async function loadMcsHistory(latestScore = null) {
+  async function loadMcsHistory(latestScore = null, req = null) {
     try {
       // 呼叫真實歷史數據 API
-      const res = await fetch(`${API_BASE}/history`, { cache: 'no-store' });
+      const res = await (req || fetch(`${API_BASE}/history`, { cache: 'no-store' }));
       if(!res.ok) return; // 若無歷史數據，直接結束
 
       const json = await res.json();
@@ -770,11 +772,14 @@
   document.addEventListener('DOMContentLoaded', async () => {
     setActiveProfileButton(currentProfile);
     
+    // 0. 歷史走勢同時開始下載（不用等最新分數回來才開始）
+    const history = fetch(`${API_BASE}/history`, { cache: 'no-store' });
+    history.catch(() => {});
     // 1. 先載入最新數據
     const latestScore = await loadMcs(currentProfile);
     
     // 2. 只有在拿到最新分數後，才去載入歷史走勢
-    loadMcsHistory(latestScore);
+    loadMcsHistory(latestScore, history);
 
     document.querySelectorAll('.profile-toggle').forEach(btn => {
       btn.addEventListener('click', async () => {

@@ -9,8 +9,9 @@
 <title>基金屬性立體圖｜自用 - MOMO財商智庫</title>
 <link rel="icon" href="/MOMO_FinSphere/assets/icons/fund-3d.svg?v=1" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/momo-base.css" />
+  <link rel="stylesheet" href="/assets/momo-serif-700.css" />
+  <link rel="stylesheet" href="/assets/momo-serif-900.css" />
 <style>
   :root{
     --bg:#f6f1e7; --surface:#fffdf8; --surface-2:#faf6ec;
@@ -91,10 +92,10 @@
     .fld{min-width:calc(50% - 8px)}
   }
 </style>
-<script src="/MOMO_FinSphere/assets/momo-data.js?v=6"></script>
-<script defer src="/MOMO_FinSphere/assets/momo-site.js"></script>
+<script src="/MOMO_FinSphere/assets/momo-data.js?v=7"></script>
 </head>
 <body>
+  <script src="/MOMO_FinSphere/assets/momo-site.js"></script><!-- 放 body 開頭：品牌列跟第一次畫面一起出現 -->
 <div class="wrap">
   <div class="top">
     <a class="back" href="/MOMO_FinSphere/me/">← 專用工具</a>
@@ -200,7 +201,7 @@
 </div>
 <datalist id="fundList"></datalist>
 
-<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-gl3d-dist-min@2.35.2/plotly-gl3d.min.js"></script>
 <script src="/MOMO_FinSphere/assets/fund-3d-calc.js?v=1"></script>
 <script>
 (function(){
@@ -244,7 +245,7 @@ function load(){
     MOMO_DATA.call('sheet',{ file:'db', gid:GID.db, headers:1 }),
     // 匯率：資料 API 沒開放 FX 分頁時，改讀網站上的匯率檔（每日數據快照從 FRED 補）
     MOMO_DATA.call('sheet',{ file:'db', gid:GID.fx, headers:1 }).catch(function(){
-      return fetch('/MOMO_FinSphere/data/usdtwd.json?t='+Date.now()).then(function(r){ if(!r.ok) throw new Error('匯率檔讀取失敗'); return r.json(); })
+      return fetch('/MOMO_FinSphere/data/usdtwd.json', { cache: 'no-cache' }).then(function(r){ if(!r.ok) throw new Error('匯率檔讀取失敗'); return r.json(); })
         .then(function(j){ return { cols:['日期','USDTWD'], rows:j.d }; });
     }),
     MOMO_DATA.call('sheet',{ file:'db', gid:GID.cfg, headers:1 }),

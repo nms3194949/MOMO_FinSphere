@@ -67,8 +67,9 @@
   }
   </script>
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;800&display=swap">
+  <link rel="preload" href="/assets/fonts/serif-800-0.v1.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/momo-base.css" />
+  <link rel="stylesheet" href="/assets/momo-serif.css" />
 
   <style>
     :root {
@@ -138,9 +139,9 @@
       .score { font-size: 40px; }
     }
   </style>
-  <script defer src="/MOMO_FinSphere/assets/momo-site.js"></script>
 </head>
 <body>
+  <script src="/MOMO_FinSphere/assets/momo-site.js"></script><!-- 放 body 開頭：品牌列跟第一次畫面一起出現 -->
   <main class="wrap">
     <p class="eyebrow">景氣循環儀表板</p>
     <h1>景氣循環現在走到哪？短週期 MCS × 長週期康波</h1>
@@ -280,7 +281,13 @@
       var h = Math.max(d.documentElement.scrollHeight, d.body ? d.body.scrollHeight : 0);
       if (h && Math.abs(f.offsetHeight - h) > 4) f.style.height = h + 'px';
     }
-    setInterval(function () { fit(frames.mcs); fit(frames.compass); }, 700);
+    // 內容高度變了才調整（以前每 0.7 秒強制重算一次版面，捲動時會頓）
+    function watch(f) {
+      var d = doc(f); if (!d || !d.body) return;
+      if (!window.ResizeObserver) { setInterval(function () { fit(f); }, 700); return; }
+      var ro = new ResizeObserver(function () { requestAnimationFrame(function () { fit(f); }); });
+      ro.observe(d.body);
+    }
 
     function show(key) {
       document.querySelectorAll('.tab').forEach(function (t) {
@@ -349,7 +356,7 @@
     // iframe 可能在這段程式執行前就載入完成，所以註冊監聽的同時也檢查一次
     function onReady(f, reader, tries) {
       var done = false;
-      function go() { if (done) return; done = true; tidy(f); fit(f); poll(reader, tries); }
+      function go() { if (done) return; done = true; tidy(f); fit(f); watch(f); poll(reader, tries); }
       f.addEventListener('load', go);
       var d = doc(f);
       if (d && d.readyState === 'complete' && d.location.href !== 'about:blank') go();

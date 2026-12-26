@@ -9,9 +9,14 @@
 <title>配息計算機｜配息許願 × 配息強化｜MOMO財商智庫</title>
 <meta name="description" content="配息許願：輸入本金與配息率試算三年後資產樣貌。配息強化試算：加入融資部位，掌握每月淨現金流與利息成本。MOMO財商智庫互動工具。">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/momo-base.css" />
+  <link rel="stylesheet" href="/assets/momo-serif-500.css" />
+  <link rel="stylesheet" href="/assets/momo-serif.css" />
+  <link rel="stylesheet" href="/assets/momo-serif-700.css" />
+  <link rel="stylesheet" href="/assets/momo-sans-400.css" />
+  <link rel="stylesheet" href="/assets/momo-sans-500.css" />
+  <link rel="stylesheet" href="/assets/momo-sans-600.css" />
+  <link rel="stylesheet" href="/assets/momo-sans-700.css" />
 <style>
 :root{
   --bg:#211f14;
@@ -333,9 +338,9 @@ input[type="range"]::-moz-range-thumb{
   <!-- MOMO財商智庫：網站圖示、GA4、統一頁尾與免責聲明 -->
   <link rel="icon" href="/MOMO_FinSphere/assets/icons/dividend-simulator.svg?v=2" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <script defer src="/MOMO_FinSphere/assets/momo-site.js"></script>
 </head>
 <body>
+  <script src="/MOMO_FinSphere/assets/momo-site.js"></script><!-- 放 body 開頭：品牌列跟第一次畫面一起出現 -->
 <div class="wrap">
 
   <header class="header">
@@ -880,10 +885,19 @@ function bindLevEvents(){
     }, passiveOpt);
   }
 
-  window.addEventListener('resize', ()=>{ if(currentPage==='leverage') levRender(); }, passiveOpt);
+  onWidthChange(()=>{ if(currentPage==='leverage') levRender(); });
 }
 
-function persist(){ try{ localStorage.setItem('momo-calc-v2', JSON.stringify(state)); }catch(_){} }
+// iPhone 捲動時網址列收合也會觸發 resize，只有寬度變了才重算
+function onWidthChange(fn){
+  let w = window.innerWidth;
+  window.addEventListener('resize', ()=>{ if(window.innerWidth === w) return; w = window.innerWidth; fn(); }, {passive:true});
+}
+// 拉桿拖曳時不每一格都寫入儲存空間，停下來 0.2 秒或離開頁面時再存
+let persistT = 0;
+function persistNow(){ clearTimeout(persistT); persistT = 0; try{ localStorage.setItem('momo-calc-v2', JSON.stringify(state)); }catch(_){} }
+function persist(){ clearTimeout(persistT); persistT = setTimeout(persistNow, 200); }
+window.addEventListener('pagehide', ()=>{ if(persistT) persistNow(); });
 function restore(){
   try{
     const s = JSON.parse(localStorage.getItem('momo-calc-v2'));
@@ -981,7 +995,7 @@ function bindEvents(){
     }, passiveOpt);
   }
 
-  window.addEventListener('resize', ()=>{ renderOutputs(compute(state)); }, passiveOpt);
+  onWidthChange(()=>{ renderOutputs(compute(state)); });
 }
 
 function boot(){
