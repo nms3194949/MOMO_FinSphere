@@ -3,17 +3,19 @@
 <head>
   <!-- 自用工具：密碼頁（需放最前面） -->
   <script src="/MOMO_FinSphere/assets/momo-gate.js"></script>
-<script src="/MOMO_FinSphere/assets/momo-data.js?v=6"></script>
+<script src="/MOMO_FinSphere/assets/momo-data.js?v=7"></script>
   <meta name="robots" content="noindex,nofollow">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1.0" />
   <title>MOMO財商智庫｜配置策略推演（專用）</title>
 
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet" />
+  <!-- 圖表與 QR Code 不擋畫面；截圖、試算表備援工具（共約 360 KB）用到才下載 -->
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <link rel="stylesheet" href="/assets/momo-base.css" />
+  <link rel="stylesheet" href="/assets/momo-sans-400.css" />
+  <link rel="stylesheet" href="/assets/momo-sans-700.css" />
+  <link rel="stylesheet" href="/assets/momo-sans-900.css" />
 
   <style>
     :root{
@@ -208,6 +210,8 @@
     .glow-gold{color:var(--gold-strong);text-shadow:0 0 10px rgba(249,226,124,.30),0 0 22px rgba(249,226,124,.18),0 0 38px rgba(249,226,124,.10);}
     .glow-blue{color:#bfeaff;text-shadow:0 0 10px rgba(56,189,248,.26),0 0 22px rgba(56,189,248,.16),0 0 38px rgba(56,189,248,.10);}
     @keyframes glowPulse{0%,100%{filter:saturate(1.05);transform:scale(1);}50%{filter:saturate(1.20);transform:scale(1.03);}}
+    /* 手機：循環動畫只動位移／縮放（GPU 處理），不動陰影和濾鏡（每一格都要重畫），捲動才不會掉格 */
+    @media(hover:none){@keyframes leadBreath{0%,100%{transform:translateY(0);}50%{transform:translateY(-1px);}} @keyframes glowPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.03);}} .lead-card{box-shadow:0 13px 33px rgba(0,0,0,.27),0 0 0 1px rgba(249,226,124,.12) inset,0 0 28px rgba(249,226,124,.16);}}
     .ratio-card{background:linear-gradient(135deg,rgba(167,139,250,0.12),rgba(0,0,0,0.22));border-color:rgba(167,139,250,0.25);}
     .ratio-num{font-size:36px;font-weight:900;color:#c4b5fd;letter-spacing:-.5px;margin:4px 0 8px 0;}
     .ratio-num small{font-size:20px;font-weight:800;color:#a78bfa;}
@@ -501,10 +505,10 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
   <!-- MOMO財商智庫：網站圖示、GA4、統一頁尾與免責聲明 -->
   <link rel="icon" href="/MOMO_FinSphere/assets/icons/momo-wealth-simulator.svg?v=2" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <script defer src="/MOMO_FinSphere/assets/momo-site.js"></script>
 </head>
 
 <body class="theme-a">
+  <script src="/MOMO_FinSphere/assets/momo-site.js"></script><!-- 放 body 開頭：品牌列跟第一次畫面一起出現 -->
   <script>try{if(localStorage.getItem('momo_sim_theme')==='dark')document.body.classList.remove('theme-a');}catch(e){}</script>
   <div id="report-capture">
     <div class="watermark">MOMO WIN-WIN STRATEGY</div>
@@ -1119,10 +1123,22 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
       (t.rows || []).forEach(r => rows.push((r.c || []).map(cell => !cell ? null : (cell.v ?? cell.f ?? null))));
       return rows;
     }
+    // 用到才載入的工具：同一個只載一次，失敗下次會重試
+    const LIBS = { html2canvas: 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js', XLSX: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js' }, libP = {};
+    function needLib(name){
+      if (window[name]) return Promise.resolve(window[name]);
+      return libP[name] || (libP[name] = new Promise((ok, no) => {
+        const s = document.createElement('script');
+        s.src = LIBS[name]; s.onload = () => ok(window[name]);
+        s.onerror = () => { libP[name] = null; s.remove(); no(new Error(name + ' 載入失敗')); };
+        document.head.appendChild(s);
+      }));
+    }
     async function fetchCsvFallback(sheetId, gid){
       const res = await fetch(`https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv&gid=${gid}`, { cache:"no-store", redirect:"follow" });
       if (!res.ok) throw new Error("CSV fetch 失敗");
       if (res.url.includes('accounts.google.com')) throw new Error("被導向登入頁，試算表未公開");
+      await needLib('XLSX');
       const wb = XLSX.read(new TextDecoder("utf-8").decode(await res.arrayBuffer()), { type:'string' });
       return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header:1, raw:true });
     }
@@ -3050,7 +3066,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
         await nextFrame();
         await sleep(120);
         window.scrollTo(0, 0);
-        const canvas = await html2canvas(box, {
+        const canvas = await (await needLib('html2canvas'))(box, {
           backgroundColor: '#0A1221', scale: 1, width: 1080, height: 1350,
           useCORS: true, allowTaint: false, scrollX: 0, scrollY: 0, windowWidth: 1280,
           onclone: doc => { const c = doc.getElementById('ig-capture'); if (c) c.style.opacity = '1'; }
@@ -3107,7 +3123,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
         await nextFrame();
         resizeAllCharts();          // 主圖以匯出版寬度重繪
         await sleep(250);
-        const canvas = await html2canvas(target, {
+        const canvas = await (await needLib('html2canvas'))(target, {
           backgroundColor: TC().exportBg, scale: 2, useCORS: true, allowTaint: false,
           scrollY: 0, windowWidth: 1280, width: 1180
         });
@@ -3203,7 +3219,7 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
         if (document.fonts && document.fonts.ready) await document.fonts.ready;
         pres.scrollTop = 0;
         await new Promise(r => requestAnimationFrame(() => setTimeout(r, 80)));
-        const canvas = await html2canvas(wrap, {
+        const canvas = await (await needLib('html2canvas'))(wrap, {
           backgroundColor: '#f6f1e7', scale: Math.min(2, Math.max(1.5, window.devicePixelRatio || 1)),
           useCORS: true, scrollX: 0, scrollY: 0, windowWidth: Math.max(wrap.scrollWidth, 1180)
         });
@@ -3639,7 +3655,8 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
 
       // 基金清單：事件委派（取代每列各綁一次）
       $('fund-list-container').addEventListener('change', e => {
-        if (e.target.matches('.momo-chk, .bench-chk, .cmp-chk')) applyFundFilter();
+        // 沒開「只看已選」時，勾選不會改變清單顯示，只要更新數量（以前每勾一次就把幾百列重排一次）
+        if (e.target.matches('.momo-chk, .bench-chk, .cmp-chk')) $('toggle-only-selected').checked ? applyFundFilter() : updateSelectedCounts();
       });
 
       // 權重：事件委派
@@ -3659,9 +3676,11 @@ body.theme-a .ymode button{background:#fff;} body.theme-a .ymode button.on{backg
         drawCorrMatrix();
       });
 
-      let resizeT = null;
+      // iPhone 捲動時網址列收合也會觸發 resize，只有寬度變了才重畫
+      let resizeT = null, lastW = window.innerWidth;
       window.addEventListener('resize', () => {
-        if (state.exporting) return;
+        if (state.exporting || window.innerWidth === lastW) return;
+        lastW = window.innerWidth;
         clearTimeout(resizeT);
         resizeT = setTimeout(drawCorrMatrix, 150);
       });
