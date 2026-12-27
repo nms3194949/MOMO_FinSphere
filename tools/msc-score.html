@@ -188,7 +188,7 @@
           </div>
         </div>
         <div class="hero-meta-row">
-          <span id="mcsAsOf">更新：--</span>
+          <span id="mcsAsOf">數據截至 --</span>
           <span class="source-tag" id="mcsSource">SOURCE: FRED</span>
         </div>
       </div>
@@ -639,7 +639,7 @@
       if(!data.factors.eps) data.factors.eps = { score: 15, change: 0, eps_yoy: 0.11 };
       if(!data.factors.sentiment) data.factors.sentiment = { score: 10, change: -1.8, vix: 23.7, move: 84.3 };
 
-      if(asOfEl) asOfEl.textContent = '更新時間：' + (data.asOf || '--');
+      if(asOfEl) asOfEl.textContent = '數據截至 ' + (data.asOf || '--');
       if(chip) chip.textContent = 'Score：' + (data.score ?? '--') + '/100';
 
       setStagePill(data.stage);
