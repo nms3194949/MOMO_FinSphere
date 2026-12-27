@@ -93,6 +93,7 @@ const SCHEDULE = [
 ];
 // 整天每隔一段時間就跑（不放進行事曆，避免洗版）
 const RECURRING = [
+  { n:'權證雲端副本', src:'gas', p:'股票監測（權證雲端副本.gs）', every:'每 30 分鐘（平日 08:45–13:45、14:40–15:45）', job:'先抓好元大全部權證放到雲端副本，權證工具箱打開直接讀' },
   { n:'ShareGo 發文佇列', src:'gas', p:'ShareGO', every:'每 10 分鐘', job:'檢查佇列，到時間就發貼文與限動' },
   { n:'部落格重新建置', src:'gh', p:'momo-blog（main.yml）', every:'每 30 分鐘（:07、:37）', job:'重建網站，讓排程文章準時上架' },
   { n:'Kalshi 監控', src:'gas', p:'Kalshi資金合約', every:'每小時', job:'抓預測市場指標，Telegram 通知' },

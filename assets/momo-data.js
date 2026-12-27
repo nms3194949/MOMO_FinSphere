@@ -7,7 +7,8 @@
  *   MOMO_DATA.enabled()                              → 是否已設定 API
  *   MOMO_DATA.call('sheet', { file, sheet|gid, ... }) → { cols, rows }
  *   MOMO_DATA.toGviz(j)                              → 轉成 GViz 回傳格式（舊程式可直接沿用）
- *   MOMO_DATA.navMonitor(n)                          → 淨值庫最近 n 天（基金戰情室用），來源跟著下面的切換走
+ *   MOMO_DATA.navMonitor(n)                          → 淨值庫最近 n 天（基金戰情室用），來源跟著下面的切換走；365 天以內只下載近一年那份
+ *   MOMO_DATA.cloud('warrant')                       → 權證工具箱的雲端副本（{ csv, map, prices, ivhist, meta:{at} }），讀不到會丟錯誤
  *   淨值庫（file:'db'）有兩個來源，左下角會顯示目前讀哪一個，點開可以切換：
  *     ☁️ 雲端副本：Cloudflare（momo-nav），每次更新淨值後自動匯出，載入快（預設）
  *     📄 試算表：直接讀 Google 試算表，最即時但較慢；雲端副本讀不到時也會自動改用這個
@@ -98,13 +99,17 @@
   var NAV_URL = 'https://momo-nav.nms3194949.workers.dev/nav';
   var CRAWLER = 'https://script.google.com/macros/s/AKfycbwUk4wagt8SSchnpz8oqj1XkgfGM2--9M41WBlZGUpsT29dtdv1wV55nowk37ClEmlxyw/exec';
   var SRC_KEY = 'momo_nav_src', DB_GID = '877412256', CFG_GID = '1114691785';
-  var snapP = null, stale = null, state = { src: '', at: 0, funds: 0, date: '', msg: '' };
+  // 雲端副本裡有的分頁；其他分頁（例如 AB組合，常手動改）一律直接讀試算表
+  var CLOUD_TABS = { '877412256': 1, '1114691785': 1, '1303209094': 1, '578001153': 1, '76247830': 1, '428365034': 1, '1303209095': 1 };
+  var stale = null, state = { src: '', at: 0, funds: 0, date: '', msg: '' };
 
   function navSrc() { try { return localStorage.getItem(SRC_KEY) === 'sheet' ? 'sheet' : 'cloud'; } catch (e) { return 'cloud'; } }
 
   // 雲端副本在這台裝置留 10 分鐘：連續開好幾個工具時不用每頁重新下載整份淨值。
   // 登出、切換來源、更新雲端副本時一起清掉；背景比對（checkStale）照常執行，有更新的淨值一樣會提醒。
-  var KEEP = 'momo_nav_cache', KEEP_MS = 10 * 6e4, firstSnap = true;
+  var KEEP = 'momo_nav_cache', KEEP_MS = 10 * 6e4, CLOUD_WAIT = 20000;
+  // 兩份淨值：nav＝全部歷史、nav365＝最近 365 天；k 是這台裝置暫存用的名稱
+  var SNAPS = { nav: { k: ['j'], first: true, p: null }, nav365: { k: ['r', 'j'], first: true, p: null } };
   function keepDb(cb) {
     try {
       var q = indexedDB.open(KEEP, 1);
@@ -112,47 +117,59 @@
       q.onsuccess = function () { cb(q.result); }; q.onerror = q.onblocked = function () { cb(null); };
     } catch (e) { cb(null); }
   }
-  function keepGet() {
+  function keepGet(k) {
     return new Promise(function (ok) {
       setTimeout(function () { ok(null); }, 1500);   // 讀本機暫存最多等 1.5 秒，讀不到就照常下載
       keepDb(function (db) {
         if (!db) return ok(null);
         try {
-          var g = db.transaction('s').objectStore('s').get('j');
+          var g = db.transaction('s').objectStore('s').get(k);
           g.onsuccess = function () { var v = g.result; db.close(); ok(v && Date.now() - v.t < KEEP_MS && v.t <= Date.now() ? v.j : null); };
           g.onerror = function () { db.close(); ok(null); };
         } catch (e) { db.close(); ok(null); }
       });
     });
   }
-  function keepPut(j) {
+  function keepPut(k, j) {
     keepDb(function (db) {
       if (!db) return;
-      try { var tx = db.transaction('s', 'readwrite'); tx.objectStore('s').put({ t: Date.now(), j: j }, 'j'); tx.oncomplete = tx.onabort = function () { db.close(); }; } catch (e) { db.close(); }
+      try { var tx = db.transaction('s', 'readwrite'); tx.objectStore('s').put({ t: Date.now(), j: j }, k); tx.oncomplete = tx.onabort = function () { db.close(); }; } catch (e) { db.close(); }
     });
   }
   function keepClear() { try { indexedDB.deleteDatabase(KEEP); } catch (e) {} }
 
-  function snapshot() {
-    if (snapP) return snapP;
-    var get = function (tk) { return post({ token: tk }, NAV_URL); };
+  /** 讀 Cloudflare 上的某一份副本；登入失效會跳登入框，超過 20 秒當作讀不到 */
+  function cloudGet(f) {
+    var get = function (tk) {
+      return Promise.race([post({ token: tk, f: f }, NAV_URL), new Promise(function (ok, no) { setTimeout(function () { no(new Error('等太久沒有回應')); }, CLOUD_WAIT); })]);
+    };
     var t = getTk();
+    return (t ? Promise.resolve(t) : login()).then(get).then(function (j) {
+      if (j.auth === false) { setTk(''); return login().then(get); }
+      return j;
+    }).then(function (j) {
+      if (!j.ok) throw new Error(j.error || '讀取失敗');
+      return j;
+    });
+  }
+
+  function snapshot(kind) {
+    var s = SNAPS[kind || (kind = 'nav')];
+    if (s.p) return s.p;
     var fresh = function () {
-      return (t ? Promise.resolve(t) : login()).then(get).then(function (j) {
-        if (j.auth === false) { setTk(''); return login().then(get); }
-        return j;
-      }).then(function (j) {
-        if (!j.ok || !j.tabs || !j.tabs[DB_GID]) throw new Error(j.error || '雲端副本格式不對');
-        keepPut(j);
+      return cloudGet(kind).then(function (j) {
+        if (!j.tabs || !j.tabs[DB_GID]) throw new Error('雲端副本格式不對');
+        keepPut(s.k[0], j);
         return j;
       });
     };
     // 只有剛打開頁面的第一次用暫存；在頁面上按「重新讀取」一定重新下載
-    snapP = t && firstSnap ? keepGet().then(function (j) { if (j) { j.kept = true; return j; } return fresh(); }) : fresh();
-    firstSnap = false;
-    var clear = function () { snapP = null; };
-    snapP.then(function () { setTimeout(clear, 20000); }, clear);   // 同一次載入共用一份，之後按「重新讀取」會重抓
-    return snapP;
+    s.p = getTk() && s.first ? s.k.reduce(function (p, k) { return p.then(function (j) { return j || keepGet(k); }); }, Promise.resolve(null))
+      .then(function (j) { if (j) { j.kept = true; return j; } return fresh(); }) : fresh();
+    s.first = false;
+    var clear = function () { s.p = null; };
+    s.p.then(function () { setTimeout(clear, 20000); }, clear);   // 同一次載入共用一份，之後按「重新讀取」會重抓
+    return s.p;
   }
 
   function ymd(v) {   // "Date(2026,11,22)" 或日期字串 → 2026-12-22
@@ -186,6 +203,7 @@
       return live().then(function (j) { if (gid === DB_GID) useSheet(msg, j); return j; });
     };
     if (navSrc() === 'sheet') return fromSheet('');
+    if (!CLOUD_TABS[gid]) return live();
     return snapshot().then(function (j) {
       var t = useSnapshot(j).tabs[gid];
       if (!t) return live();
@@ -197,13 +215,14 @@
   function navMonitor(n) {
     n = n || 365;
     var old = function (msg) {
-      return fetch(CRAWLER + '?op=get_db_monitor').then(function (r) { return r.json(); }).then(function (j) {
+      return callApi('get_db_monitor', { action: 'get_db_monitor' }, CRAWLER).then(function (j) {   // 要登入
         if (j.headers && j.data) useSheet(msg, { cols: j.headers, rows: j.data });
         return j;
       });
     };
     if (navSrc() === 'sheet') return old('');
-    return snapshot().then(function (j) {
+    // 近一年那份讀不到（例如還沒匯出過）就改讀全部歷史，再不行才讀試算表
+    return (n <= 365 ? snapshot('nav365').catch(function () { return snapshot('nav'); }) : snapshot('nav')).then(function (j) {
       var db = useSnapshot(j).tabs[DB_GID];
       var rows = db.rows.map(function (r) { var c = r.map(function (v) { return v == null ? '' : v; }); c[0] = ymd(r[0]); return c; })
         .sort(function (a, b) { return a[0] < b[0] ? 1 : -1; }).slice(0, n).reverse();
@@ -234,7 +253,9 @@
         });
         if (diff) why.push('試算表最近幾天有 ' + diff + ' 筆淨值比副本新');
       }
-      if (why.length && j.kept) { keepClear(); why = ['有新的淨值，重新整理頁面就會更新']; }   // 舊的只是這台裝置的暫存，不是雲端副本
+      var sig = j.meta.sig || {}, now = s.sig || {};   // 配息紀錄這類會手動改的小分頁：比對指紋
+      if (Object.keys(sig).some(function (g) { return now[g] && now[g] !== sig[g]; })) why.push('試算表的配息紀錄有更新');
+      if (why.length && j.kept) { keepClear(); why = ['有新的資料，重新整理頁面就會更新']; }   // 舊的只是這台裝置的暫存，不是雲端副本
       stale = why.length ? why : null; paint();
     }).catch(function () {});   // 比對失敗不影響使用
   }
@@ -284,7 +305,7 @@
 
   function switchTo(src) {
     try { localStorage.setItem(SRC_KEY, src); } catch (e) {}
-    snapP = null; reloadPage();
+    reloadPage();
   }
   // 清掉頁面自己的暫存再重新整理，確保看到的就是選的那個來源
   function reloadPage() {
@@ -331,6 +352,7 @@
     status: status,
     toGviz: toGviz,
     navMonitor: navMonitor,
+    cloud: cloudGet,
     navSource: navSrc,
     logout: function () { setTk(''); }
   };

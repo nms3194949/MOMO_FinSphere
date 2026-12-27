@@ -3,6 +3,7 @@
 <head>
   <!-- 自用工具：密碼頁（需放最前面） -->
   <script src="/MOMO_FinSphere/assets/momo-gate.js"></script>
+  <script src="/MOMO_FinSphere/assets/momo-data.js?v=9"></script>
   <meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
@@ -738,6 +739,62 @@ async function parseCSV(csv){
   }catch(e){await needXLSX();return parseHere(csv);}
 }
 
+/* 快速解析：這份 CSV 格式固定，直接切欄位比整套 XLSX 快很多，值跟 XLSX 解出來的一樣（數字轉數字、空白留空字串）。
+   欄位對不上（來源改格式）就回 null，改用上面的 XLSX 解析。每解析一小段就讓畫面動一下，手機不會卡住。 */
+const CSV_NUM=/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d{1,2})?$/;
+function csvVal(s){
+  if(s==='')return '';
+  const c=s.charCodeAt(0);
+  if((c<48||c>57)&&c!==45&&c!==43&&c!==46)return s;
+  if(CSV_NUM.test(s))return Number(s);
+  return s.endsWith('%')&&CSV_NUM.test(s.slice(0,-1))?Number(s.slice(0,-1))/100:s;
+}
+function csvCells(line){
+  if(line.indexOf('"')<0)return line.split(',');
+  const out=[];let i=0;const n=line.length;
+  while(i<=n){
+    if(line.charCodeAt(i)===34){
+      let v='',j=i+1;
+      for(;;){const k=line.indexOf('"',j);if(k<0)return null;v+=line.slice(j,k);if(line.charCodeAt(k+1)===34){v+='"';j=k+2;}else{j=k+1;break;}}
+      if(j<n&&line.charCodeAt(j)!==44)return null;
+      out.push(v);i=j+1;
+    }else{let k=line.indexOf(',',i);if(k<0)k=n;out.push(line.slice(i,k));i=k+1;}
+  }
+  return out;
+}
+async function fastCSV(csv){
+  const lines=csv.replace(/^\uFEFF/,'').split(/\r?\n/),head=csvCells(lines[0]||'');
+  if(!head)return null;
+  while(head.length&&head[head.length-1]==='')head.pop();
+  const n=head.length;
+  if(n<10||!head.includes('權證代碼')||!head.includes('權證名稱')||new Set(head).size!==n||head.includes(''))return null;
+  const rows=[];let t=performance.now();
+  for(let i=1;i<lines.length;i++){
+    if(!lines[i])continue;
+    const c=csvCells(lines[i]);
+    if(!c||c.length<n||c.length>n+1||c.length>n&&c[n]!=='')return null;
+    const o={};for(let k=0;k<n;k++)o[head[k]]=csvVal(c[k]);
+    rows.push(o);
+    if((i&255)===0&&performance.now()-t>12){await new Promise(r=>setTimeout(r));t=performance.now();}
+  }
+  return rows;
+}
+
+/* ===== 雲端副本：後台平日盤中每 30 分鐘先抓好放在 Cloudflare，打開時直接拿，約 1～3 秒 =====
+   太舊（後台漏跑）或讀不到就改走即時抓；按「更新」一定即時抓。 */
+async function cloudCopy(){
+  try{
+    if(!window.MOMO_DATA||!MOMO_DATA.cloud)return null;
+    const j=await MOMO_DATA.cloud('warrant');
+    return j&&j.csv&&j.meta&&j.meta.at?j:null;
+  }catch(e){console.warn('權證雲端副本讀不到，改用即時抓',e);return null;}
+}
+function cloudFresh(at,now){
+  const d=new Date(now+TPE),hm=d.getUTCHours()*100+d.getUTCMinutes();
+  const market=d.getUTCDay()>=1&&d.getUTCDay()<=5&&hm>=855&&hm<1330;
+  return at<=now+60000&&now<calcExpiry(at)+(market?10:30)*60*1000;   // 排程間隔不會剛好 30 分鐘，留一點餘裕
+}
+
 async function loadData(force=false){
   if(window.momoLocked)return;   // 還沒登入：不讀也不存
   $('#btnFetch').disabled=true;$('#btnForce').disabled=true;
@@ -746,10 +803,19 @@ async function loadData(force=false){
   $('#sp1Mob').style.display='inline-block';$('#btnTextMob').textContent=force?'更新中...':'載入中...';
   try{
     const now=Date.now();
-    let json=null,usedCache=false,saved=false,staleNote='';
+    let json=null,usedCache=false,saved=false,staleNote='',cloud=null,fromCloud=false;
     if(!force&&cacheValid()){
       json=await readCache();
       if(json&&!json.error)usedCache=true;else json=null;
+    }
+    if(!json&&!force){
+      cloud=await cloudCopy();
+      if(cloud&&cloudFresh(cloud.meta.at,now)){
+        json=cloud;fromCloud=true;
+        saved=await saveCache(JSON.stringify(json));
+        lsSet(CACHE_TS,String(json.meta.at));
+        if(saved)lsSet(CACHE_EXP_AT,String(Math.max(calcExpiry(json.meta.at),now+3*60*1000)));else lsDel(CACHE_EXP_AT);
+      }
     }
     if(!json){
       let txt=null,fetchErr=null;
@@ -757,11 +823,16 @@ async function loadData(force=false){
       catch(e){fetchErr=e.message;json=null;}
       if(fetchErr){
         // 抓不到新資料（例如元大網站維護）：改用這台裝置上次存的資料，不跳錯誤
-        const old=await readCache();
+        let old=await readCache();
+        if(force)cloud=await cloudCopy();   // 不是按「更新」的話，前面已經試過了
+        if(cloud&&(!old||old.error||cloud.meta.at>(parseInt(lsGet(CACHE_TS))||0))){
+          old=cloud;fromCloud=true;lsSet(CACHE_TS,String(cloud.meta.at));lsDel(CACHE_EXP_AT);
+          await saveCache(JSON.stringify(cloud));
+        }
         if(old&&!old.error){
-          json=old;usedCache=true;
+          json=old;usedCache=!fromCloud;
           const reason=/warrantwin|無法開啟網址/.test(fetchErr)?'元大權證網暫時連不上':'資料來源暫時連不上';
-          staleNote=`⚠ ${reason}，先顯示上次載入的資料`;
+          staleNote=`⚠ ${reason}，先顯示${fromCloud?'雲端副本':'上次載入的資料'}`;
         }else throw new Error(fetchErr);
       }else{
         saved=await saveCache(txt);
@@ -777,7 +848,7 @@ async function loadData(force=false){
     STOCK_PRICES=json.prices||{};
     IVH=json.ivhist||null;   // { d1, d3, iv: { 權證代號: [前一交易日隱波, 3日前隱波] } }
     Object.entries(STOCK_MAP).forEach(([c,n])=>{STOCK_REV[norm(n)]=c;});
-    RAW=await parseCSV(json.csv);
+    RAW=await fastCSV(json.csv)||await parseCSV(json.csv);
     preprocess();
     calcIVRank();
     calcBreakeven();
@@ -793,7 +864,7 @@ async function loadData(force=false){
     if(staleNote)expNote='';
     const priceCount=Object.keys(STOCK_PRICES).length;
     const priceNote=priceCount>0?` <span style="color:var(--green);font-size:11px">📈 ${priceCount}支股價</span>`:' <span style="color:var(--amber);font-size:11px">⚠ 無股價資料</span>';
-    $('#topStatus').innerHTML=`<span class="count-badge">${RAW.length.toLocaleString()}</span> 筆 <span style="color:${usedCache?'var(--green)':'var(--gold-soft)'}">　${usedCache?'⚡ 暫存':'🔄 最新'} (${ft}${expNote})</span>${priceNote}${staleNote?` <div style="color:var(--amber);font-size:12px;margin-top:2px">${staleNote}</div>`:''}`;
+    $('#topStatus').innerHTML=`<span class="count-badge">${RAW.length.toLocaleString()}</span> 筆 <span style="color:${usedCache?'var(--green)':'var(--gold-soft)'}">　${usedCache?'⚡ 暫存':fromCloud?'☁️ 雲端副本':'🔄 最新'} (${ft}${expNote})</span>${priceNote}${staleNote?` <div style="color:var(--amber);font-size:12px;margin-top:2px">${staleNote}</div>`:''}`;
     renderAll();
     if(force) fetchLive(true); else scheduleLive();
   }catch(e){alert(/warrantwin|無法開啟網址/.test(e.message)?'元大權證網暫時連不上（可能正在維護），請稍後再試。\n\n原始訊息：'+e.message:'載入失敗：'+e.message);}
