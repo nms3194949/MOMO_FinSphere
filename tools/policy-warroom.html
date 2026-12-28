@@ -175,6 +175,19 @@
   .rv-chg { font-size: 13px; color: var(--o); margin: 8px 0 0; }
   .rv-miss { font-size: 13px; color: var(--o); margin: 0 0 10px; }
 
+  /* 三版本組合（試算表「三版本組合」）：手機上四欄並排，不用左右滑 */
+  .vs-t { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13.5px; }
+  .vs-t col.n { width: 31%; }
+  .vs-t th, .vs-t td { padding: 7px 3px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: top; font-weight: 400; white-space: nowrap; }
+  .vs-t th:first-child, .vs-t td:first-child { text-align: left; white-space: normal; overflow-wrap: anywhere; line-height: 1.4; }
+  .vs-t thead th { font-weight: 700; font-size: 13px; line-height: 1.35; } .vs-t thead small { display: block; font-weight: 400; font-size: 11px; color: var(--muted); }
+  .vs-t thead .vchip { padding: 0 5px; font-size: 10.5px; margin-top: 2px; }
+  .vs-t td small { display: block; color: var(--muted); font-size: 11px; line-height: 1.35; }
+  .vs-t .hd td { background: #fff; color: #6f5718; font-weight: 700; font-size: 12.5px; padding-top: 12px; }
+  .vs-t .on { background: var(--gold-bg); font-weight: 700; } .vs-t .bad { color: var(--r); } .vs-t .z { color: #b9b2a2; }
+  .vs-t em { font-style: normal; color: #3d5a8a; font-size: 11px; }
+  @media (max-width: 640px) { .vs { padding: 12px 10px; } .vs-t { font-size: 12.5px; } .vs-t th, .vs-t td { padding-left: 2px; padding-right: 2px; } .vs-t thead th { font-size: 12.5px; } }
+
   /* 市場建議 */
   .mk-wx { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 4px 16px; align-items: center; border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
   .mk-wx .ic { font-size: 40px; line-height: 1; grid-row: span 2; }
@@ -306,7 +319,7 @@ async function boot(force) {
   const t = getTk();
   if (!t) return showLogin();
   $('#loading').hidden = false;
-  loadReview(t);
+  loadReview(t); loadVersions(t);
   try {
     const j = await api({ op: 'data', token: t, force: !!force });
     if (!j.ok) { if (j.auth === false) { setTk(''); return getTk() && getTk() !== t ? boot(force) : showLogin(); } throw new Error(j.error); }
@@ -626,6 +639,88 @@ function reviewHtml(p) {
     ${memo && !(N && N.includes(memo)) ? `<p class="note">備註：${rvT(memo)}</p>` : ''}
     <p class="note">來源：試算表「保單檢視總覽」，改表後按「重新整理」就會更新。${day ? "檢視時的資料：" + esc(day) : ''}</p></div>`;
 }
+// ── 三版本組合：近5年／近3年／近1年各一組，跟目前持倉並排（只看；要用哪組在試算表「採用版本」的下拉選單選）──
+const VS_KEY = ['近5年', '近3年', '近1年'];
+let VER = { st: 'wait', map: {} }, VS_SEQ = 0;
+async function loadVersions(t) {
+  const seq = ++VS_SEQ; let r;
+  try {
+    const j = await api({ op: 'versions', token: t });
+    if (j.ok) {
+      r = { st: j.missing || !j.rows.length ? 'none' : 'ok', map: {} };
+      j.rows.forEach(v => {
+        const o = {}; j.head.forEach((h, i) => { o[h] = String(v[i] == null ? '' : v[i]).trim(); });
+        const k = rvKey(o['保單']), m = r.map[k] || (r.map[k] = { pick: '', v: {} }), y = VS_KEY.find(x => rvKey(o['版本']).startsWith(x));
+        if (y) m.v[y] = o;
+        if (!m.pick && o['採用版本']) m.pick = VS_KEY.find(x => rvKey(o['採用版本']).startsWith(x)) || '';
+      });
+    } else r = { st: j.error === '未知的操作' ? 'none' : 'err', msg: j.error || '讀取失敗', map: {} };
+  } catch (e) { r = { st: 'err', msg: e.message, map: {} }; }
+  if (seq !== VS_SEQ || (r.st === 'err' && VER.st === 'ok')) return;
+  VER = r;
+  if (DATA && POL.length && CUR && $('#detail').classList.contains('show')) openDetail(CUR.policy);
+}
+const vsNum = x => { const m = String(x == null ? '' : x).replace(/[NT$,%\s]/g, ''); return m === '' || !isFinite(+m) ? null : +m; };
+// 組合文字 → [{ legs, p }]：一行一檔，「A⇄B 56%」是兩檔輪流、合計 56%
+const vsParse = t => String(t || '').split(/\n|／|；/).map(x => x.trim()).filter(Boolean).map(x => {
+  const m = x.replace(/輪流/g, ' ').match(/^(.*?)\s*([\d.]+)\s*%?$/); return m ? { legs: m[1].split('⇄').map(y => y.trim()).filter(Boolean), p: +m[2] } : null;
+}).filter(Boolean);
+// 簡稱是不是這檔全名：字依序出現，而且級別代號（A2、AMg7…）要完整一樣，免得 AM 對到 AMg
+function vsSame(a, full) {
+  const s = rvNorm(a), f = rvNorm(full), c = (s.match(/[a-z]+\d*$/) || [])[0];
+  return rvIn(s, f) && (!c || new RegExp('(^|[^a-z0-9])' + c + '($|[^a-z0-9])').test(f));
+}
+const vsCash = n => /^(現金|新?[臺台]幣貨幣帳戶|貨幣帳戶)$/.test(n);
+// 兩組是不是同一組：檔數、比例、名字（長短名互相包含）都一樣
+function vsEq(a, b) {
+  if (!a.length || a.length !== b.length) return false;
+  const left = b.slice(), hit = (x, y) => rvIn(rvNorm(x), rvNorm(y)) || rvIn(rvNorm(y), rvNorm(x));
+  return a.every(x => { const i = left.findIndex(y => y.p === x.p && y.legs.length === x.legs.length && x.legs.every(l => y.legs.some(m => hit(l, m)))); if (i < 0) return false; left.splice(i, 1); return true; });
+}
+function versionHtml(p) {
+  const wrap = x => `<div class="card sec vs"><h3>近 5 年、3 年、1 年三組比較</h3><p class="note" style="margin:0">${x}</p></div>`;
+  if (VER.st === 'wait') return wrap('讀取中…');
+  if (VER.st === 'err') return wrap('這次讀不到試算表的「三版本組合」：' + esc(VER.msg) + '。其他資料不受影響，按「重新整理」再試');
+  const m = VER.map[rvKey(p.policy)]; if (VER.st === 'none' || !m) return '';     // 沒有三版本的保單就不顯示
+  const o = rvOf(p) || {}, now = REV.st === 'ok' ? vsParse(rvGet(o, '建議組合')) : [], goal = +(((m.v['近5年'] || m.v['近3年'] || m.v['近1年'] || {})['目標配息率%'] || '').match(/[\d.]+/) || [0])[0];
+  const V = VS_KEY.map(k => { const r = m.v[k] || null, c = r ? vsParse(r['組合']) : []; return { k, r, c, on: m.pick === k, cur: vsEq(c, now) }; });
+  // 比例：輪流的兩檔分開列，各自標「輪」；目前持倉用現在的市值
+  const names = [], cell = {}, put = (n, i, h) => { if (!names.includes(n)) names.push(n); (cell[n] = cell[n] || {})[i] = h; };
+  V.forEach((x, i) => x.c.forEach(f => f.legs.forEach(l => put(vsCash(l) ? '現金' : l, i + 1, f.legs.length > 1 ? `${f.p}%<em>輪</em>` : f.p + '%'))));
+  const T = p.funds.reduce((t, f) => t + (f.value > 0 ? f.value : 0), 0), hold = {}, known = names.slice().sort((a, b) => b.length - a.length);
+  if (T) p.funds.forEach(f => {
+    if (!(f.value > 0)) return;
+    const n = /貨幣帳戶/.test(f.fund) ? '現金' : known.find(x => x !== '現金' && vsSame(x, f.fund)) || f.fund.replace(/\s*-?\s*\(配現金\)\s*$/, '');
+    hold[n] = (hold[n] || 0) + f.value / T * 100;
+  });
+  Object.keys(hold).sort((a, b) => hold[b] - hold[a]).forEach(n => { if (Math.round(hold[n])) put(n, 0, Math.round(hold[n]) + '%'); });
+  const rows = names.filter(n => n !== '現金').concat(names.includes('現金') ? ['現金'] : []);
+  const td = (i, h, bad) => `<td class="${i && V[i - 1].on ? 'on' : ''}${bad ? ' bad' : ''}">${h}</td>`;
+  const mix = rows.map(n => `<tr><td>${esc(n)}</td>${[0, 1, 2, 3].map(i => td(i, (cell[n] || {})[i] || (i && !V[i - 1].r ? '' : '<span class="z">–</span>'))).join('')}</tr>`).join('');
+  const line = (t, sub, ov, col, bad, f) => {
+    const a = [vsNum(rvGet(o, ov))].concat(V.map(x => x.r ? vsNum(x.r[col]) : null)); if (a.every(x => x == null)) return '';
+    return `<tr><td>${t}${sub ? `<small>${sub}</small>` : ''}</td>${a.map((x, i) => td(i, x == null ? '<span class="z">–</span>' : f ? f(x) : x.toFixed(1) + '%', x != null && bad && bad(x))).join('')}</tr>`;
+  };
+  const low = v => v < 1, deep = v => v < -20;
+  const num = [
+    line('配息率', goal ? '目標 ' + goal + '%' : '', '目前整張配息率', '配息率%', goal ? v => +v.toFixed(1) < goal : null),
+    line('每月配息', 'NT$', '目前每月配息', '每月配息NT$', null, v => Math.round(v).toLocaleString('en-US')),
+    line('本金年化', '5 年', '目前5年本金年化', '5年本金年化%', low), line('本金年化', '3 年', '目前3年本金年化', '3年本金年化%', low), line('本金年化', '1 年', '目前1年本金年化', '1年本金年化%', low),
+    line('最大回撤', '5 年', '目前5年最大回撤', '5年最大回撤%', deep), line('最大回撤', '3 年', '目前最大回撤', '3年最大回撤%', deep), line('最大回撤', '1 年', '目前1年最大回撤', '1年最大回撤%', deep),
+    line('壓力後水位', '用 5 年回撤', '目前5年壓力後水位', '壓力後水位%（5年回撤）', v => v > 90), line('壓力後水位', '用 3 年回撤', '目前壓力後水位', '壓力後水位%（3年回撤）', v => v > 90)
+  ].join('');
+  const base = V.map(x => x.r && x.r['配息率用什麼算']).find(Boolean) || '';
+  const miss = V.filter(x => x.r && x.r['守不住的地方']).map(x => `<div class="rv-pb"><h4>${x.k}${x.k === '近1年' ? '（參考）' : ''}</h4><ul>${x.r['守不住的地方'].split('\n').map(y => y.trim()).filter(Boolean).map(y => `<li>${rvT(y)}</li>`).join('')}</ul></div>`).join('');
+  const pk = V.find(x => x.on), cu = V.filter(x => x.cur).map(x => x.k).join('、');
+  const say = (pk ? `你選了${pk.k}，${pk.cur ? '總覽已經是這組。' : '還沒更新到總覽。'}` : '還沒選要用哪組。') + (!now.length || pk && pk.cur ? '' : cu ? `總覽現在的建議是${cu}這組。` : '總覽現在的建議不是這三組，看上面的「建議組合」。');
+  const same = V.filter(x => x.r).some((x, i, a) => a.some((y, j) => j > i && vsEq(x.c, y.c))) ? '有版本算出來是同一組。' : '';
+  return `<div class="card sec vs"><h3>近 5 年、3 年、1 年三組比較</h3><p class="rv-why" style="margin:0 0 6px">${say}${same}</p>
+    <table class="vs-t"><colgroup><col class="n"><col><col><col><col></colgroup><thead><tr><th></th><th>目前<small>持倉</small></th>${V.map(x => `<th class="${x.on ? 'on' : ''}">${x.k}${x.k === '近1年' ? '<small>只當參考</small>' : ''}${x.on ? '<br><span class="vchip v-hold">你選的</span>' : ''}${x.cur ? '<br><span class="vchip v-sgl">總覽現用</span>' : ''}</th>`).join('')}</tr></thead>
+    <tbody><tr class="hd"><td colspan="5">組合比例，占整張</td></tr>${mix}<tr class="hd"><td colspan="5">數字</td></tr>${num}</tbody></table>
+    ${miss ? `<div style="margin-top:12px"><b style="font-size:13.5px">每組守不住的地方</b>${miss}</div>` : ''}
+    <p class="note">${/輪<\/em>/.test(mix) ? '「輪」是兩檔輪流，合計占這麼多，同一時間只放其中一檔。' : ''}${base ? `配息率用${esc(base)}算。` : ''}紅字是沒達標。近 1 年資料短，容易挑到剛好漲過的基金，只當參考。「–」是沒有這檔，或基金資料不到那個期間。</p>
+    <p class="note">要用哪組，在試算表「三版本組合」的「採用版本」選，這一頁不會寫入。選好後按「重新整理」會標出來。</p></div>`;
+}
 // 總覽有、但持倉沒有的保單（通常是改過名字），在列表上方提醒
 function rvMiss() {
   if (REV.st !== 'ok') return '';
@@ -706,6 +801,7 @@ function openDetail(k) {
         <div class="tile"><span>距一年高點</span><b class="${cls(p.dd)}">${pct(p.dd)}</b></div>
       </div>
       ${reviewHtml(p)}
+      ${versionHtml(p)}
       ${analysisHtml(p)}
       ${loan ? loanHtml(p, loan) : (DATA.loans[p.policy] ? '' : `<button class="btn ghost" style="color:var(--ink);border-color:var(--line)" type="button" onclick="openLoan('${encodeURIComponent(p.policy)}')">＋ 這張保單有借款，加入監控</button>`)}
       <div class="card sec"><h3>市值走勢<span class="rg">${[[30, '1月'], [90, '3月'], [180, '6月'], [400, '全部']].map(([d, t]) => `<button type="button" class="${d === RANGE ? 'on' : ''}" onclick="setRange(${d})">${t}</button>`).join('')}</span></h3>
