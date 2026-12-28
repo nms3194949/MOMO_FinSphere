@@ -341,10 +341,12 @@ function diffOf(c) {
   if (o.loan) { o.r0 = room(o.loan, w.cur, w.key); o.r1 = room(o.loan, w.aft, w.key); }
   // 總覽的數字
   const basis = (note.match(/【依據】\s*（([^）]*)）/) || [])[1] || '', cashOnly = Object.keys(w.cur).every(k => w.cur[k] < 0.05 || /貨幣帳戶/.test(w.key[k]));
-  const two = (re, col) => { const m = note.match(re), b = numOf(pick(rv, col)); return { a: cashOnly ? 0 : m ? +m[1] : null, b: b != null ? b : m ? +m[2] : null }; };
-  const N = '(-?[\\d.]+)%\\s*→\\s*(-?[\\d.]+)%', R = x => new RegExp(x + '\\s*' + N);
-  o.st = { vol: two(R('波動度'), '建議波動度'), dd: two(R('最大回撤'), '建議最大回撤'), c1: two(R('本金年化\\s*1年'), '建議1年本金年化'), c3: two(R('3年'), '建議3年本金年化'), ws: two(R('壓力後水位'), '建議壓力後水位') };
+  // 先讀總覽的「目前…」「建議…」欄位，沒填才從註解找
+  const two = (re, col) => { const m = re && note.match(re), a = numOf(pick(rv, '目前' + col)), b = numOf(pick(rv, '建議' + col)); return { a: cashOnly ? 0 : a != null ? a : m ? +m[1] : null, b: b != null ? b : m ? +m[2] : null }; };
+  const N = '(-?[\\d.]+)%\\s*→\\s*(-?[\\d.]+)%', R = x => new RegExp(x + '\\s*(?:近3年\\s*)?' + N);
+  o.st = { vol: two(R('波動度'), '波動度'), dd: two(R('最大回撤'), '最大回撤'), c1: two(R('本金年化\\s*1年'), '1年本金年化'), c3: two(R('3年'), '3年本金年化'), c5: two(null, '5年本金年化'), dd5: two(null, '5年最大回撤'), ws: two(R('壓力後水位'), '壓力後水位') };
   if (cashOnly) o.st.ws.a = null;
+  if (cashOnly) ['c5', 'dd5'].forEach(k => { if (o.st[k].b == null) o.st[k].a = null; });
   o.basis = basis; o.y5 = (note.match(/^五年（([^）]*)）：(.+)$/m) || []).slice(1);
   o.cost = ((note.match(/【代價】\n([\s\S]*?)(?:\n\n|$)/) || [])[1] || '').split('\n').map(x => x.replace(/^・/, '').trim()).filter(Boolean);
   if (!rv) o.warn.push('保單檢視總覽沒有這張保單，沒有波動度、回撤和本金年化。');
@@ -395,12 +397,12 @@ function diffHtml(c) {
   const mixT = {}; ks.forEach((k, i) => { const t = kind(w.key[k]); (mixT[t] = mixT[t] || [0, 0])[0] += i0[i]; mixT[t][1] += i1[i]; });
   const mix = Object.entries(mixT).sort((a, b) => b[1][1] - a[1][1] || b[1][0] - a[1][0]);
   const row = (t, sm, x) => x.a == null && x.b == null ? '' : `<tr><td>${t}<small>${sm}</small></td><td>${x.a == null ? '—' : x.a.toFixed(1) + '%'}</td><td>${x.b == null ? '—' : x.b.toFixed(1) + '%'}</td></tr>`;
-  const more = (L ? row('最大回撤', '整張，近 1–3 年', S.dd) : '') + row('本金年化報酬', '近 3 年，配息領出', S.c3) + row('本金年化報酬', '近 1 年，配息領出', S.c1) + (L ? row('壓力後水位', '假設再遇到近 3 年最大回撤、台幣升值 5%', S.ws) : '');
+  const more = row('本金年化報酬', '近 5 年，配息領出，每年調回比例', S.c5) + row('最大回撤', '整張，近 5 年', S.dd5) + (L ? row('最大回撤', '整張，近 1–3 年', S.dd) : '') + row('本金年化報酬', '近 3 年，配息領出', S.c3) + row('本金年化報酬', '近 1 年，配息領出', S.c1) + (L ? row('壓力後水位', '假設再遇到近 3 年最大回撤、台幣升值 5%', S.ws) : '');
   return `${o.warn.length ? `<div class="bx al">${o.warn.map(x => `<p>${esc(maskAll(x))}</p>`).join('')}</div>` : ''}
     ${first}${vol}${payBox}
     <div class="bx"><h3>基金比例</h3><table class="dt"><thead><tr><th>占整張</th><th>調整前</th><th>調整後</th></tr></thead><tbody>${ks.map((k, i) => `<tr><td>${esc(w.key[k])}</td><td>${z(i0[i])}</td><td>${z(i1[i])}</td></tr>`).join('')}</tbody></table></div>
     <div class="bx"><h3>市場分布</h3><p class="note" style="margin:0"><span class="key"></span>調整前<span class="key a"></span>調整後</p><div class="mx">${mix.map(([t, v]) => `<span>${t}</span><span><u style="width:${v[0]}%"></u><u style="width:${v[1]}%"></u></span><em>${v[0]}% → <b>${v[1]}%</b></em>`).join('')}</div><p class="note">依基金名稱的類型分，不是看基金裡的實際持股。</p></div>
-    ${more ? `<div class="bx"><h3>其他數字</h3><table class="dt"><thead><tr><th></th><th>調整前</th><th>調整後</th></tr></thead><tbody>${more}</tbody></table>${o.y5.length ? `<p>五年參考（只有調整後）：${esc(o.y5[1])}</p><p class="note">${esc(o.y5[0])}。期間和算法跟上表不同，不能直接比。</p>` : ''}</div>` : ''}
+    ${more ? `<div class="bx"><h3>其他數字</h3><table class="dt"><thead><tr><th></th><th>調整前</th><th>調整後</th></tr></thead><tbody>${more}</tbody></table>${o.y5.length && S.c5.b == null ? `<p>五年參考（只有調整後）：${esc(o.y5[1])}</p><p class="note">${esc(o.y5[0])}。期間和算法跟上表不同，不能直接比。</p>` : ''}</div>` : ''}
     ${cost.length ? `<div class="bx"><h3>總覽寫的代價</h3><ul>${cost.map(x => `<li>${esc(maskAll(x))}</li>`).join('')}</ul></div>` : ''}
     <p class="note" style="margin:0 4px 6px">這一頁只有你看得到，不會放進圖卡。都是用過去資料算的，不是保證。</p>`;
 }
