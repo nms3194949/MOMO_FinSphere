@@ -90,11 +90,45 @@ function buildTextBubble(text) {
 }
 
 // ==========================================
+// 網址參數（LINE 有時把參數包在 liff.state 裡）
+// ==========================================
+function getParam(name) {
+  const q = new URLSearchParams(window.location.search);
+  if (q.get(name)) return q.get(name);
+  const st = q.get('liff.state');
+  return st ? new URLSearchParams(st.replace(/^[^?]*\?/, '')).get(name) : null;
+}
+function say(t) { document.getElementById("status").innerText = t; }
+
+// ==========================================
+// 分享單一圖卡：?card=分享碼
+// 這頁不含任何客戶資料；圖卡由後台確認分享碼和本人的 LINE 登入後才給
+// ==========================================
+async function shareOneCard(code) {
+  say("正在載入圖卡...");
+  const res = await fetch(GAS_URL, {
+    method: 'POST',
+    body: JSON.stringify({ adminApi: 'getClientCard', params: {
+      code: code, at: liff.getAccessToken() || '', it: liff.getIDToken() || ''
+    } })
+  });
+  const data = await res.json();
+  if (!data.ok) { say("無法分享：" + (data.msg || "請稍後再試一次")); return; }
+
+  say("選擇要傳給誰" + (data.name ? "：" + data.name : ""));
+  const result = await liff.shareTargetPicker(
+    [{ type: "flex", altText: data.altText, contents: data.contents }],
+    { isMultiple: false }      // 一次只能選一位，避免傳錯人
+  );
+  say(result ? "已送出" : "還沒有送出，要分享請再點一次按鈕");
+  if (result) setTimeout(function () { liff.closeWindow(); }, 800);
+}
+
+// ==========================================
 // 主分享函式
 // ==========================================
 async function shareCard() {
-  const urlParams = new URLSearchParams(window.location.search);
-  const set = urlParams.get('set') || 'all';
+  const set = getParam('set') || 'all';
 
   document.getElementById("status").innerText = "正在載入圖卡清單...";
 
@@ -112,8 +146,8 @@ async function shareCard() {
     hero: {
       type: "image",
       url: card.imageUrl,
-      size: "full", aspectRatio: "3:4", aspectMode: "cover",
-      action: { type: "uri", uri: card.actionUri }
+      size: "full", aspectRatio: card.ratio || "3:4", aspectMode: "cover",
+      ...(/^https?:\/\//.test(card.actionUri || '') ? { action: { type: "uri", uri: card.actionUri } } : {})
     }
   }));
 
@@ -151,7 +185,9 @@ async function main() {
     }
 
     document.getElementById("status").innerText = "正在開啟分享視窗...";
-    await shareCard();
+    const code = getParam('card');
+    if (code) await shareOneCard(code);
+    else await shareCard();
   } catch (error) {
     console.error(error);
     document.getElementById("status").innerText = "❌ " + error.message;
