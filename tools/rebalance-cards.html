@@ -383,7 +383,7 @@ function diffHtml(c) {
   const both = r => (capOk ? f1(rate(r)) + '，' : '') + '每月約 ' + nt(money(r));
   const payBox = `<div class="bx"><h3>配息率</h3>${o.pay.no.length ? `<p>缺 ${esc(o.pay.no.join('、'))} 的配息資料，算不出來。</p>` :
     (capOk ? ba(rate(pa), rate(pb), chg(rate(pa), rate(pb), true, ['增加', '減少'])) + (goal ? `<p>目標 ${goal}%，調整後${+rate(pb).toFixed(1) >= goal ? '有達到' : '<b style="color:var(--r)">沒達到</b>'}。</p>` : '')
-      : `<p><b>${capNo}</b></p><p>到 LineCRM 試算表「保單商品」的「原始投入金額」欄填好，再按這一頁的「重新整理」。</p>`) +
+      : `<p><b>${capNo}</b></p><p>到 LineCRM 試算表「保單商品」的「原始投入金額」欄填好（元，含借出來再投入的），再按這一頁的「重新整理」。</p>`) +
     `<p>每月約 ${nt(money(pa))} → <b>${nt(money(pb))}</b>，${Math.abs(dm) < 1 ? '一樣' : `<b style="color:var(--${dm > 0 ? 'g' : 'r'})">每月${dm > 0 ? '多' : '少'} ${nt(Math.abs(dm))}</b>`}</p>`}
     ${o.now ? '<p>調整前已經在輪流轉換，兩檔的配息都算進去。</p>' : ''}
     ${P && !o.pay.no.length ? `<p>${P.a && P.a.other ? `調整後要每月輪流轉換（${esc(P.txt)}）。兩檔配息都領到：${both(pb)}。只放著不轉：${both(o.pay.b.one)}。${P.on ? '' : '<b style="color:var(--r)">這張還沒有輪動提醒。</b>'}` : '這張是雙配，但圖卡裡對不到輪流的基金，只算了現在這一檔。'}</p>` : ''}
