@@ -57,6 +57,26 @@
   .lc .op i { font-style: normal; font-weight: 400; color: #C9A227; font-size: 19px; line-height: 1; }
   .raw { background: #fff; border: 1px dashed #e0a5a5; border-radius: 12px; padding: 12px 14px; font-size: 13.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
+  .tap { cursor: pointer; } .tap:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; border-radius: 17px; }
+  .cmp { font: inherit; font-size: 14.5px; font-weight: 700; width: 100%; margin-top: 8px; padding: 10px; border-radius: 12px; border: 1px solid var(--gold); background: #fff; color: #6f5718; cursor: pointer; }
+
+  /* 調整前後 */
+  #dlg { position: fixed; inset: 0; z-index: 50; background: rgba(12,21,42,.55); overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 3vh 10px; }
+  .db { max-width: 640px; margin: 0 auto; background: var(--bg); border-radius: 16px; }
+  .dh { position: sticky; top: 0; z-index: 1; background: var(--ink); color: #fff; border-radius: 16px 16px 0 0; padding: 12px 8px 12px 16px; display: flex; align-items: center; gap: 10px; }
+  .dh div { flex: 1; min-width: 0; } .dh h2 { margin: 0; font-size: 18px; } .dh small { color: #d9c27a; font-size: 12px; }
+  .dh button { font-size: 26px; line-height: 1; width: 44px; height: 44px; background: none; border: 0; color: #fff; cursor: pointer; }
+  .dc { padding: 12px; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+  .bx { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+  .bx h3 { margin: 0 0 2px; font-size: 15px; } .bx p { margin: 4px 0 0; font-size: 13px; color: var(--ink-2); line-height: 1.55; } .bx p.note { font-size: 12px; color: var(--muted); }
+  .ba { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 2px 0; } .ba s { text-decoration: none; font-size: 19px; color: var(--muted); } .ba i { font-style: normal; color: var(--muted); } .ba b { font-size: 26px; line-height: 1.25; } .ba .chip { margin-left: auto; align-self: center; }
+  .dt { width: 100%; border-collapse: collapse; font-size: 14px; } .dt th { font-size: 12px; font-weight: 600; color: var(--muted); text-align: right; padding: 4px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .dt td { padding: 7px 4px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; vertical-align: top; } .dt tr:last-child td { border-bottom: 0; } .dt th:first-child, .dt td:first-child { text-align: left; white-space: normal; overflow-wrap: anywhere; padding-left: 0; } .dt td small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.4; } .dt td:last-child { font-weight: 700; } .dt .z { color: #a9aebb; font-weight: 400; }
+  .mx { display: grid; grid-template-columns: 5.6em minmax(0, 1fr) 7em; gap: 6px 10px; align-items: center; font-size: 13.5px; margin-top: 8px; } .mx em { font-style: normal; text-align: right; white-space: nowrap; font-size: 13px; }
+  .mx u { display: block; height: 7px; border-radius: 0 4px 4px 0; text-decoration: none; background: #b9b2a2; } .mx u + u { background: var(--gold); margin-top: 2px; }
+  .key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: #b9b2a2; margin: 0 4px 0 0; } .key.a { background: var(--gold); margin-left: 10px; }
+  .bx ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.6; } .al { background: var(--o-bg); border-color: #f0cfa3; } .al p { color: #7d430a; }
+
   .none { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 4px 16px; }
   .none div { display: flex; flex-wrap: wrap; gap: 0 14px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; } .none div:first-child { border-top: 0; }
   .none b { min-width: 9em; } .none span { color: var(--ink-2); flex: 1 1 14em; }
@@ -89,13 +109,15 @@
     </div>
     <div id="list"></div>
     <section id="noneBox"></section>
-    <p class="note">這一頁只能看，不會發送。內容來自試算表「Admin_Send」，改完表按「重新整理」就會更新。</p>
+    <p class="note">點圖卡可以看調整前後差異。這一頁只能看，不會發送。內容來自試算表「Admin_Send」，改完表按「重新整理」就會更新。</p>
   </section>
   <div class="empty" id="loading">讀取中…</div>
 </main>
 
+<div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT" hidden></div>
+
 <script>
-// 資料來源：GAS「MOMO_PrivateDataAPI」的保單戰情室（op=cards，只讀）。這一頁不把客戶資料存在裝置上
+// 資料來源：GAS「MOMO_PrivateDataAPI」的保單戰情室（op=cards 圖卡、op=diff 調整前後，都只讀）。這一頁不把客戶資料存在裝置上
 const API = 'https://script.google.com/macros/s/AKfycby_KUuE_Jrr3gGGXy8poK1r1uqX2c6R8p4EIDB7c7n0edvcpDEXICkuHzxtzM_zxF86/exec?app=policy';
 const TK = 'momo_data_token';
 const $ = s => document.querySelector(s);
@@ -216,8 +238,176 @@ function itemHtml(c) {
   return `<article class="item"><div class="meta"><span class="chip c-${k}">${t}</span><span>${WHO[c.to]}</span>
     <span class="sub">${[c.stTxt, c.strategy, c.product, `試算表第 ${c.row} 列`].filter(Boolean).map(esc).join('・')}</span></div>
     ${c.warn.length ? `<p class="bad-line">${esc(c.warn.join('；'))}</p>` : ''}
-    ${c.card ? cardHtml(c) : `<div class="raw">${esc(MASK ? '姓名已隱藏，按右上角「姓名已隱藏」後可看原文' : c.text || '（空白）')}</div>`}</article>`;
+    ${c.card ? `<div class="tap" data-row="${c.row}">${cardHtml(c)}</div><button class="cmp" type="button" data-row="${c.row}">看調整前後差異</button>` : `<div class="raw">${esc(MASK ? '姓名已隱藏，按右上角「姓名已隱藏」後可看原文' : c.text || '（空白）')}</div>`}</article>`;
 }
+
+// ── 調整前後差異（只給 MOMO 看，不會放進圖卡）──
+// 比例：照圖卡的轉出、轉入，從 Policies 現在的市值算出調整後每檔占整張幾 %
+// 抗損：基金部位再跌多少，借款水位才到 90%（貨幣帳戶、短期票券算現金）；跟保單戰情室同一個公式
+// 配息率：前後都用「最近一次配息 × 一年次數 ÷ 最新淨值」，占整張市值（含現金）
+// 波動度、回撤、本金年化：讀「保單檢視總覽」和它的註解，不重算
+let DIFF = null, DERR = '', CUR = null, DSEQ = 0;
+const isCash = f => /貨幣帳戶|貨幣型|短期票券/.test(f);
+const nrm = s => String(s || '').replace(/[\s　]/g, '').replace(/（/g, '(').replace(/）/g, ')').replace(/[－—–]/g, '-').toLowerCase();
+const sub = (a, b) => { let i = 0; for (const ch of b) if (ch === a[i]) i++; return i === a.length; };   // 簡稱的字依序出現在全名裡
+const sName = s => nrm(s).replace(/twd$/, '新臺幣');
+const same = (short, full) => /^(現金|貨幣帳戶)$/.test(short) ? /貨幣帳戶/.test(full) : !/貨幣帳戶/.test(full) && sub(sName(short), nrm(full));
+async function loadDiff(t, force) {
+  const seq = ++DSEQ; DERR = '';
+  try {
+    const r = await fetch(API, { method: 'POST', body: JSON.stringify({ op: 'diff', token: t, force: !!force }) }), j = await r.json();
+    if (seq !== DSEQ) return;
+    if (!j.ok) throw new Error(j.error === '未知的操作' ? '後台還沒更新' : j.error || '沒有回應');
+    DIFF = j;
+  } catch (e) { if (seq !== DSEQ) return; DERR = e.message; }
+  if (CUR) paint();
+}
+function ints(v) { const b = v.map(x => Math.floor(x + 1e-9)); let k = Math.round(v.reduce((s, x) => s + x, 0)) - b.reduce((s, x) => s + x, 0); v.map((x, i) => [b[i] - x, i]).sort((p, q) => p[0] - q[0]).slice(0, Math.max(0, k)).forEach(([, i]) => b[i]++); return b; }
+function weights(card, hold) {
+  const V = hold.reduce((s, h) => s + (h.value || 0), 0), cur = {}, key = {};
+  hold.forEach(h => { const k = nrm(h.fund); key[k] = h.fund; cur[k] = (cur[k] || 0) + (h.value || 0) / V * 100; });
+  const aft = Object.assign({}, cur), miss = [];
+  let gap = 0;
+  if (card.move) {
+    card.out.concat(card.in).forEach(f => { const k = nrm(f.name); key[k] = key[k] || f.name; gap = Math.max(gap, Math.abs((cur[k] || 0) - f.a)); aft[k] = f.b; });
+  } else {
+    let pool = 0;
+    card.out.forEach(f => { const k = nrm(f.name); if (!cur[k]) { miss.push(f.name); return; } const x = cur[k] * f.a / 100; aft[k] -= x; pool += x; });
+    card.in.forEach(f => { const k = nrm(f.name); key[k] = key[k] || f.name; aft[k] = (aft[k] || 0) + pool * f.a / 100; });
+  }
+  const S = Object.values(aft).reduce((s, x) => s + x, 0); Object.keys(aft).forEach(k => { aft[k] = aft[k] / S * 100; });
+  return { V, cur, aft, key, miss, gap, sum: S };
+}
+const pick = (o, h) => { const k = Object.keys(o || {}).find(x => x.replace(/\s/g, '').startsWith(h)); return k ? String(o[k]).trim() : ''; };
+const numOf = s => { const m = String(s).replace(/,/g, '').match(/-?[\d.]+/); return m ? +m[0] : null; };
+const listOf = t => String(t || '').split('\n').map(x => x.trim().match(/^(.*?)\s*(-?[\d.]+)%$/)).filter(Boolean).map(m => ({ n: m[1].trim(), p: +m[2] }));
+// 總覽寫的組合和實際比例差多少（個百分點）；對不到名字就當成不同
+function farFrom(list, w, key) {
+  const used = new Set(); let far = 0;
+  list.forEach(x => {
+    const legs = x.n.split('⇄'), k = Object.keys(w).filter(q => w[q] > 0.05 && !used.has(q) && legs.some(l => same(l.trim(), key[q])));
+    if (!k.length) { far = 100; return; }
+    k.sort((a, b) => w[b] - w[a]); const hit = legs.length > 1 ? k : [k[0]];
+    hit.forEach(q => used.add(q)); far = Math.max(far, Math.abs(hit.reduce((s, q) => s + w[q], 0) - x.p));
+  });
+  Object.keys(w).forEach(q => { if (!used.has(q)) far = Math.max(far, w[q]); });
+  return far;
+}
+function payout(w, key, other) {   // other：輪流的另一檔 { k: 目前這檔, r: 另一檔配息率 }
+  let r = 0; const no = [];
+  Object.keys(w).forEach(k => { if (w[k] < 0.05 || /貨幣帳戶/.test(key[k])) return; const x = DIFF.rates[k]; if (x == null) no.push(key[k]); else r += w[k] * x / 100; });
+  return { one: r, all: other ? r + w[other.k] * other.r / 100 : r, no };
+}
+function loanOf(src, V) {
+  if (!src) return null;
+  const L = src.source === 'client' ? (src.principal || 0) + (src.interest || 0) + (src.baseDate ? src.principal * (src.rate || 0) / 100 / 365 * Math.max(0, Math.floor((Date.now() - new Date(src.baseDate).getTime()) / 864e5)) : 0) : src.loan;
+  return L > 0 && V > 0 ? { L, V, ratio: L / V * 100, whole: (1 - L / (0.9 * V)) * 100, dated: src.source !== 'client' || !!src.baseDate } : null;
+}
+const room = (l, w, key) => { const c = Object.keys(w).reduce((s, k) => s + (isCash(key[k]) ? w[k] : 0), 0), risky = 100 - c; return risky < 0.5 ? Infinity : (1 - l.L / 0.9 / l.V) * 100 / risky * 100; };
+function kind(f) {
+  if (isCash(f)) return '現金';
+  if (/收益成長|多重收益|多重資產|多元收益|多元資產|穩定月收益|資產配置/.test(f)) return '股債混合';
+  if (/債|房貸/.test(f)) return '債券';
+  if (/台灣|臺灣|奔騰|野村優質|野村中小|元大高科技/.test(f)) return '台股';
+  if (/科技|人工智慧|AI|物聯網/.test(f)) return '科技股';
+  if (/能源|黃金|油礦金|天然資源/.test(f)) return '能源黃金';
+  if (/生技|生化|生物|醫療|健康/.test(f)) return '醫療股';
+  if (/日本/.test(f)) return '日本股';
+  if (/歐洲|南歐|歐元高股息/.test(f)) return '歐洲股';
+  if (/美國/.test(f)) return '美國股';
+  return '全球股票';
+}
+function diffOf(c) {
+  const o = { warn: [] }, hold = (DIFF.hold || {})[c.policy] || [];
+  if (!hold.length) return { stop: '持倉裡找不到這張保單，算不出前後差異。' };
+  if (hold.some(h => !(h.value > 0))) return { stop: '有基金的單位數或市值還沒填，填好後再看。' };
+  const w = o.w = weights(c.card, hold), rv = DIFF.review[c.policy] || null, note = rv ? rv.note || '' : '';
+  if (w.miss.length) o.warn.push('圖卡要轉出的基金現在沒有持有：' + w.miss.join('、'));
+  if (w.gap > 2) o.warn.push(`持倉已經和圖卡寫的「目前」不同，最多差 ${w.gap.toFixed(0)} 個百分點，圖卡可能要重算。`);
+  if (Math.abs(w.sum - 100) > 2) o.warn.push(`照圖卡調整後，比例加起來是 ${w.sum.toFixed(0)}%，不是 100%，圖卡可能要重算。`);
+  // 輪流的兩檔
+  const sug = listOf(pick(rv, '建議組合')), pair = sug.find(x => x.n.includes('⇄'));
+  if (pair) {
+    const legs = pair.n.split('⇄').map(x => x.trim()), rk = Object.keys(DIFF.rates).filter(k => DIFF.rates[k] > 0);
+    const at = u => { for (let i = 0; i < 2; i++) { const k = Object.keys(u).filter(q => u[q] > 0.05 && same(legs[i], w.key[q])).sort((a, b) => u[b] - u[a])[0]; if (k) { const q = rk.filter(z => z !== k && sub(sName(legs[1 - i]), z)); return { k, other: q.length === 1 ? q[0] : null, r: q.length === 1 ? DIFF.rates[q[0]] : null }; } } return null; };
+    const a = at(w.aft), b = at(w.cur), on = (DIFF.rot[c.policy] || []);
+    const sched = x => x && x.other && on.some(r => r.includes(x.k) && r.includes(x.other));
+    o.pair = { txt: legs.join(' ⇄ '), a, on: sched(a) }; o.now = sched(b) ? b : null;
+  }
+  const p0 = payout(w.cur, w.key, o.now), p1 = payout(w.aft, w.key, o.pair && o.pair.a && o.pair.a.other ? o.pair.a : null);
+  o.pay = { a: p0, b: p1, no: uniq(p0.no.concat(p1.no)) };
+  o.loan = loanOf((DIFF.loans || {})[c.policy], w.V);
+  if (o.loan) { o.r0 = room(o.loan, w.cur, w.key); o.r1 = room(o.loan, w.aft, w.key); }
+  // 總覽的數字
+  const basis = (note.match(/【依據】\s*（([^）]*)）/) || [])[1] || '', cashOnly = Object.keys(w.cur).every(k => w.cur[k] < 0.05 || /貨幣帳戶/.test(w.key[k]));
+  const two = (re, col) => { const m = note.match(re), b = numOf(pick(rv, col)); return { a: cashOnly ? 0 : m ? +m[1] : null, b: b != null ? b : m ? +m[2] : null }; };
+  const N = '(-?[\\d.]+)%\\s*→\\s*(-?[\\d.]+)%', R = x => new RegExp(x + '\\s*' + N);
+  o.st = { vol: two(R('波動度'), '建議波動度'), dd: two(R('最大回撤'), '建議最大回撤'), c1: two(R('本金年化\\s*1年'), '建議1年本金年化'), c3: two(R('3年'), '建議3年本金年化'), ws: two(R('壓力後水位'), '建議壓力後水位') };
+  if (cashOnly) o.st.ws.a = null;
+  o.basis = basis; o.y5 = (note.match(/^五年（([^）]*)）：(.+)$/m) || []).slice(1);
+  o.cost = ((note.match(/【代價】\n([\s\S]*?)(?:\n\n|$)/) || [])[1] || '').split('\n').map(x => x.replace(/^・/, '').trim()).filter(Boolean);
+  if (!rv) o.warn.push('保單檢視總覽沒有這張保單，沒有波動度、回撤和本金年化。');
+  else {
+    if (sug.length && farFrom(sug, w.aft, w.key) > 2.5) o.warn.push('圖卡調整後的比例和總覽的建議組合不同，波動度、回撤、本金年化是照總覽算的，只能參考。');
+    const was = listOf(pick(rv, '目前持倉%'));
+    if (was.length && farFrom(was, w.cur, w.key) > 5) o.warn.push('持倉和檢視那天不同了，「調整前」的波動度、回撤、本金年化是照檢視那天的持倉算的。');
+  }
+  return o;
+}
+const f1 = v => v == null ? '沒有資料' : v === Infinity ? '不會碰到' : v > 100 ? '100% 以上' : v.toFixed(1) + '%';
+// 哪個方向比較好：up＝越大越好、down＝越小越好；差不到 0.05 個百分點算一樣
+function chg(a, b, up, words) {
+  if (a == null || b == null) return '';
+  const A = Math.min(a, 100), B = Math.min(b, 100), d = B - A; if (Math.abs(d) < 0.05) return '<span class="chip c-wait">一樣</span>';
+  const good = up ? d > 0 : d < 0; return `<span class="chip c-${good ? 'ok' : 'bad'}">${words[d > 0 ? 0 : 1]} ${Math.abs(d).toFixed(1)}</span>`;
+}
+const ba = (a, b, chip) => `<div class="ba"><s>${f1(a)}</s><i>→</i><b>${f1(b)}</b>${chip}</div>`;
+const maskAll = t => !MASK ? t : CARDS.map(c => [c.policy, c.client]).concat((DATA.none || []).map(x => [x.policy, x.client])).sort((a, b) => b[0].length - a[0].length).reduce((s, [p, cl]) => s.split(p).join(maskPol(p, cl)), t);
+function diffHtml(c) {
+  if (!DIFF) return `<div class="bx"><p>${DERR ? '讀取失敗：' + esc(DERR) + '。關掉後按「重新整理」再試。' : '讀取中…'}</p></div>`;
+  const o = diffOf(c); if (o.stop) return `<div class="bx al"><p>${o.stop}</p></div>`;
+  const w = o.w, S = o.st, money = r => Math.round(w.V * r / 1200), nt = x => 'NT$' + Math.round(x).toLocaleString('en-US');
+  const ddBox = (lead) => `<div class="bx"><h3>最大回撤</h3>${ba(S.dd.a, S.dd.b, chg(S.dd.a, S.dd.b, true, ['較淺', '較深']))}<p>${lead}整張含現金，從高點最多跌多少。</p><p class="note">${esc(o.basis || '總覽的近 1–3 年')}</p></div>`;
+  const L = o.loan;
+  const first = L ? `<div class="bx"><h3>抗損</h3>${ba(o.r0, o.r1, chg(o.r0, o.r1, true, ['增加', '減少']))}
+      <p>${L.ratio >= 90 ? '<b style="color:var(--r)">借款水位已經超過 90%。</b>' : '基金再跌這麼多，借款水位才會到 90%。'}目標 15%，調整後${o.r1 >= 15 ? '有達到' : '<b style="color:var(--r)">沒達到</b>'}。</p>
+      <p>整張算：${f1(L.whole)}，轉換不會改變。現在水位 ${f1(L.ratio)}，也不變。</p>
+      <p class="note">借款 ${nt(L.L)} ÷ 市值 ${nt(L.V)}。${L.dated ? '利息算到今天。' : '借款照試算表記的本金加利息，沒填基準日，之後的利息沒算進去。'}貨幣帳戶和短期票券算現金。</p></div>`
+    : ddBox('試算表沒有這張的借款紀錄，所以沒有抗損，改看回撤：');
+  const pa = o.pay.a.all, pb = o.pay.b.all, dm = money(pb) - money(pa), P = o.pair;
+  const payBox = `<div class="bx"><h3>配息率</h3>${o.pay.no.length ? `<p>缺 ${esc(o.pay.no.join('、'))} 的配息率，算不出來。</p>` : ba(pa, pb, chg(pa, pb, true, ['增加', '減少'])) +
+    `<p>每月約 ${nt(money(pa))} → <b>${nt(money(pb))}</b>，${Math.abs(dm) < 1 ? '一樣' : `<b style="color:var(--${dm > 0 ? 'g' : 'r'})">每月${dm > 0 ? '多' : '少'} ${nt(Math.abs(dm))}</b>`}</p>`}
+    ${o.now ? '<p>調整前已經在輪流轉換，兩檔的配息都算進去。</p>' : ''}
+    ${P ? `<p>${P.a && P.a.other ? `調整後要每月輪流轉換（${esc(P.txt)}），兩檔配息都領到才有 ${f1(pb)}；只放著不轉是 ${f1(o.pay.b.one)}，每月約 ${nt(money(o.pay.b.one))}。${P.on ? '' : '<b style="color:var(--r)">這張還沒有輪動提醒。</b>'}` : '這張是雙配，但圖卡裡對不到輪流的基金，只算了現在這一檔。'}</p>` : ''}
+    <p class="note">最近一次配息 × 一年次數 ÷ 最新淨值，占整張目前市值 ${nt(w.V)}（含現金），不是原始投入金額。前後算法相同，所以「調整前」會和總覽寫的不一樣。</p></div>`;
+  const vol = `<div class="bx"><h3>波動度</h3>${ba(S.vol.a, S.vol.b, chg(S.vol.a, S.vol.b, false, ['變大', '變小']))}<p class="note">近 1 年的日報酬。${esc(o.basis ? '總覽的計算條件：' + o.basis : '')}</p></div>`;
+  const ks = Object.keys(w.key).filter(k => w.cur[k] > 0.05 || w.aft[k] > 0.05).sort((a, b) => (w.aft[b] || 0) - (w.aft[a] || 0) || (w.cur[b] || 0) - (w.cur[a] || 0));
+  const i0 = ints(ks.map(k => w.cur[k] || 0)), i1 = ints(ks.map(k => w.aft[k] || 0)), z = x => x ? x + '%' : '<span class="z">0%</span>';
+  const mixT = {}; ks.forEach((k, i) => { const t = kind(w.key[k]); (mixT[t] = mixT[t] || [0, 0])[0] += i0[i]; mixT[t][1] += i1[i]; });
+  const mix = Object.entries(mixT).sort((a, b) => b[1][1] - a[1][1] || b[1][0] - a[1][0]);
+  const row = (t, sm, x) => x.a == null && x.b == null ? '' : `<tr><td>${t}<small>${sm}</small></td><td>${x.a == null ? '—' : x.a.toFixed(1) + '%'}</td><td>${x.b == null ? '—' : x.b.toFixed(1) + '%'}</td></tr>`;
+  const more = (L ? row('最大回撤', '整張，近 1–3 年', S.dd) : '') + row('本金年化報酬', '近 3 年，配息領出', S.c3) + row('本金年化報酬', '近 1 年，配息領出', S.c1) + (L ? row('壓力後水位', '假設再遇到近 3 年最大回撤、台幣升值 5%', S.ws) : '');
+  return `${o.warn.length ? `<div class="bx al">${o.warn.map(x => `<p>${esc(maskAll(x))}</p>`).join('')}</div>` : ''}
+    ${first}${vol}${payBox}
+    <div class="bx"><h3>基金比例</h3><table class="dt"><thead><tr><th>占整張</th><th>調整前</th><th>調整後</th></tr></thead><tbody>${ks.map((k, i) => `<tr><td>${esc(w.key[k])}</td><td>${z(i0[i])}</td><td>${z(i1[i])}</td></tr>`).join('')}</tbody></table></div>
+    <div class="bx"><h3>市場分布</h3><p class="note" style="margin:0"><span class="key"></span>調整前<span class="key a"></span>調整後</p><div class="mx">${mix.map(([t, v]) => `<span>${t}</span><span><u style="width:${v[0]}%"></u><u style="width:${v[1]}%"></u></span><em>${v[0]}% → <b>${v[1]}%</b></em>`).join('')}</div><p class="note">依基金名稱的類型分，不是看基金裡的實際持股。</p></div>
+    ${more ? `<div class="bx"><h3>其他數字</h3><table class="dt"><thead><tr><th></th><th>調整前</th><th>調整後</th></tr></thead><tbody>${more}</tbody></table>${o.y5.length ? `<p>五年參考（只有調整後）：${esc(o.y5[1])}</p><p class="note">${esc(o.y5[0])}。期間和算法跟上表不同，不能直接比。</p>` : ''}</div>` : ''}
+    ${o.cost.length ? `<div class="bx"><h3>總覽寫的代價</h3><ul>${o.cost.map(x => `<li>${esc(maskAll(x))}</li>`).join('')}</ul></div>` : ''}
+    <p class="note" style="margin:0 4px 6px">這一頁只有你看得到，不會放進圖卡。都是用過去資料算的，不是保證。</p>`;
+}
+function paint() {
+  const c = CARDS.find(x => x.row === CUR); if (!c || !c.card) return closeDlg();
+  let h; try { h = diffHtml(c); } catch (e) { h = `<div class="bx al"><p>這張算不出來：${esc(e.message)}</p></div>`; }
+  $('#dlg').innerHTML = `<div class="db"><div class="dh"><div><small>調整前後差異</small><h2 id="dlgT">${esc(maskPol(c.policy, c.client))}</h2></div><button type="button" id="dlgX" aria-label="關閉">×</button></div><div class="dc">${h}</div></div>`;
+}
+let BACK = null;
+function openDlg(row) { CUR = row; BACK = document.activeElement; paint(); $('#dlg').hidden = false; $('#dlg').scrollTop = 0; document.body.style.overflow = 'hidden'; history.pushState({ dlg: 1 }, ''); $('#dlgX').focus({ preventScroll: true }); }
+function closeDlg() { if ($('#dlg').hidden) return; $('#dlg').hidden = true; $('#dlg').innerHTML = ''; CUR = null; document.body.style.overflow = ''; if (BACK && BACK.isConnected) BACK.focus({ preventScroll: true }); }
+const leave = () => { if (history.state && history.state.dlg) history.back(); else closeDlg(); };   // 手機往回滑也能關
+window.addEventListener('popstate', closeDlg);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && CUR != null) leave(); });
+$('#dlg').addEventListener('click', e => { if (e.target.id === 'dlg' || e.target.id === 'dlgX') leave(); });
+$('#list').addEventListener('click', e => { const t = e.target.closest('[data-row]'); if (t) openDlg(+t.dataset.row); });
 
 // ── 連線 ──
 async function load() {
@@ -229,7 +419,7 @@ async function load() {
     if (seq !== SEQ) return;
     if (j.auth === false) { try { localStorage.removeItem(TK); } catch (e) {} if (window.momoClearDevice) await momoClearDevice(); return location.reload(); }
     if (!j.ok) throw new Error(j.error === '未知的操作' ? '後台還沒更新' : j.error || '沒有回應');
-    DATA = j; prep(); render(); $('#app').hidden = false; $('#loading').hidden = true;
+    DATA = j; prep(); render(); loadDiff(t, btn.dataset.again === '1'); btn.dataset.again = '1'; $('#app').hidden = false; $('#loading').hidden = true;
   } catch (e) {
     if (seq !== SEQ) return;
     $('#loading').hidden = false; $('#loading').textContent = (DATA ? '這次更新失敗，下面是上一次讀到的：' : '讀取失敗：') + e.message;
@@ -237,7 +427,7 @@ async function load() {
   btn.disabled = false; btn.textContent = '重新整理';
 }
 ['#fClient', '#fWho', '#fState', '#fRound'].forEach(s => $(s).addEventListener('change', render));
-$('#btnMask').addEventListener('click', () => { MASK = !MASK; try { localStorage.setItem('momo_pw_mask', MASK ? '1' : '0'); } catch (e) {} if (DATA) { prep(); render(); } });
+$('#btnMask').addEventListener('click', () => { MASK = !MASK; try { localStorage.setItem('momo_pw_mask', MASK ? '1' : '0'); } catch (e) {} if (DATA) { prep(); render(); if (CUR) paint(); } });
 $('#btnReload').addEventListener('click', load);
 load();
 </script>
