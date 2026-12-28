@@ -530,7 +530,7 @@ async function loadReview(t) {
 }
 // 欄名後面可能帶說明（例如「建議組合 %（整張，含現金）」），用開頭比對
 // 本金最大跌幅：MOMO 看風險的主要數字（上限 -25%）；最大回撤只當參考。試算表還沒有這幾欄時照舊顯示最大回撤
-const FALL_MAX = -25, FALL_NOTE = '進場本金當 100，期間內每個交易日都當一次進場日，往後最多看 3 年，最低跌到多少。配息領出不加回，上限 -25%。';
+const FALL_MAX = -25, FALL_NOTE = '進場本金當 100，期間內每個交易日都當一次進場日，往後最多看 3 年，最低跌到多少（離資料最後一天不到 3 年的，看到最後一天）。配息領出不加回，上限 -25%。';
 const plain = v => String(v == null ? '' : v).replace(/[%\s]/g, '');
 // 欄名統一：本金最大跌幅、跌破 -25% 的進場日，年數寫在前面或（）裡都認得
 const headOf = h => h.replace(/\s/g, '').replace(/^(目前|建議)?本金最大跌幅%?[（(](\d年).*$/, '$1$2本金最大跌幅').replace(/^(目前|建議)?(\d年)?跌破-?25%(?:進場日|機率).*$/, (m, a, y) => (a || '') + (y || (m.match(/[（(](\d年)/) || [])[1] || '5年') + '跌破25%機率');
@@ -562,7 +562,7 @@ function rvLines(txt) {
 // 目前持倉：用即時持倉算占整張 %（貨幣帳戶合計成現金），並比對檢視時的持倉有沒有變
 // 總覽用簡稱（例：貝萊德智慧數據A6），字依序都出現在全名裡就算同一檔
 const rvIn = (a, b) => { let i = 0; for (const c of b) if (c === a[i]) i++; return i === a.length; };
-const rvNorm = x => x.replace(/[\s　]/g, '').toLowerCase();
+const rvNorm = x => x.replace(/[\s　]/g, '').toLowerCase().replace(/usd$/, '美元').replace(/twd$/, '新臺幣');
 function rvLive(p, snap) {
   const L = []; let cash = 0;
   p.funds.forEach(f => { if (!(f.value > 0)) return; if (/貨幣帳戶/.test(f.fund)) cash += f.value; else L.push({ full: f.fund, name: f.fund.replace(/\s*-?\s*\(配現金\)\s*$/, ''), v: f.value }); });
@@ -571,7 +571,7 @@ function rvLive(p, snap) {
   L.forEach(x => { x.p = x.v / V * 100; });
   let diff = false; const used = new Set();
   snap.split('\n').map(x => x.trim().match(/^(.*?)\s*(-?[\d.]+)%$/)).filter(Boolean).forEach(m => {
-    const x = L.find(y => !used.has(y) && (m[1] === '現金' ? y.cash : !y.cash && rvIn(rvNorm(m[1]), rvNorm(y.full))));
+    const x = L.find(y => !used.has(y) && (/^現金$|貨幣帳戶$/.test(m[1]) ? y.cash : !y.cash && rvIn(rvNorm(m[1]), rvNorm(y.full))));
     if (!x) { diff = true; return; }
     used.add(x); if (Math.abs(x.p - +m[2]) > 5) diff = true;
     if (!x.cash && m[1].length < 14 && !/[(（]/.test(m[1])) x.name = m[1];
@@ -601,10 +601,11 @@ function reviewHtml(p) {
   // [名稱, 說明, 目前, 建議, 超標判斷]
   const f = (v, d) => v === '' || v == null || !isFinite(+v) ? '—' : typeof d === 'function' ? d(+v) : (+v).toFixed(d == null ? 1 : d) + (d == null ? '%' : '');
   const row = ([t, sub, a, b, bad, d]) => {
-    if (/不足/.test(b)) return `<tr><td>${t}${sub ? `<small>${sub}</small>` : ''}</td><td>${f(a, d)}</td><td style="font-weight:400;color:var(--muted)">資料不足</td></tr>`;
+    const lack = '<td style="font-weight:400;color:var(--muted)">資料不足</td>', la = /不足/.test(a);
+    if (/不足/.test(b)) return `<tr><td>${t}${sub ? `<small>${sub}</small>` : ''}</td>${la ? lack : `<td>${f(a, d)}</td>`}${lack}</tr>`;
     if ((a === '' || a == null) && (b === '' || b == null)) return '';
     const c = v => bad && !cap && v !== '' && v != null && bad(+v) ? ' class="bad"' : '';
-    return `<tr><td>${t}${sub ? `<small>${sub}</small>` : ''}</td><td${c(a)}>${f(a, d)}</td><td${c(b)}>${f(b, d)}</td></tr>`;
+    return `<tr><td>${t}${sub ? `<small>${sub}</small>` : ''}</td>${la ? lack : `<td${c(a)}>${f(a, d)}</td>`}<td${c(b)}>${f(b, d)}</td></tr>`;
   };
   // 跟「再平衡圖卡」頁同一組數字：先讀總覽的「目前…」「建議…」欄位，舊格式才從註解找
   const both = (n, re) => [g('目前' + n) || (re ? rvNow(N, re) : ''), g('建議' + n)], nt = v => 'NT$' + Math.round(v).toLocaleString('en-US');
@@ -627,7 +628,7 @@ function reviewHtml(p) {
     ['3 年本金年化', '', ...both('3年本金年化'), v => v < 1],
     ['1 年本金年化', '', ...both('1年本金年化', /本金年化\s*1年\s*(-?[\d.]+)%\s*→/), v => v < 1],
     ...(newF ? [] : ddRows(deep)),
-    ['壓力後水位', '模擬：假設再遇到近 3 年最深的那次下跌＋台幣升值 5%', ...both('壓力後水位'), v => v > 90]
+    ['壓力後水位', '模擬：近 3 年最大回撤＋台幣升值 5%', ...both('壓力後水位'), v => v > 90]
   ].map(row).join('');
   const ref = newF ? ddRows(null).map(r => { r[1] = '整張，從高點算，參考用'; return row(r); }).join('') : '';
   const more = ref + (swap ? [] : [
@@ -728,7 +729,7 @@ function versionHtml(p) {
   const mix = rows.map(n => `<tr><td>${esc(n)}</td>${[0, 1, 2, 3].map(i => td(i, (cell[n] || {})[i] || (i && !V[i - 1].r ? '' : '<span class="z">–</span>'))).join('')}</tr>`).join('');
   const x3 = i => V[i - 1].r, newF = ['5年', '3年', '1年'].some(y => vsNum(plain(rvGet(o, '目前' + y + '本金最大跌幅'))) != null || V.some(x => x.r && rvGet(x.r, y + '本金最大跌幅')));
   const line = (t, sub, ov, col, bad, f) => {
-    const a = [vsNum(rvGet(o, ov))].concat(V.map(x => x.r ? vsNum(rvGet(x.r, col)) : null)), no = i => i && V[i - 1].r && /不足/.test(rvGet(x3(i), col));
+    const a = [vsNum(rvGet(o, ov))].concat(V.map(x => x.r ? vsNum(rvGet(x.r, col)) : null)), no = i => i ? V[i - 1].r && /不足/.test(rvGet(x3(i), col)) : /不足/.test(rvGet(o, ov));
     if (a.every((x, i) => x == null && !no(i))) return '';
     return `<tr><td>${t}${sub ? `<small>${sub}</small>` : ''}</td>${a.map((x, i) => td(i, no(i) ? '<span class="z s">資料<br>不足</span>' : x == null ? '<span class="z">–</span>' : f ? f(x) : x.toFixed(1) + '%', x != null && bad && bad(x))).join('')}</tr>`;
   };
@@ -738,7 +739,7 @@ function versionHtml(p) {
     line('配息率', goal ? '目標 ' + goal + '%' : '', '目前整張配息率', '配息率%', goal ? v => +v.toFixed(1) < goal : null),
     line('每月配息', 'NT$', '目前每月配息', '每月配息NT$', null, v => Math.round(v).toLocaleString('en-US')),
     line('本金年化', '5 年', '目前5年本金年化', '5年本金年化%', low), line('本金年化', '3 年', '目前3年本金年化', '3年本金年化%', low), line('本金年化', '1 年', '目前1年本金年化', '1年本金年化%', low),
-        line('壓力後水位', '用 5 年最深跌幅', '目前5年壓力後水位', '壓力後水位%（5年', v => v > 90), line('壓力後水位', '用 3 年最深跌幅', '目前壓力後水位', '壓力後水位%（3年', v => v > 90),
+        line('壓力後水位', '用 5 年最大回撤', '目前5年壓力後水位', '壓力後水位%（5年', v => v > 90), line('壓力後水位', '用 3 年最大回撤', '目前壓力後水位', '壓力後水位%（3年', v => v > 90),
     line('最大回撤', '5' + rf, '目前5年最大回撤', '5年最大回撤', deep), line('最大回撤', '3' + rf, '目前最大回撤', '3年最大回撤', deep), line('最大回撤', '1' + rf, '目前1年最大回撤', '1年最大回撤', deep)
   ].join('');
   const base = V.map(x => x.r && x.r['配息率用什麼算']).find(Boolean) || '';

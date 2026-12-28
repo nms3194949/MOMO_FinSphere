@@ -254,7 +254,7 @@ let DIFF = null, DERR = '', CUR = null, DSEQ = 0, VER = null, VERR = '';
 const isCash = f => /貨幣帳戶|貨幣型|短期票券/.test(f);
 const nrm = s => String(s || '').replace(/[\s　]/g, '').replace(/（/g, '(').replace(/）/g, ')').replace(/[－—–]/g, '-').toLowerCase();
 const sub = (a, b) => { let i = 0; for (const ch of b) if (ch === a[i]) i++; return i === a.length; };   // 簡稱的字依序出現在全名裡
-const sName = s => nrm(s).replace(/twd$/, '新臺幣');
+const sName = s => nrm(s).replace(/twd$/, '新臺幣').replace(/usd$/, '美元');
 const same = (short, full) => /^(現金|貨幣帳戶)$/.test(short) ? /貨幣帳戶/.test(full) : !/貨幣帳戶/.test(full) && sub(sName(short), nrm(full));
 const VKEY = ['近5年', '近3年', '近1年'];
 // 簡稱對全名，級別代號（A2、AMg7…）要完整一樣，免得 AM 對到 AMg
@@ -312,7 +312,7 @@ function weights(card, hold) {
 // 欄名統一：本金最大跌幅、跌破 -25% 的進場日，年數寫在前面或（）裡都認得
 const headOf = h => h.replace(/\s/g, '').replace(/^(目前|建議)?本金最大跌幅%?[（(](\d年).*$/, '$1$2本金最大跌幅').replace(/^(目前|建議)?(\d年)?跌破-?25%(?:進場日|機率).*$/, (m, a, y) => (a || '') + (y || (m.match(/[（(](\d年)/) || [])[1] || '5年') + '跌破25%機率');
 const pick = (o, h) => { const k = Object.keys(o || {}).find(x => headOf(x).startsWith(h)); return k ? String(o[k]).trim() : ''; };
-const numOf = s => { const m = String(s).replace(/,/g, '').match(/-?[\d.]+/); return m ? +m[0] : null; };
+const numOf = s => { if (/不足/.test(s)) return null; const m = String(s).replace(/,/g, '').match(/-?[\d.]+/); return m ? +m[0] : null; };
 const listOf = t => String(t || '').split('\n').map(x => x.trim().match(/^(.*?)\s*(-?[\d.]+)%$/)).filter(Boolean).map(m => ({ n: m[1].trim(), p: +m[2] }));
 // 總覽寫的組合和實際比例差多少（個百分點）；對不到名字就當成不同
 function farFrom(list, w, key, eq = same) {
@@ -393,6 +393,7 @@ function diffOf(c) {
   const two = (re, col) => { const m = re && note.match(re), a = numOf(pick(rv, '目前' + col)), b = numOf(pick(rv, '建議' + col)); return { a: cashOnly ? 0 : a != null ? a : m ? +m[1] : null, b: b != null ? b : m ? +m[2] : null }; };
   const N = '(-?[\\d.]+)%\\s*→\\s*(-?[\\d.]+)%', R = x => new RegExp(x + '\\s*(?:近3年\\s*)?' + N);
   o.st = { vol: two(R('波動度'), '波動度'), dd: two(R('最大回撤'), '最大回撤'), c1: two(R('本金年化\\s*1年'), '1年本金年化'), c3: two(R('3年'), '3年本金年化'), c5: two(null, '5年本金年化'), dd5: two(null, '5年最大回撤'), f5: two(null, '5年本金最大跌幅'), f3: two(null, '3年本金最大跌幅'), p5: two(null, '5年跌破25%機率'), p3: two(null, '3年跌破25%機率'), ws: two(R('壓力後水位'), '壓力後水位') };
+  ['f5', 'f3'].forEach(k => { o.st[k].noA = /不足/.test(pick(rv, `目前${k[1]}年本金最大跌幅`)); });
   if (v) {   // 調整後的數字用採用的版本
     const lack = h => /不足/.test(pick(v.r, h)), n = h => lack(h) ? null : numOf(pick(v.r, h)), T = { c5: '5年本金年化', c3: '3年本金年化', c1: '1年本金年化', dd5: '5年最大回撤', dd: '3年最大回撤', f5: '5年本金最大跌幅', f3: '3年本金最大跌幅', p5: '5年跌破25%機率', p3: '3年跌破25%機率', ws: '壓力後水位%（3年' };
     Object.keys(T).forEach(k => { o.st[k].b = n(T[k]); o.st[k].no = lack(T[k]); });
@@ -420,7 +421,7 @@ function chg(a, b, up, words) {
   const A = Math.min(a, 100), B = Math.min(b, 100), d = B - A; if (Math.abs(d) < 0.05) return '<span class="chip c-wait">一樣</span>';
   const good = up ? d > 0 : d < 0; return `<span class="chip c-${good ? 'ok' : 'bad'}">${words[d > 0 ? 0 : 1]} ${Math.abs(d).toFixed(1)}</span>`;
 }
-const ba = (a, b, chip, no) => `<div class="ba"><s>${f1(a)}</s><i>→</i><b>${f1(b, no)}</b>${chip}</div>`;
+const ba = (a, b, chip, no, noA) => `<div class="ba"><s>${f1(a, noA)}</s><i>→</i><b>${f1(b, no)}</b>${chip}</div>`;
 const maskAll = t => !MASK ? t : CARDS.map(c => [c.policy, c.client]).concat((DATA.none || []).map(x => [x.policy, x.client])).sort((a, b) => b[0].length - a[0].length).reduce((s, [p, cl]) => s.split(p).join(maskPol(p, cl)), t);
 function diffHtml(c) {
   if (!DIFF) return `<div class="bx"><p>${DERR ? '讀取失敗：' + esc(DERR) + '。關掉後按「重新整理」再試。' : '讀取中…'}</p></div>`;
@@ -430,7 +431,7 @@ function diffHtml(c) {
   const ddBox = (lead) => `<div class="bx"><h3>最大回撤</h3>${ba(D.a, D.b, chg(D.a, D.b, true, ['較淺', '較深']), D.no)}<p>${lead}整張含現金，從高點最多跌多少。</p><p class="note">${v ? (five ? '近 5 年' : '近 3 年') : esc(o.basis || '總覽的近 1–3 年')}</p></div>`;
   // 本金最大跌幅（上限 -25%）是主要數字，試算表有這幾欄才顯示；最大回撤只當參考
   const newF = ['f5', 'f3'].some(k => S[k].a != null || S[k].b != null || S[k].no), F = S.f5.b != null || S.f5.no || S.f3.b == null ? S.f5 : S.f3, y5 = F === S.f5, P5 = y5 ? S.p5 : S.p3;
-  const fallBox = !newF ? '' : `<div class="bx"><h3>本金最大跌幅</h3>${ba(F.a, F.b, chg(F.a, F.b, true, ['較淺', '較深']), F.no)}<p>上限 -25%${F.b == null ? '' : `，調整後${F.b >= -25 ? '有守住' : '<b style="color:var(--r)">超過了</b>'}`}。${P5.b == null ? '' : `近 ${y5 ? 5 : 3} 年的進場日裡，有 ${P5.b.toFixed(1)}% 之後跌破 -25%${P5.a == null ? '' : `，調整前是 ${P5.a.toFixed(1)}%`}。`}</p><p class="note">近 ${y5 ? 5 : 3} 年，整張含現金。進場本金當 100，期間內每個交易日都當一次進場日，往後最多看 3 年，最低跌到多少。配息領出不加回。</p></div>`;
+  const fallBox = !newF ? '' : `<div class="bx"><h3>本金最大跌幅</h3>${ba(F.a, F.b, chg(F.a, F.b, true, ['較淺', '較深']), F.no, F.noA)}<p>上限 -25%${F.b == null ? '' : `，調整後${F.b >= -25 ? '有守住' : '<b style="color:var(--r)">超過了</b>'}`}。${P5.b == null ? '' : `近 ${y5 ? 5 : 3} 年的進場日裡，有 ${P5.b.toFixed(1)}% 之後跌破 -25%${P5.a == null ? '' : `，調整前是 ${P5.a.toFixed(1)}%`}。`}</p><p class="note">近 ${y5 ? 5 : 3} 年，整張含現金。進場本金當 100，期間內每個交易日都當一次進場日，往後最多看 3 年，最低跌到多少（離資料最後一天不到 3 年的，看到最後一天）。配息領出不加回。</p></div>`;
   const L = o.loan;
   const first = L ? `<div class="bx"><h3>抗損</h3>${ba(o.r0, o.r1, chg(o.r0, o.r1, true, ['增加', '減少']))}
       <p>${L.ratio >= 90 ? '<b style="color:var(--r)">借款水位已經超過 90%。</b>' : '基金再跌這麼多，借款水位才會到 90%。'}目標 15%，調整後${o.r1 >= 15 ? '有達到' : '<b style="color:var(--r)">沒達到</b>'}。</p>
@@ -458,7 +459,7 @@ function diffHtml(c) {
   const mix = Object.entries(mixT).sort((a, b) => b[1][1] - a[1][1] || b[1][0] - a[1][0]);
   const row = (t, sm, x) => x.a == null && x.b == null && !x.no ? '' : `<tr><td>${t}<small>${sm}</small></td><td>${x.a == null ? '—' : x.a.toFixed(1) + '%'}</td><td>${x.no ? '資料不足' : x.b == null ? '—' : x.b.toFixed(1) + '%'}</td></tr>`;
   const rf = newF ? '，從高點算，只當參考' : '';
-  const more = row('本金年化報酬', '近 5 年，配息領出，每年調回比例', S.c5) + (newF && y5 ? row('本金最大跌幅', '近 3 年的進場日', S.f3) : '') + (L || newF || !five ? row('最大回撤', '整張，近 5 年' + rf, S.dd5) : '') + (L || newF || five ? row('最大回撤', '整張，近 3 年' + rf, S.dd) : '') + row('本金年化報酬', '近 3 年，配息領出', S.c3) + row('本金年化報酬', '近 1 年，配息領出', S.c1) + (L ? row('壓力後水位', '假設再遇到近 3 年最深的那次下跌、台幣升值 5%', S.ws) + (S.ws5 ? row('壓力後水位', '假設再遇到近 5 年最深的那次下跌、台幣升值 5%', S.ws5) : '') : '');
+  const more = row('本金年化報酬', '近 5 年，配息領出，每年調回比例', S.c5) + (newF && y5 ? row('本金最大跌幅', '近 3 年的進場日', S.f3) : '') + (L || newF || !five ? row('最大回撤', '整張，近 5 年' + rf, S.dd5) : '') + (L || newF || five ? row('最大回撤', '整張，近 3 年' + rf, S.dd) : '') + row('本金年化報酬', '近 3 年，配息領出', S.c3) + row('本金年化報酬', '近 1 年，配息領出', S.c1) + (L ? row('壓力後水位', '假設再遇到近 3 年最大回撤、台幣升值 5%', S.ws) + (S.ws5 ? row('壓力後水位', '假設再遇到近 5 年最大回撤、台幣升值 5%', S.ws5) : '') : '');
   const ul = x => `<ul>${x.map(y => `<li>${esc(maskAll(y))}</li>`).join('')}</ul>`;
   const verBox = v ? `<div class="bx"><h3>採用版本 <span class="chip c-ok">${v.k}</span></h3>${v.why ? `<p><b style="color:var(--r)">${v.why}。</b></p>` : ''}${o.memo.length ? `<p>${o.memo.map(y => esc(maskAll(y))).join('<br>')}</p>` : ''}${o.bad.length ? `<p>這組守不住的地方：</p>${ul(o.bad)}` : '<p>有資料的項目都守住。</p>'}<p class="note">在試算表「三版本組合」的「採用版本」換，按「重新整理」就會照新的版本算。${v.k === '近1年' ? '近 1 年資料短，只當參考。' : ''}三組並排比較在保單戰情室的保單頁。</p></div>` : '';
   return `${o.warn.length ? `<div class="bx al">${o.warn.map(x => `<p>${esc(maskAll(x))}</p>`).join('')}</div>` : ''}
