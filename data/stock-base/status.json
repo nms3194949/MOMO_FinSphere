@@ -1,10 +1,17 @@
 {
- "run_at": "2026-12-26T02:53:21+08:00",
+ "run_at": "2026-12-28T18:32:58+08:00",
  "ok": true,
  "delayed": false,
  "messages": [
-  "2026-12-24 已處理，跳過"
+  "[chips] 上市融資 1019 檔",
+  "[chips] 上櫃融資 814 檔",
+  "[chips] FinMind 額度用完（已呼叫 259 次），其餘下次補",
+  "[chips] FinMind 呼叫 259 次",
+  "[official] 當日收盤 15203 筆，日期 {'TWSE': datetime.date(2026, 12, 28), 'TPEx': datetime.date(2026, 12, 28)}",
+  "[universe] 普通股 1994 檔（上市 1091、上櫃 903）",
+  "[yahoo] 取得歷史 1994/1994 檔"
  ],
- "trade_date": "2026-12-24",
- "skipped": true
+ "trade_date": "2026-12-28",
+ "coverage_pct": 97.8,
+ "scanned": 1977
 }
