@@ -244,7 +244,8 @@ function itemHtml(c) {
 // ── 調整前後差異（只給 MOMO 看，不會放進圖卡）──
 // 比例：照圖卡的轉出、轉入，從 Policies 現在的市值算出調整後每檔占整張幾 %
 // 抗損：基金部位再跌多少，借款水位才到 90%（貨幣帳戶、短期票券算現金）；跟保單戰情室同一個公式
-// 配息率：前後都用「最近一次配息 × 一年次數 ÷ 最新淨值」，占整張市值（含現金）
+// 配息率：估計一年配息 ÷ 原始投入金額（保單商品 G 欄，MOMO 自己填）；沒填就只顯示每月配息，不拿保單現值代替
+// 一年配息：每檔市值 × 現價配息率（最近一次配息 × 一年次數 ÷ 最新淨值），等於單位數 × 每單位配息
 // 波動度、回撤、本金年化：讀「保單檢視總覽」和它的註解，不重算
 let DIFF = null, DERR = '', CUR = null, DSEQ = 0;
 const isCash = f => /貨幣帳戶|貨幣型|短期票券/.test(f);
@@ -345,7 +346,7 @@ function diffOf(c) {
   o.st = { vol: two(R('波動度'), '建議波動度'), dd: two(R('最大回撤'), '建議最大回撤'), c1: two(R('本金年化\\s*1年'), '建議1年本金年化'), c3: two(R('3年'), '建議3年本金年化'), ws: two(R('壓力後水位'), '建議壓力後水位') };
   if (cashOnly) o.st.ws.a = null;
   o.basis = basis; o.y5 = (note.match(/^五年（([^）]*)）：(.+)$/m) || []).slice(1);
-  o.cost = ((note.match(/【代價】\n([\s\S]*?)(?:\n\n|$)/) || [])[1] || '').split('\n').map(x => x.replace(/^・/, '').trim()).filter(Boolean);
+  o.cost = ((note.match(/【代價】\n([\s\S]*?)(?:\n\n|$)/) || [])[1] || '').split('\n').map(x => x.replace(/^・/, '').trim()).filter(x => x && !/配息率|整張配息/.test(x));   // 總覽的配息率用保單現值算，這裡不放
   if (!rv) o.warn.push('保單檢視總覽沒有這張保單，沒有波動度、回撤和本金年化。');
   else {
     if (sug.length && farFrom(sug, w.aft, w.key) > 2.5) o.warn.push('圖卡調整後的比例和總覽的建議組合不同，波動度、回撤、本金年化是照總覽算的，只能參考。');
@@ -375,11 +376,18 @@ function diffHtml(c) {
       <p class="note">借款 ${nt(L.L)} ÷ 市值 ${nt(L.V)}。${L.dated ? '利息算到今天。' : '借款照試算表記的本金加利息，沒填基準日，之後的利息沒算進去。'}貨幣帳戶和短期票券算現金。</p></div>`
     : ddBox('試算表沒有這張的借款紀錄，所以沒有抗損，改看回撤：');
   const pa = o.pay.a.all, pb = o.pay.b.all, dm = money(pb) - money(pa), P = o.pair;
-  const payBox = `<div class="bx"><h3>配息率</h3>${o.pay.no.length ? `<p>缺 ${esc(o.pay.no.join('、'))} 的配息率，算不出來。</p>` : ba(pa, pb, chg(pa, pb, true, ['增加', '減少'])) +
+  // 配息率 = 估計一年配息 ÷ 原始投入金額；沒填或看起來填錯就不算，只留每月配息
+  const cap = (DIFF.cap || {})[c.policy], capOk = cap >= 10000, rate = r => w.V * r / cap;
+  const goal = capOk ? +((String(c.strategy || '').match(/([\d.]+)\s*%/) || [])[1] || 0) : 0;
+  const capNo = DIFF.cap == null ? '後台還沒更新，讀不到原始投入金額。' : DIFF.capError ? esc(DIFF.capError) + '。' : cap == null ? '原始投入金額還沒填，所以先不算配息率。' : `原始投入金額填的是 ${nt(cap)}，看起來不對，請確認填的是數字、單位是元。`;
+  const both = r => (capOk ? f1(rate(r)) + '，' : '') + '每月約 ' + nt(money(r));
+  const payBox = `<div class="bx"><h3>配息率</h3>${o.pay.no.length ? `<p>缺 ${esc(o.pay.no.join('、'))} 的配息資料，算不出來。</p>` :
+    (capOk ? ba(rate(pa), rate(pb), chg(rate(pa), rate(pb), true, ['增加', '減少'])) + (goal ? `<p>目標 ${goal}%，調整後${+rate(pb).toFixed(1) >= goal ? '有達到' : '<b style="color:var(--r)">沒達到</b>'}。</p>` : '')
+      : `<p><b>${capNo}</b></p><p>到 LineCRM 試算表「保單商品」的「原始投入金額」欄填好，再按這一頁的「重新整理」。</p>`) +
     `<p>每月約 ${nt(money(pa))} → <b>${nt(money(pb))}</b>，${Math.abs(dm) < 1 ? '一樣' : `<b style="color:var(--${dm > 0 ? 'g' : 'r'})">每月${dm > 0 ? '多' : '少'} ${nt(Math.abs(dm))}</b>`}</p>`}
     ${o.now ? '<p>調整前已經在輪流轉換，兩檔的配息都算進去。</p>' : ''}
-    ${P ? `<p>${P.a && P.a.other ? `調整後要每月輪流轉換（${esc(P.txt)}），兩檔配息都領到才有 ${f1(pb)}；只放著不轉是 ${f1(o.pay.b.one)}，每月約 ${nt(money(o.pay.b.one))}。${P.on ? '' : '<b style="color:var(--r)">這張還沒有輪動提醒。</b>'}` : '這張是雙配，但圖卡裡對不到輪流的基金，只算了現在這一檔。'}</p>` : ''}
-    <p class="note">最近一次配息 × 一年次數 ÷ 最新淨值，占整張目前市值 ${nt(w.V)}（含現金），不是原始投入金額。前後算法相同，所以「調整前」會和總覽寫的不一樣。</p></div>`;
+    ${P && !o.pay.no.length ? `<p>${P.a && P.a.other ? `調整後要每月輪流轉換（${esc(P.txt)}）。兩檔配息都領到：${both(pb)}。只放著不轉：${both(o.pay.b.one)}。${P.on ? '' : '<b style="color:var(--r)">這張還沒有輪動提醒。</b>'}` : '這張是雙配，但圖卡裡對不到輪流的基金，只算了現在這一檔。'}</p>` : ''}
+    <p class="note">${capOk ? `估計一年配息 ÷ 原始投入金額 ${nt(cap)}。` : ''}配息照每檔最近一次配息估一整年，前後算法相同。</p></div>`;
   const vol = `<div class="bx"><h3>波動度</h3>${ba(S.vol.a, S.vol.b, chg(S.vol.a, S.vol.b, false, ['變大', '變小']))}<p class="note">近 1 年的日報酬。${esc(o.basis ? '總覽的計算條件：' + o.basis : '')}</p></div>`;
   const ks = Object.keys(w.key).filter(k => w.cur[k] > 0.05 || w.aft[k] > 0.05).sort((a, b) => (w.aft[b] || 0) - (w.aft[a] || 0) || (w.cur[b] || 0) - (w.cur[a] || 0));
   const i0 = ints(ks.map(k => w.cur[k] || 0)), i1 = ints(ks.map(k => w.aft[k] || 0)), z = x => x ? x + '%' : '<span class="z">0%</span>';
