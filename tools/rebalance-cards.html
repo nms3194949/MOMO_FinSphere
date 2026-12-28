@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<script src="/MOMO_FinSphere/assets/momo-gate.js"></script>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>再平衡圖卡｜保單戰情室</title>
+<meta name="theme-color" content="#0c152a" />
+  <link rel="stylesheet" href="/assets/momo-base.css" />
+<style>
+  :root {
+    --bg: #f6f1e7; --surface: #fffdf8; --ink: #0c152a; --ink-2: #44506a; --muted: #6b7388; --line: #e4dccb; --gold: #a88a3d; --gold-bg: #f1e8cf;
+    --r: #c23a3a; --r-bg: #fdecea; --o: #a65a0c; --o-bg: #fdf0e0; --g: #1f7a45; --g-bg: #e8f5ec; --b: #3d5a8a; --b-bg: #e9eef8;
+    --sans: -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.6; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 14px 60px; }
+  header.top { background: var(--ink); color: #fff; }
+  header.top .in { max-width: 1080px; margin: 0 auto; padding: 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  header.top h1 { font-size: 19px; margin: 0; letter-spacing: 1px; }
+  header.top .sp { flex: 1; }
+  .tbtn { font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid #3a4560; background: transparent; color: #cdd5e3; cursor: pointer; text-decoration: none; }
+  .tbtn.on { background: #d9c27a; color: var(--ink); border-color: #d9c27a; }
+  .asof { font-size: 12px; color: #9aa5ba; }
+
+  .sum { margin: 16px 0 10px; }
+  .sum b { font-size: 18px; } .sum p { margin: 2px 0 0; font-size: 13.5px; color: var(--ink-2); }
+  .warn { background: var(--r-bg); border: 1px solid #f0c4c4; color: var(--r); border-radius: 12px; padding: 10px 14px; font-size: 14px; margin: 0 0 12px; }
+  .warn ul { margin: 4px 0 0; padding-left: 18px; }
+  .bar { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 8px 0; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--line); }
+  .bar select { font: inherit; font-size: 14px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); max-width: 100%; }
+  .bar .cnt { margin-left: auto; font-size: 13px; color: var(--muted); }
+  .grp { font-size: 16px; margin: 22px 0 10px; display: flex; align-items: baseline; gap: 8px; }
+  .grp small { font-weight: 400; color: var(--muted); font-size: 12.5px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 22px 20px; align-items: start; }
+  .item { min-width: 0; max-width: 330px; width: 100%; }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 2px 6px; font-size: 12.5px; color: var(--ink-2); }
+  .meta .sub { flex-basis: 100%; color: var(--muted); font-size: 12px; }
+  .chip { font-size: 12px; font-weight: 700; padding: 1px 9px; border-radius: 999px; white-space: nowrap; }
+  .c-wait { background: var(--gold-bg); color: #6f5718; } .c-plan { background: var(--b-bg); color: var(--b); } .c-ok { background: var(--g-bg); color: var(--g); }
+  .c-bad { background: var(--r-bg); color: var(--r); } .c-hot { background: var(--o-bg); color: var(--o); }
+  .bad-line { color: var(--r); font-size: 12.5px; margin: 0 2px 6px; }
+
+  /* 圖卡：配色和間距照 LINE 上的圖卡（LineCRM buildRebalCard_） */
+  .lc { background: #F7F4ED; color: #0A1221; border-radius: 17px; padding: 18px; box-shadow: 0 1px 2px rgba(12,21,42,.12), 0 6px 18px rgba(12,21,42,.08); line-height: 1.4; }
+  .lc .br { font-size: 13px; font-weight: 700; color: #987022; } .lc .ti { font-size: 21px; font-weight: 700; margin-top: 8px; } .lc .po { font-size: 14px; color: #615F5B; margin-top: 2px; overflow-wrap: anywhere; }
+  .lc .pn { background: #FFFCF7; border: 1px solid #DDD6CA; border-radius: 12px; padding: 14px 14px 4px; margin-top: 12px; }
+  .lc .ph { display: flex; align-items: flex-end; gap: 8px; padding-bottom: 4px; } .lc .ph b { font-size: 16px; color: #987022; white-space: nowrap; } .lc .ph span { flex: 1; text-align: right; font-size: 11px; color: #706B63; }
+  .lc .fd { display: flex; align-items: center; gap: 8px; border-top: 1px solid #DDD6CA; padding: 10px 0; }
+  .lc .fd span { flex: 1; min-width: 0; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; } .lc .fd b { color: #B82738; white-space: nowrap; text-align: right; font-size: 18px; } .lc.mv .fd b { font-size: 15.5px; }
+  .lc .ar { text-align: center; color: #C9A227; margin: 4px 0 -8px; }
+  .lc .dl { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; font-size: 14px; color: #615F5B; } .lc .dl b { color: #0A1221; font-size: 16px; text-align: right; }
+  .lc .op { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; padding: 12px 14px; background: #FFFCF7; border: 1px solid #DDD6CA; border-radius: 12px; font-size: 15.5px; font-weight: 700; } .lc .dl + .op { margin-top: 18px; }
+  .lc .op i { font-style: normal; font-weight: 400; color: #C9A227; font-size: 19px; line-height: 1; }
+  .raw { background: #fff; border: 1px dashed #e0a5a5; border-radius: 12px; padding: 12px 14px; font-size: 13.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+  .none { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 4px 16px; }
+  .none div { display: flex; flex-wrap: wrap; gap: 0 14px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; } .none div:first-child { border-top: 0; }
+  .none b { min-width: 9em; } .none span { color: var(--ink-2); flex: 1 1 14em; }
+  .note { font-size: 12.5px; color: var(--muted); margin: 8px 0 0; }
+  .empty { text-align: center; color: var(--muted); padding: 40px 0; }
+  @media (max-width: 700px) { .cards { grid-template-columns: minmax(0, 1fr); } .item { max-width: 360px; margin: 0 auto; } }
+</style>
+  <link rel="icon" href="/MOMO_FinSphere/assets/icons/rebalance-cards.svg?v=1" type="image/svg+xml">
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="tbtn" href="/MOMO_FinSphere/tools/policy-warroom.html">← 保單戰情室</a>
+  <h1>再平衡圖卡</h1>
+  <span class="sp"></span>
+  <span class="asof" id="asof"></span>
+  <button class="tbtn on" id="btnMask" type="button" title="在外面看時隱藏客戶姓名">隱藏姓名</button>
+  <button class="tbtn" id="btnReload" type="button">重新整理</button>
+</div></header>
+
+<main class="wrap">
+  <section id="app" hidden>
+    <div class="sum" id="sum"></div>
+    <div id="warn"></div>
+    <div class="bar" id="bar">
+      <select id="fClient" aria-label="客戶"></select>
+      <select id="fWho" aria-label="發給誰"></select>
+      <select id="fState" aria-label="狀態"></select>
+      <select id="fRound" aria-label="年度" hidden></select>
+      <span class="cnt" id="cnt"></span>
+    </div>
+    <div id="list"></div>
+    <section id="noneBox"></section>
+    <p class="note">這一頁只能看，不會發送。內容來自試算表「Admin_Send」，改完表按「重新整理」就會更新。</p>
+  </section>
+  <div class="empty" id="loading">讀取中…</div>
+</main>
+
+<script>
+// 資料來源：GAS「MOMO_PrivateDataAPI」的保單戰情室（op=cards，只讀）。這一頁不把客戶資料存在裝置上
+const API = 'https://script.google.com/macros/s/AKfycby_KUuE_Jrr3gGGXy8poK1r1uqX2c6R8p4EIDB7c7n0edvcpDEXICkuHzxtzM_zxF86/exec?app=policy';
+const TK = 'momo_data_token';
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let DATA = null, CARDS = [], MASK = true, SEQ = 0;
+try { MASK = localStorage.getItem('momo_pw_mask') !== '0'; } catch (e) {}   // 跟保單戰情室共用同一個設定
+
+// ── 隱藏姓名：客戶名換成 姓○；「其他客戶」沒有各自的客戶名，用保單名稱去掉保險公司後的部分 ──
+const hide = s => s.length < 2 ? '○' : s[0] + '○'.repeat(s.length - 1);
+function maskPol(policy, client) {
+  if (!MASK || client === 'MOMO') return policy;
+  const parts = policy.split(/(安達|元大|安聯|法巴|穩富|[_\d]+)/).filter(Boolean);
+  return parts.map(x => /^(安達|元大|安聯|法巴|穩富|[_\d]+)$/.test(x) ? x : hide(x)).join('');
+}
+const maskCli = c => !MASK || !c || c === 'MOMO' || c === '其他客戶' ? c : hide(c);
+
+// ── 圖卡文字 → 圖卡：規則跟發送程式 parseRebalCard_ 一樣，這裡看不懂的，發送時也會被擋下 ──
+const TITLE = '年度再平衡通知';
+function parseCard(text) {
+  const card = { policy: '', deadline: '', out: [], in: [], hintOut: '', hintIn: '' }; let side = '';
+  text.split('\n').map(l => l.trim()).filter(Boolean).slice(1).forEach(line => {
+    let m;
+    if ((m = line.match(/^保單[:：]\s*(.+)$/))) { card.policy = m[1]; return; }
+    if ((m = line.match(/^完成日[:：]\s*(.+)$/))) { card.deadline = m[1]; return; }
+    if ((m = line.match(/^(轉出|轉入)\s*(?:（(.*)）)?$/))) { side = m[1] === '轉出' ? 'out' : 'in'; card[side === 'out' ? 'hintOut' : 'hintIn'] = m[2] || ''; return; }
+    m = line.match(/^(.+?)\s+(\d{1,3})%(?:\s*→\s*(\d{1,3})%)?$/);
+    if (!side || !m) throw new Error('看不懂這一行：' + line);
+    card[side].push({ name: m[1], a: +m[2], b: m[3] === undefined ? null : +m[3] });
+  });
+  const all = card.out.concat(card.in), move = all.some(f => f.b !== null);
+  if (!card.policy || !card.deadline || !card.out.length || !card.in.length) throw new Error('缺少保單、轉出、轉入或完成日');
+  if (all.some(f => f.a > 100 || (f.b || 0) > 100 || (f.b !== null) !== move)) throw new Error('比例寫法不一致');
+  if (move) { if (card.out.some(f => f.a <= f.b) || card.in.some(f => f.a >= f.b)) throw new Error('轉出／轉入方向不對'); }
+  else { const sum = card.in.reduce((s, f) => s + f.a, 0); if (sum !== 100) throw new Error('轉入合計是 ' + sum + '%，要剛好 100%'); }
+  card.move = move;
+  return card;
+}
+function cardHtml(c) {
+  const k = c.card, pct = f => f.b === null ? f.a + '%' : `${f.a}% → ${f.b}%`;
+  const panel = (t, h, fs) => `<div class="pn"><div class="ph"><b>${t}</b><span>${esc(h)}</span></div>${fs.map(f => `<div class="fd"><span>${esc(f.name)}</span><b>${pct(f)}</b></div>`).join('')}</div>`;
+  const foot = c.to === 'client' ? ['收到，我會處理', '想先問 MOMO'].map(x => `<div class="op">${x}<i>›</i></div>`).join('') : '';
+  return `<div class="lc${k.move ? ' mv' : ''}"><div class="br">MOMO 雙贏策略</div><div class="ti">${TITLE}</div><div class="po">${esc(maskPol(k.policy, c.client))}</div>
+    ${panel('轉出', k.hintOut, k.out)}<div class="ar">▼</div>${panel('轉入', k.hintIn, k.in)}
+    <div class="dl"><span>請在這天前完成</span><b>${esc(k.deadline)}</b></div>${foot}</div>`;
+}
+
+// ── 狀態：照發送程式怎麼處理 E（時間）F（SKIP）G（狀態）三欄來判斷 ──
+const STATE = { wait: ['等你確認', 'wait'], plan: ['已排程', 'plan'], doing: ['發送中', 'plan'], sent: ['已發送', 'ok'], fail: ['發送失敗', 'bad'], late: ['過期沒發', 'bad'], btn: ['按「發送」就會發', 'hot'], held: ['不會發', 'wait'] };
+const WHO = { client: '發給客戶', share: '先發給你分享', self: '發給你自己', all: '會發給所有人', tag: '發給一群標籤客戶', other: '收件人對不上這張保單' };
+function stateOf(c) {
+  const g = c.status, rest = g.replace(/^(✅|⚠️|❌|⏭️|⌛|📤|⏰)\s*/, '').replace(/^Sent:\s*/, '');
+  if (/^✅/.test(g)) return ['sent', rest];
+  if (/^(❌|⚠️)/.test(g)) return ['fail', rest];
+  if (/^⌛/.test(g)) return ['late', rest];
+  if (/^📤/.test(g)) return ['doing', ''];
+  if (c.skip) return ['wait', ''];
+  if (c.time) return /^⏭️/.test(g) ? ['held', '狀態欄還是「已跳過」，要清空才會照時間發'] : ['plan', c.time];
+  return ['btn', ''];
+}
+function dayNum(s) { const m = String(s).match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/); return m ? Date.UTC(+m[1], m[2] - 1, +m[3]) / 864e5 : null; }
+const today = () => Math.floor((Date.now() + 8 * 36e5) / 864e5);   // 台灣日期
+function prep() {
+  CARDS = DATA.cards.map(c => {
+    const o = Object.assign({}, c, { warn: [] }); [o.st, o.stTxt] = stateOf(c);
+    if (!c.text) o.err = '內容不是文字卡，這裡排不出來';
+    else try { o.card = parseCard(c.text); } catch (e) { o.err = e.message; }
+    if (o.err) o.warn.push(c.text ? '發送時會被擋下：' + o.err : o.err);
+    else if (o.card.policy !== c.policy) o.warn.push(`卡片寫的保單是「${maskPol(o.card.policy, c.client)}」，跟這一列的名稱不同`);
+    if (/^(all|tag|other)$/.test(c.to) && o.st !== 'sent') o.warn.push(c.to === 'all' ? '收件人是空的，會發給所有客戶' : c.to === 'tag' ? '收件人是標籤，不是單一客戶' : '收件人對不上這張保單的客戶');
+    if (o.card && !/^(sent|doing)$/.test(o.st)) {
+      const d = dayNum(o.card.deadline), left = d == null ? null : d - today();
+      if (left != null && left < 3) o.warn.push(left < 0 ? '完成日已經過了，要重算' : left === 0 ? '完成日就是今天，要重算' : `離完成日只剩 ${left} 天，要重算`);
+    }
+    return o;
+  });
+}
+
+// ── 畫面 ──
+const uniq = a => [...new Set(a)];
+function opts(el, first, list) {
+  const v = el.value; el.innerHTML = `<option value="">${first}</option>` + list.map(([k, t]) => `<option value="${esc(k)}">${esc(t)}</option>`).join('');
+  if (list.some(x => x[0] === v)) el.value = v;
+}
+const roundNow = () => $('#fRound').value || DATA.round;
+function render() {
+  const rounds = uniq(CARDS.map(c => c.round)).sort().reverse();
+  $('#fRound').hidden = rounds.length < 2;
+  if (rounds.length > 1) { const v = roundNow(); $('#fRound').innerHTML = rounds.map(r => `<option value="${r}">${r} 年度</option>`).join(''); $('#fRound').value = v; }
+  const R = CARDS.filter(c => c.round === roundNow());
+  $('#asof').textContent = '讀取時間 ' + DATA.asOf.slice(5);
+  $('#btnMask').classList.toggle('on', MASK); $('#btnMask').textContent = MASK ? '姓名已隱藏' : '隱藏姓名';
+  const has = R.length > 0; $('#bar').hidden = !has;
+  if (!has) {
+    $('#sum').innerHTML = ''; $('#warn').innerHTML = ''; $('#noneBox').innerHTML = '';
+    $('#list').innerHTML = '<div class="empty">試算表「Admin_Send」還沒有年度再平衡的圖卡</div>'; return;
+  }
+  const n = f => R.filter(f).length, states = Object.keys(STATE).filter(k => R.some(c => c.st === k)), whos = Object.keys(WHO).filter(k => R.some(c => c.to === k));
+  $('#sum').innerHTML = `<b>${esc(roundNow())} 年度，共 ${R.length} 張</b><p>${whos.map(k => `${WHO[k]} ${n(c => c.to === k)} 張`).join('、')}</p><p>${states.map(k => `${STATE[k][0]} ${n(c => c.st === k)} 張`).join('、')}</p>`;
+  const W = R.filter(c => c.warn.length);
+  $('#warn').innerHTML = W.length ? `<div class="warn"><b>${W.length} 張要先看</b><ul>${W.map(c => `<li>${esc(maskPol(c.policy, c.client))}：${esc(c.warn.join('；'))}</li>`).join('')}</ul></div>` : '';
+  const clients = uniq(R.map(c => c.client));
+  opts($('#fClient'), '全部客戶', clients.map(c => [c, `${maskCli(c) || '未設定客戶'}（${n(x => x.client === c)}）`]));
+  opts($('#fWho'), '全部收件人', whos.map(k => [k, WHO[k]]));
+  opts($('#fState'), '全部狀態', states.map(k => [k, STATE[k][0]]));
+  const fc = $('#fClient').value, fw = $('#fWho').value, fs = $('#fState').value;
+  const L = R.filter(c => (!fc || c.client === fc) && (!fw || c.to === fw) && (!fs || c.st === fs));
+  $('#cnt').textContent = L.length + ' 張';
+  $('#list').innerHTML = uniq(L.map(c => c.client)).map(cl => {
+    const g = L.filter(c => c.client === cl);
+    return `<h2 class="grp">${esc(maskCli(cl) || '未設定客戶')}<small>${g.length} 張</small></h2><div class="cards">${g.map(itemHtml).join('')}</div>`;
+  }).join('') || '<div class="empty">沒有符合的圖卡</div>';
+  // 沒有圖卡的保單（只有最新一輪判斷得出原因）
+  const N = roundNow() === DATA.round && !fw && !fs ? DATA.none.filter(x => !fc || x.client === fc) : [];
+  $('#noneBox').innerHTML = N.length ? `<h2 class="grp">沒有圖卡的保單<small>${N.length} 張</small></h2><div class="none">${N.map(x => `<div><b>${esc(maskPol(x.policy, x.client))}</b><span>${esc(x.why)}</span></div>`).join('')}</div>` : '';
+}
+function itemHtml(c) {
+  const [t, k] = STATE[c.st];
+  return `<article class="item"><div class="meta"><span class="chip c-${k}">${t}</span><span>${WHO[c.to]}</span>
+    <span class="sub">${[c.stTxt, c.strategy, c.product, `試算表第 ${c.row} 列`].filter(Boolean).map(esc).join('・')}</span></div>
+    ${c.warn.length ? `<p class="bad-line">${esc(c.warn.join('；'))}</p>` : ''}
+    ${c.card ? cardHtml(c) : `<div class="raw">${esc(MASK ? '姓名已隱藏，按右上角「姓名已隱藏」後可看原文' : c.text || '（空白）')}</div>`}</article>`;
+}
+
+// ── 連線 ──
+async function load() {
+  let t = ''; try { t = localStorage.getItem(TK) || ''; } catch (e) {}
+  if (!t || window.momoLocked) return;                    // 還沒登入：momo-gate.js 會顯示密碼頁
+  const seq = ++SEQ, btn = $('#btnReload'); btn.disabled = true; btn.textContent = '讀取中…';
+  try {
+    const r = await fetch(API, { method: 'POST', body: JSON.stringify({ op: 'cards', token: t }) }), j = await r.json();
+    if (seq !== SEQ) return;
+    if (j.auth === false) { try { localStorage.removeItem(TK); } catch (e) {} if (window.momoClearDevice) await momoClearDevice(); return location.reload(); }
+    if (!j.ok) throw new Error(j.error === '未知的操作' ? '後台還沒更新' : j.error || '沒有回應');
+    DATA = j; prep(); render(); $('#app').hidden = false; $('#loading').hidden = true;
+  } catch (e) {
+    if (seq !== SEQ) return;
+    $('#loading').hidden = false; $('#loading').textContent = (DATA ? '這次更新失敗，下面是上一次讀到的：' : '讀取失敗：') + e.message;
+  }
+  btn.disabled = false; btn.textContent = '重新整理';
+}
+['#fClient', '#fWho', '#fState', '#fRound'].forEach(s => $(s).addEventListener('change', render));
+$('#btnMask').addEventListener('click', () => { MASK = !MASK; try { localStorage.setItem('momo_pw_mask', MASK ? '1' : '0'); } catch (e) {} if (DATA) { prep(); render(); } });
+$('#btnReload').addEventListener('click', load);
+load();
+</script>
+</body>
+</html>
