@@ -224,7 +224,7 @@ function detHtml(s) {
     <div class="bx"><h3>基金全名和比例</h3>${fundRows(s, true)}</div>
     ${YS.map(T).join('')}
     ${distBox('區域分布', s.A.reg, (s.B || {}).reg || none)}${distBox('股債分布', s.A.ast, (s.B || {}).ast || none)}${distBox('產業分布', s.A.sec, (s.B || {}).sec || none)}
-    ${s.A.reg.list.length ? '<p class="note" style="margin:0 4px">分布照每檔基金公布的實際持股加權，雙配的兩檔各算一半。各基金公布的月份不同。</p>' : ''}
+    ${s.A.reg.list.length ? '<p class="note" style="margin:0 4px">分布照每檔基金公布的實際持股加權，雙配的兩檔各算一半。各基金公布的月份不同，「未揭露」是基金沒公布的部分。</p>' : ''}
     ${s.note ? `<div class="bx"><h3>試算表的備註</h3><p>${esc(s.note)}</p></div>` : ''}
     <div class="bx"><h3>怎麼算</h3><p class="note">同一段期間、同一個算法跟 100% 貝萊德智慧數據A6 比，差距是這組減 A6，紅字是輸 A6。美元計價，配息領出不加回，${s.reset ? '每年調回比例' : '不調整比例'}${s.dual ? '，兩檔照實際轉換日輪流' : ''}，沒扣保險費用。${s.day || s.win ? `資料${s.day ? `到 ${esc(s.day)}` : `期間 ${esc(s.win)}`}。` : ''}</p><p class="note">本金最大跌幅：進場本金當 100，期間內每個交易日都當一次進場日，往後最多看 3 年，最低跌到多少，上限 ${FALL_MAX}%。波動度是日報酬、標準差是月報酬，都換算成一年。含息報酬率是本金變化加上領出的配息，換算成一年。1 年資料短，只當參考。</p></div>`;
 }
