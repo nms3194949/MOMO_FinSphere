@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<script src="/MOMO_FinSphere/assets/momo-gate.js"></script>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>共用組合圖卡｜保單戰情室</title>
+<meta name="theme-color" content="#0c152a" />
+  <link rel="stylesheet" href="/assets/momo-base.css" />
+<style>
+  :root {
+    --bg: #f6f1e7; --surface: #fffdf8; --ink: #0c152a; --ink-2: #44506a; --muted: #6b7388; --line: #e4dccb; --gold: #a88a3d; --gold-bg: #f1e8cf;
+    --r: #c23a3a; --r-bg: #fdecea; --o: #a65a0c; --o-bg: #fdf0e0; --g: #1f7a45; --g-bg: #e8f5ec; --b: #3d5a8a; --b-bg: #e9eef8;
+    --sans: -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.6; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 14px 60px; }
+  header.top { background: var(--ink); color: #fff; }
+  header.top .in { max-width: 1080px; margin: 0 auto; padding: 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  header.top h1 { font-size: 19px; margin: 0; letter-spacing: 1px; }
+  header.top .sp { flex: 1; }
+  .tbtn { font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid #3a4560; background: transparent; color: #cdd5e3; cursor: pointer; text-decoration: none; }
+  .tbtn.on { background: #d9c27a; color: var(--ink); border-color: #d9c27a; }
+  .asof { font-size: 12px; color: #9aa5ba; }
+
+  .sum { margin: 16px 0 10px; }
+  .sum b { font-size: 18px; } .sum p { margin: 2px 0 0; font-size: 13.5px; color: var(--ink-2); }
+  .bar { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 8px 0; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--line); }
+  .bar select { font: inherit; font-size: 14px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); max-width: 100%; }
+  .bar .cnt { margin-left: auto; font-size: 13px; color: var(--muted); }
+  .grp { font-size: 16px; margin: 22px 0 10px; display: flex; align-items: baseline; gap: 8px; }
+  .grp small { font-weight: 400; color: var(--muted); font-size: 12.5px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 22px 20px; align-items: start; }
+  .chip { font-size: 12px; font-weight: 700; padding: 1px 9px; border-radius: 999px; white-space: nowrap; }
+  .c-wait { background: var(--gold-bg); color: #6f5718; } .c-plan { background: var(--b-bg); color: var(--b); } .c-ok { background: var(--g-bg); color: var(--g); }
+  .c-bad { background: var(--r-bg); color: var(--r); } .c-hot { background: var(--o-bg); color: var(--o); }
+
+  .cmp { font: inherit; font-size: 14.5px; font-weight: 700; width: 100%; margin-top: 8px; padding: 10px; border-radius: 12px; border: 1px solid var(--gold); background: #fff; color: #6f5718; cursor: pointer; }
+
+  /* 細節 */
+  #dlg { position: fixed; inset: 0; z-index: 50; background: rgba(12,21,42,.55); overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 3vh 10px; }
+  .db { max-width: 640px; margin: 0 auto; background: var(--bg); border-radius: 16px; }
+  .dh { position: sticky; top: 0; z-index: 1; background: var(--ink); color: #fff; border-radius: 16px 16px 0 0; padding: 12px 8px 12px 16px; display: flex; align-items: center; gap: 10px; }
+  .dh div { flex: 1; min-width: 0; } .dh h2 { margin: 0; font-size: 18px; } .dh small { color: #d9c27a; font-size: 12px; }
+  .dh button { font-size: 26px; line-height: 1; width: 44px; height: 44px; background: none; border: 0; color: #fff; cursor: pointer; }
+  .dc { padding: 12px; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+  .bx { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+  .bx h3 { margin: 0 0 2px; font-size: 15px; } .bx p { margin: 4px 0 0; font-size: 13px; color: var(--ink-2); line-height: 1.55; } .bx p.note { font-size: 12px; color: var(--muted); }
+  .dt { width: 100%; border-collapse: collapse; font-size: 14px; } .dt th { font-size: 12px; font-weight: 600; color: var(--muted); text-align: right; padding: 4px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .dt td { padding: 7px 4px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; vertical-align: top; } .dt tr:last-child td { border-bottom: 0; } .dt th:first-child, .dt td:first-child { text-align: left; white-space: normal; overflow-wrap: anywhere; padding-left: 0; } .dt td small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.4; } .dt td:last-child { font-weight: 700; } .dt .z { color: #a9aebb; font-weight: 400; }
+  .mx { display: grid; grid-template-columns: 5.6em minmax(0, 1fr) 7em; gap: 6px 10px; align-items: center; font-size: 13.5px; margin-top: 8px; } .mx em { font-style: normal; text-align: right; white-space: nowrap; font-size: 13px; }
+  .mx u { display: block; height: 7px; border-radius: 0 4px 4px 0; text-decoration: none; background: #b9b2a2; } .mx u + u { background: var(--gold); margin-top: 2px; }
+  .key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: #b9b2a2; margin: 0 4px 0 0; } .key.a { background: var(--gold); margin-left: 10px; }
+  .bx ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.6; } .al { background: var(--o-bg); border-color: #f0cfa3; } .al p { color: #7d430a; }
+
+  .note { font-size: 12.5px; color: var(--muted); margin: 8px 0 0; }
+  .empty { text-align: center; color: var(--muted); padding: 40px 0; }
+
+  .cards { grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 16px; }
+  .sc { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px 16px; min-width: 0; }
+  .sc .hd { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .sc .hd h3 { margin: 0; font-size: 18px; } .sc .hd .chip { margin-left: auto; }
+  .sc .pay { display: flex; align-items: baseline; gap: 4px 10px; flex-wrap: wrap; margin: 6px 0 0; } .sc .pay b { font-size: 26px; line-height: 1.25; } .sc .pay span { font-size: 13px; color: var(--ink-2); }
+  .sc h4 { font-size: 13px; color: #6f5718; margin: 14px 0 2px; } .sc h4 small { font-weight: 400; color: var(--muted); font-size: 12px; }
+  .fd { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.45; } .fd:last-child { border-bottom: 0; } .fd span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .fd b { white-space: nowrap; }
+  .fd i { font-style: normal; color: var(--gold); font-weight: 700; } .fd small { display: block; color: var(--muted); font-size: 12px; }
+  .vs { width: 100%; border-collapse: collapse; font-size: 14px; } .vs th { font-size: 12px; font-weight: 600; color: var(--muted); text-align: right; padding: 4px 3px; border-bottom: 1px solid var(--line); white-space: nowrap; } .vs td { text-align: right; padding: 6px 3px; border-bottom: 1px solid var(--line); vertical-align: top; white-space: nowrap; }
+  .vs tr:last-child td { border-bottom: 0; } .vs th:first-child, .vs td:first-child { text-align: left; padding-left: 0; white-space: normal; } .vs td b { display: block; } .vs td small { display: block; font-size: 11.5px; line-height: 1.4; color: var(--muted); }
+  .vs .w { color: var(--g) !important; } .vs .l, .lose { color: var(--r) !important; } .vs .l { font-weight: 700; } .vs .na { color: var(--muted); font-size: 12px; }
+  .vd { font-size: 13.5px; margin: 8px 0 0; line-height: 1.55; } .vd b.r { color: var(--r); } .vd b.g { color: var(--g); }
+  .mini { font-size: 13px; color: var(--ink-2); margin: 2px 0 0; line-height: 1.6; }
+  .ref { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; margin: 0 0 12px; max-width: 560px; } .ref h2 { font-size: 15px; margin: 0 0 4px; }
+  .mx u.s { background: var(--gold); }
+  .mx { grid-template-columns: 6.4em minmax(0, 1fr) 7.4em; }
+  @media (max-width: 700px) { .cards { grid-template-columns: minmax(0, 1fr); } .bar select { flex: 1 1 40%; } }
+</style>
+  <link rel="icon" href="/MOMO_FinSphere/assets/icons/shared-sets.svg?v=1" type="image/svg+xml">
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="tbtn" href="/MOMO_FinSphere/tools/policy-warroom.html">← 保單戰情室</a>
+  <h1>共用組合圖卡</h1>
+  <span class="sp"></span>
+  <span class="asof" id="asof"></span>
+  <button class="tbtn" id="btnReload" type="button">重新整理</button>
+</div></header>
+
+<main class="wrap">
+  <section id="app" hidden>
+    <div class="sum" id="sum"></div>
+    <div id="ref"></div>
+    <div class="bar" id="bar">
+      <select id="fProd" aria-label="商品"></select>
+      <select id="fType" aria-label="類型"></select>
+      <select id="fSee" aria-label="看哪些"><option value="">全部組合</option><option value="bad">沒守住標準的</option><option value="lose">5 年有輸 A6 的</option><option value="ok">都守住也不輸的</option></select>
+      <span class="cnt" id="cnt"></span>
+    </div>
+    <div id="list"></div>
+    <p class="note">內容來自試算表 LineCRM系統 的「共用組合」，改完表按「重新整理」就會更新。這一頁只能看，不會寫入。都是用過去資料算的，不是保證。</p>
+  </section>
+  <div class="empty" id="loading">讀取中…</div>
+</main>
+
+<div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT" hidden></div>
+
+<script>
+// 資料來源：GAS「MOMO_PrivateDataAPI」op=sheet，LineCRM系統的「共用組合」分頁（只讀，要登入）。數字不存在網站檔案裡，也不存在裝置上
+// 每組：角色 A＝組合（數字在 A 的第一列）、角色 B＝對標（數字在 B 那一列）。欄位照欄名的開頭認，加欄、換組合都不用改這頁
+const API = 'https://script.google.com/macros/s/AKfycby_KUuE_Jrr3gGGXy8poK1r1uqX2c6R8p4EIDB7c7n0edvcpDEXICkuHzxtzM_zxF86/exec';
+const TK = 'momo_data_token';
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const FALL_MAX = -25;   // 本金最大跌幅上限（MOMO 12/29）
+const YS = ['5', '3', '1'];
+// k：欄名、up：越大越好、less／more：輸 A6 時怎麼寫、old：還沒有新欄位時先讀的舊欄（只有 5 年）
+const M = [
+  { k: '本金年化', up: true, lose: '少', old: '回測本金年化' },
+  { k: '本金最大跌幅', up: true, lose: '深', old: '本金最大跌幅%（5年' },
+  { k: '波動度', up: false, lose: '高', old: '回測波動' },
+  { k: '標準差', up: false, lose: '高' },
+  { k: '含息報酬率', up: true, lose: '少' }
+];
+let SETS = [], SEQ = 0, CUR = null;
+
+const r1 = x => Math.round((x + Number.EPSILON) * 10) / 10, r2 = x => Math.round((x + Number.EPSILON) * 100) / 100;
+const clean = s => String(s).replace(/[\s　]/g, '').replace(/\(/g, '（').replace(/\)/g, '）');
+const num = v => { if (v == null || v === '') return null; if (typeof v === 'number') return Number.isFinite(v) ? v : null; if (/不足/.test(v)) return null; const m = String(v).replace(/,/g, '').match(/^\s*([-−+]?[\d.]+)\s*%?\s*$/); return m ? +m[1].replace('−', '-') : null; };
+const dstr = v => String(v == null ? '' : v).replace(/^Date\((\d+),(\d+),(\d+)\)$/, (_, y, m, d) => `${y}-${String(+m + 1).padStart(2, '0')}-${d.padStart(2, '0')}`).trim();
+// 基金名稱縮短，級別留著；全名在「細節」裡
+const short = f => f.replace(/\s*-\s*\(配現金\)/g, '').replace(/環球基金系列\s*[－-]/g, '').replace(/[（(][^）)]*[）)]/g, '').replace(/基金|(穩定)?月收(總收益)?類股|級別|類型/g, '').replace(/\s+/g, ' ').replace(/-+$/, '').trim();
+// 「北美 48%／歐洲 21%／缺：某基金」→ 清單
+function dist(t) {
+  const o = { list: [], miss: '' };
+  String(t || '').split(/[／\n]/).map(x => x.trim()).filter(Boolean).forEach(x => { const m = x.match(/^(.+?)\s*([\d.]+)\s*%$/); if (m) o.list.push([m[1].trim(), +m[2]]); else if (/^缺/.test(x)) o.miss = x.replace(/^缺[:：]?\s*/, ''); });
+  return o;
+}
+
+function parse(cols, rows) {
+  const H = cols.map(clean), at = k => H.findIndex(h => h.startsWith(clean(k)));
+  const C = { name: at('組合名稱'), grp: at('組別'), role: at('角色'), fund: at('基金名稱'), w: at('權重'), goal: at('配息率目標'), floor: at('本金年化目標'), bm: at('對標'), note: at('備註'), upd: at('更新日期'), day: at('資料日'), p25: at('跌破-25%進場日'), pay: at('配息率%（'), payOld: at('回測配息率'), win: at('回測期間'), reg: at('區域分布'), ast: at('股債分布'), sec: at('產業分布'), aw: at('沒過的條件') };
+  if (C.name < 0 || C.fund < 0 || C.w < 0 || C.grp < 0) throw new Error('「共用組合」的欄名不對，讀不出來');
+  M.forEach(m => { m.at = YS.map(y => at(y + '年' + m.k)); m.o = m.old ? at(m.old) : -1; });
+  const map = new Map(), txt = (r, i) => i < 0 || r[i] == null ? '' : String(r[i]).trim();
+  rows.forEach(r => {
+    const name = txt(r, C.name), fund = txt(r, C.fund); if (!name || !fund) return;
+    let s = map.get(name); if (!s) map.set(name, s = { name, grp: txt(r, C.grp), a: [], b: [] });
+    const role = (txt(r, C.role) || 'A').toUpperCase()[0]; if (role !== 'A' && role !== 'B') return;
+    s[role.toLowerCase()].push({ n: fund, w: num(r[C.w]) || 0 });
+    const side = role === 'A' ? 'A' : 'B';
+    if (s[side]) return;                                     // 數字只看每個角色的第一列
+    const get = i => i < 0 ? { v: null, no: '還沒算' } : /不足/.test(txt(r, i)) ? { v: null, no: txt(r, i) } : { v: num(r[i]), no: num(r[i]) == null ? '還沒算' : '' };
+    const q = s[side] = { m: {}, pay: null, p25: C.p25 < 0 ? null : num(r[C.p25]), reg: dist(txt(r, C.reg)), ast: dist(txt(r, C.ast)), sec: dist(txt(r, C.sec)) };
+    M.forEach(m => { q.m[m.k] = m.at.map((i, y) => i < 0 && y === 0 && side === 'A' ? get(m.o) : get(i)); });
+    q.pay = C.pay >= 0 && num(r[C.pay]) != null ? num(r[C.pay]) : C.payOld >= 0 ? num(r[C.payOld]) : null;
+    if (side === 'A') Object.assign(s, { goal: num(r[C.goal]), floor: C.floor < 0 ? null : num(r[C.floor]), bm: txt(r, C.bm), note: txt(r, C.note), aw: txt(r, C.aw), win: txt(r, C.win), day: C.day < 0 ? '' : dstr(r[C.day]), upd: C.upd < 0 ? '' : dstr(r[C.upd]) });
+  });
+  return [...map.values()].filter(s => s.a.length && s.A).map(judge);
+}
+
+// 判斷：先看配息率到不到目標，再看 5 年本金年化、本金最大跌幅；接著逐項跟 A6 比（都用畫面上看到的位數比，免得差距和數字對不起來）
+function judge(s) {
+  const g = s.grp.replace(/（.*$/, ''), i = g.lastIndexOf('・');
+  s.prod = i < 0 ? g : g.slice(0, i); s.type = i < 0 ? '' : g.slice(i + 1).trim(); s.prods = s.prod.split('、').map(x => x.trim()).filter(Boolean);
+  s.dual = /雙配|一魚雙吃/.test(s.type) && s.a.length > 1; s.reset = /每年調回/.test(s.grp);
+  if (s.goal == null) s.goal = num((s.type.match(/([\d.]+)\s*%/) || [])[1]);
+  if (s.floor == null) s.floor = 1;
+  const v = (k, y) => { const x = s.A.m[k][y]; return x.v == null ? null : r1(x.v); };
+  s.bad = []; s.why = new Set(); const no = (k, t) => { s.why.add(k); s.bad.push(t); };
+  if (s.A.pay != null && s.goal != null && r2(s.A.pay) < s.goal) no('pay', `配息率 ${r2(s.A.pay)}%，比目標 ${s.goal}% 少 ${r2(s.goal - r2(s.A.pay))}`);
+  const c5 = v('本金年化', 0), f5 = v('本金最大跌幅', 0);
+  if (c5 != null && c5 < s.floor) no('c5', `5 年本金年化 ${c5.toFixed(1)}%，低於 ${s.floor}%`);
+  if (f5 != null && f5 < FALL_MAX) no('f5', `5 年本金最大跌幅 ${f5.toFixed(1)}%，超過 ${FALL_MAX}%`);
+  // 試算表的「沒過的條件」用沒四捨五入的數字判斷，有填就以它為準（例：-25.001% 顯示 -25.0% 也算碰到上限）
+  if (s.aw) { s.bad = []; s.why = new Set(); if (!/^都過/.test(s.aw)) s.aw.split('\n').map(x => x.trim()).filter(Boolean).forEach(x => no(/配息率/.test(x) ? 'pay' : /年化/.test(x) ? 'c5' : /跌幅/.test(x) ? 'f5' : 'etc', x.replace(/^(\d)年/, '$1 年').replace(/ 點$/, ''))); }
+  s.lack = [s.A.pay == null && '配息率', c5 == null && '5 年本金年化', f5 == null && '5 年本金最大跌幅'].filter(Boolean);
+  s.sum = r1(s.a.reduce((t, x) => t + x.w, 0)); if (s.sum !== 100) no('sum', `比例合計 ${s.sum}%，不是 100%`);
+  s.cmp = {}; s.lose = YS.map(() => []); s.did = YS.map(() => 0);
+  M.forEach(m => { s.cmp[m.k] = YS.map((_, y) => {
+    const a = v(m.k, y), b0 = s.B && s.B.m[m.k][y].v, b = b0 == null ? null : r1(b0); if (a == null || b == null) return null;
+    const d = r1(a - b), win = m.up ? d >= 0 : d <= 0; s.did[y]++; if (!win) s.lose[y].push(`${m.k}${m.lose} ${Math.abs(d).toFixed(1)}`); return { d, win };
+  }); });
+  return s;
+}
+
+// ── 圖卡 ──
+const pf = (v, d = 1) => v == null ? '—' : v.toFixed(d) + '%', sg = d => (d > 0 ? '+' : '') + d.toFixed(1);
+function fundRows(s, full) {
+  const nm = x => full ? esc(x.n) : esc(short(x.n)) || esc(x.n), out = [];
+  let rest = s.a;
+  if (s.dual) { const [x, y] = s.a; rest = s.a.slice(2); out.push(`<div class="fd"><span>${nm(x)} <i>⇄</i> ${nm(y)}<small>兩檔輪流持有，照轉換日換</small></span><b>${r1(x.w + y.w)}%</b></div>`); }
+  rest.slice().sort((p, q) => q.w - p.w).forEach(x => out.push(`<div class="fd"><span>${nm(x)}</span><b>${r1(x.w)}%</b></div>`));
+  return out.join('');
+}
+const cell = (s, m, y) => { const x = s.A.m[m.k][y], c = s.cmp[m.k][y]; return x.v == null ? `<td class="na">${esc(x.no)}</td>` : `<td><b>${pf(r1(x.v))}</b>${c ? `<small class="${c.win ? 'w' : 'l'}">${c.d === 0 ? '一樣' : sg(c.d)}</small>` : '<small>—</small>'}</td>`; };
+function verdict(s) {
+  const bad = s.bad.length ? `<b class="r">沒守住：</b>${s.bad.map(esc).join('；')}` : s.lack.length ? `還沒有${s.lack.join('、')}，先不判斷` : '<b class="g">配息率、本金年化、跌幅都守住</b>';
+  const L = s.lose[0], n = s.did[0], a6 = !n ? '還沒有 A6 的數字可以比' : L.length ? `<b class="r">5 年輸 A6：</b>${L.join('、')} 點` : `<b class="g">5 年${n < M.length ? `有比的 ${n} 項` : '五項'}都不輸 A6</b>`;
+  return `<p class="vd">${bad}<br>${a6}</p>`;
+}
+const top3 = d => d.list.slice(0, 3).map(([n, p]) => `${esc(n)} ${p}%`).join('、');
+function cardHtml(s, i) {
+  const pay = s.A.pay, hit = pay != null && s.goal != null && r2(pay) >= s.goal;
+  return `<article class="sc"><div class="hd"><h3>${esc(s.type || s.name)}</h3><span class="chip c-${s.bad.length ? 'bad' : s.lack.length ? 'wait' : 'ok'}">${s.bad.length ? '沒守住' : s.lack.length ? '資料不足' : '守住標準'}</span></div>
+    <div class="pay"><span>配息率</span><b${hit || pay == null ? '' : ' class="lose"'}>${pay == null ? '—' : pf(r2(pay), 2)}</b><span>${s.goal == null ? '' : `目標 ${s.goal}%`}${pay == null ? '' : `，每投入 100 萬每月約 ${Math.round(pay * 1e4 / 12).toLocaleString('en-US')}`}</span></div>
+    ${verdict(s)}
+    <h4>基金比例</h4>${fundRows(s)}
+    <h4>跟貝萊德 A6 比<small>，下面小字是差幾點</small></h4><table class="vs"><thead><tr><th></th><th>5 年</th><th>3 年</th><th>1 年</th></tr></thead><tbody>${M.map(m => `<tr><td>${m.k}</td>${YS.map((_, y) => cell(s, m, y)).join('')}</tr>`).join('')}</tbody></table>
+    ${s.A.reg.list.length || s.A.ast.list.length ? `<h4>市場分布</h4><p class="mini">${[['區域', s.A.reg], ['股債', s.A.ast], ['產業', s.A.sec]].filter(x => x[1].list.length).map(([t, d]) => `${t}：${top3(d)}`).join('<br>')}</p>` : ''}
+    <button class="cmp" type="button" data-i="${i}">看細節和 A6 對照</button></article>`;
+}
+
+// ── 細節 ──
+function distBox(t, a, b) {
+  if (!a.list.length) return '';
+  const keys = a.list.map(x => x[0]).concat(b.list.map(x => x[0]).filter(k => !a.list.some(x => x[0] === k))), g = (d, k) => (d.list.find(x => x[0] === k) || [0, 0])[1], hasB = b.list.length > 0;
+  return `<div class="bx"><h3>${t}</h3><p class="note" style="margin:0"><span class="key a" style="margin-left:0"></span>這組${hasB ? '<span class="key" style="margin-left:10px"></span>A6' : ''}</p><div class="mx">${keys.map(k => { const x = g(a, k), y = g(b, k); return `<span>${esc(k)}</span><span>${hasB ? `<u style="width:${Math.min(y, 100)}%"></u>` : ''}<u class="s" style="width:${Math.min(x, 100)}%"></u></span><em><b>${x}%</b>${hasB ? `（A6 ${y}%）` : ''}</em>`; }).join('')}</div>${a.miss ? `<p>沒算到：${esc(a.miss)}，沒有持股資料。</p>` : ''}</div>`;
+}
+function detHtml(s) {
+  const T = (y, i) => { const rows = M.map(m => { const a = s.A.m[m.k][i], b = s.B && s.B.m[m.k][i], c = s.cmp[m.k][i]; return `<tr><td>${m.k}</td><td>${a.v == null ? esc(a.no) : pf(r1(a.v))}</td><td>${!b || b.v == null ? '—' : pf(r1(b.v))}</td><td class="${c ? (c.win ? 'w' : 'l') : ''}">${c ? (c.d === 0 ? '一樣' : sg(c.d)) : '—'}</td></tr>`; }).join(''); return `<div class="bx"><h3>近 ${y} 年</h3><table class="vs"><thead><tr><th></th><th>這組</th><th>A6</th><th>差幾點</th></tr></thead><tbody>${rows}</tbody></table>${s.did[i] ? `<p>${s.lose[i].length ? '輸 A6：' + s.lose[i].join('、') + ' 點' : '有比的項目都不輸 A6'}</p>` : ''}</div>`; };
+  const p = s.A.p25, none = { list: [] };
+  return `<div class="bx"><h3>標準</h3>${verdict(s)}${p == null ? '' : `<p>近 5 年的進場日裡，有 ${pf(p)} 之後跌破 ${FALL_MAX}%。</p>`}<p class="note">適用：${esc(s.prod)}</p></div>
+    <div class="bx"><h3>基金全名和比例</h3>${fundRows(s, true)}</div>
+    ${YS.map(T).join('')}
+    ${distBox('區域分布', s.A.reg, (s.B || {}).reg || none)}${distBox('股債分布', s.A.ast, (s.B || {}).ast || none)}${distBox('產業分布', s.A.sec, (s.B || {}).sec || none)}
+    ${s.A.reg.list.length ? '<p class="note" style="margin:0 4px">分布照每檔基金公布的實際持股加權，雙配的兩檔各算一半。各基金公布的月份不同。</p>' : ''}
+    ${s.note ? `<div class="bx"><h3>試算表的備註</h3><p>${esc(s.note)}</p></div>` : ''}
+    <div class="bx"><h3>怎麼算</h3><p class="note">同一段期間、同一個算法跟 100% 貝萊德智慧數據A6 比，差距是這組減 A6，紅字是輸 A6。美元計價，配息領出不加回，${s.reset ? '每年調回比例' : '不調整比例'}${s.dual ? '，兩檔照實際轉換日輪流' : ''}，沒扣保險費用。${s.day || s.win ? `資料${s.day ? `到 ${esc(s.day)}` : `期間 ${esc(s.win)}`}。` : ''}</p><p class="note">本金最大跌幅：進場本金當 100，期間內每個交易日都當一次進場日，往後最多看 3 年，最低跌到多少，上限 ${FALL_MAX}%。波動度是日報酬、標準差是月報酬，都換算成一年。含息報酬率是本金變化加上領出的配息，換算成一年。1 年資料短，只當參考。</p></div>`;
+}
+function openDlg(i) { const s = SETS[i]; if (!s) return; CUR = document.activeElement; $('#dlg').innerHTML = `<div class="db"><div class="dh"><div><small>${esc(s.prod)}</small><h2 id="dlgT">${esc(s.type || s.name)}</h2></div><button type="button" id="dlgX" aria-label="關閉">×</button></div><div class="dc">${detHtml(s)}</div></div>`; $('#dlg').hidden = false; $('#dlg').scrollTop = 0; document.body.style.overflow = 'hidden'; history.pushState({ dlg: 1 }, ''); $('#dlgX').focus({ preventScroll: true }); }
+function closeDlg() { if ($('#dlg').hidden) return; $('#dlg').hidden = true; $('#dlg').innerHTML = ''; document.body.style.overflow = ''; if (CUR && CUR.isConnected) CUR.focus({ preventScroll: true }); CUR = null; }
+const leave = () => { if (history.state && history.state.dlg) history.back(); else closeDlg(); };   // 手機往回滑也能關
+window.addEventListener('popstate', closeDlg);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#dlg').hidden) leave(); });
+$('#dlg').addEventListener('click', e => { if (e.target.id === 'dlg' || e.target.id === 'dlgX') leave(); });
+$('#list').addEventListener('click', e => { const t = e.target.closest('[data-i]'); if (t) openDlg(+t.dataset.i); });
+
+// ── 整頁 ──
+const uniq = a => [...new Set(a)];
+const goalOf = t => +((t.match(/([\d.]+)\s*%/) || [])[1] || 0);
+function opts(el, first, list) { const v = el.value; el.innerHTML = `<option value="">${first}</option>` + list.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join(''); if (list.includes(v)) el.value = v; }
+function render() {
+  const n = SETS.length, lack = SETS.filter(s => !s.bad.length && s.lack.length), bad = SETS.filter(s => s.bad.length), did = SETS.filter(s => s.did[0]), lose = did.filter(s => s.lose[0].length), day = uniq(SETS.map(s => s.day).filter(Boolean)).sort().pop();
+  $('#asof').textContent = day ? '資料到 ' + day : '';
+  $('#sum').innerHTML = `<b>共用組合 ${n} 組，${bad.length ? `${bad.length} 組沒守住標準` : lack.length ? '' : '都守住標準'}${lack.length ? `${bad.length ? '，' : ''}${lack.length} 組資料不足` : ''}</b><p>標準：配息率到目標、5 年本金年化至少 1%、5 年本金最大跌幅在 ${FALL_MAX}% 以內。</p>${bad.length ? `<p>沒守住的：${[['pay', '配息率沒到目標'], ['c5', '5 年本金年化不到標準'], ['f5', '5 年本金最大跌幅碰到或超過上限']].map(([k, t]) => [t, bad.filter(s => s.why.has(k)).length]).filter(x => x[1]).map(([t, c]) => `${t}的有 ${c} 組`).join('、')}。</p>` : ''}${did.length ? `<p>5 年跟貝萊德 A6 比，${lose.length ? `${did.length - lose.length} 組都不輸，${lose.length} 組有輸的項目` : '每組都不輸'}。</p>` : ''}`;
+  const R = SETS.find(s => s.B && M.some(m => s.B.m[m.k].some(x => x.v != null)));
+  $('#ref').innerHTML = R ? `<div class="ref"><h2>對標：貝萊德智慧數據A6${R.B.pay == null ? '' : `，配息率 ${pf(r2(R.B.pay), 2)}`}</h2><table class="vs"><thead><tr><th></th><th>5 年</th><th>3 年</th><th>1 年</th></tr></thead><tbody>${M.map(m => `<tr><td>${m.k}</td>${R.B.m[m.k].map(x => `<td>${x.v == null ? esc(x.no) : pf(r1(x.v))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '';
+  opts($('#fProd'), '全部商品', uniq(SETS.flatMap(s => s.prods)));
+  opts($('#fType'), '全部類型', uniq(SETS.map(s => s.type)).sort((a, b) => goalOf(a) - goalOf(b)));
+  const p = $('#fProd').value, t = $('#fType').value, e = $('#fSee').value;
+  const L = SETS.filter(s => (!p || s.prods.includes(p)) && (!t || s.type === t) && (!e || (e === 'bad' ? s.bad.length : e === 'lose' ? s.lose[0].length : !s.bad.length && !s.lack.length && s.did[0] && !s.lose[0].length)));
+  $('#cnt').textContent = L.length + ' 組';
+  $('#list').innerHTML = uniq(L.map(s => s.prod)).map(g => { const x = L.filter(s => s.prod === g).sort((a, b) => goalOf(a.type) - goalOf(b.type)); return `<h2 class="grp">${esc(g)}<small>${x.length} 組</small></h2><div class="cards">${x.map(s => cardHtml(s, SETS.indexOf(s))).join('')}</div>`; }).join('') || '<div class="empty">沒有符合的組合</div>';
+}
+
+// ── 連線 ──
+async function load() {
+  let t = ''; try { t = localStorage.getItem(TK) || ''; } catch (e) {}
+  if (!t || window.momoLocked) return;                    // 還沒登入：momo-gate.js 會顯示密碼頁
+  const seq = ++SEQ, btn = $('#btnReload'); btn.disabled = true; btn.textContent = '讀取中…';
+  try {
+    const r = await fetch(API, { method: 'POST', body: JSON.stringify({ op: 'sheet', file: 'crm', sheet: '共用組合', headers: 1, token: t }) }), j = await r.json();
+    if (seq !== SEQ) return;
+    if (j.auth === false) { try { localStorage.removeItem(TK); } catch (e) {} if (window.momoClearDevice) await momoClearDevice(); return location.reload(); }
+    if (!j.ok) throw new Error(j.error || '沒有回應');
+    const S = parse(j.cols, j.rows); if (!S.length) throw new Error('「共用組合」分頁沒有組合');
+    leaveIfOpen(); SETS = S; render(); $('#app').hidden = false; $('#loading').hidden = true;
+  } catch (e) {
+    if (seq !== SEQ) return;
+    $('#loading').hidden = false; $('#loading').textContent = (SETS.length ? '這次更新失敗，下面是上一次讀到的：' : '讀取失敗：') + e.message;
+  }
+  btn.disabled = false; btn.textContent = '重新整理';
+}
+function leaveIfOpen() { if (!$('#dlg').hidden) leave(); }
+['#fProd', '#fType', '#fSee'].forEach(s => $(s).addEventListener('change', render));
+$('#btnReload').addEventListener('click', load);
+load();
+</script>
+</body>
+</html>
