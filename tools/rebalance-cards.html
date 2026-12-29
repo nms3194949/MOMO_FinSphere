@@ -119,7 +119,7 @@
 <div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT" hidden></div>
 
 <script src="/MOMO_FinSphere/assets/momo-data.js?v=9"></script>
-<script src="/MOMO_FinSphere/assets/momo-curve.js?v=2"></script>
+<script src="/MOMO_FinSphere/assets/momo-curve.js?v=3"></script>
 <script>
 // 資料來源：GAS「MOMO_PrivateDataAPI」的保單戰情室（op=cards 圖卡、op=diff 調整前後，都只讀）。這一頁不把客戶資料存在裝置上
 const API = 'https://script.google.com/macros/s/AKfycby_KUuE_Jrr3gGGXy8poK1r1uqX2c6R8p4EIDB7c7n0edvcpDEXICkuHzxtzM_zxF86/exec?app=policy';
@@ -467,11 +467,13 @@ function diffHtml(c) {
   const pa = o.pay.a.all, pb = o.pay.b.all, dm = money(pb) - money(pa), P = o.pair;
   // 分母：有填原始投入金額就用，沒填（或看起來填錯）用目前保價
   const cap = (DIFF.cap || {})[c.policy], capOk = cap >= 10000, base = capOk ? cap : w.V, rate = r => w.V * r / base;
-  const goal = +((String(c.strategy || '').match(/([\d.]+)\s*%/) || [])[1] || 0);
+  // 三版本組合的目標配息率留空＝目標是一開始的配息金額，不拿 8% 判斷
+  const mv = VER && VER[c.policy], byAmt = !!mv && Object.keys(mv.v).length > 0 && Object.values(mv.v).every(r => '目標配息率%' in r && !r['目標配息率%']);
+  const goal = byAmt ? 0 : +((String(c.strategy || '').match(/([\d.]+)\s*%/) || [])[1] || 0);
   const capBad = DIFF.capError ? esc(DIFF.capError) + '，先用目前保價算。' : cap != null && !capOk ? `原始投入金額填的是 ${nt(cap)}，看起來不對，先用目前保價算。請確認填的是數字、單位是元。` : '';
   const both = r => f1(rate(r)) + '，每月約 ' + nt(money(r));
   const payBox = `<div class="bx"><h3>配息率 <span class="chip ${capOk ? 'c-ok' : 'c-wait'}">用${capOk ? '原始本金' : '目前保價'}算</span></h3>${o.pay.no.length ? `<p>缺 ${esc(o.pay.no.join('、'))} 的配息資料，算不出來。</p>` :
-    ba(rate(pa), rate(pb), chg(rate(pa), rate(pb), true, ['增加', '減少'])) + (goal ? `<p>目標 ${goal}%，調整後${+rate(pb).toFixed(1) >= goal ? '有達到' : '<b style="color:var(--r)">沒達到</b>'}。</p>` : '') +
+    ba(rate(pa), rate(pb), chg(rate(pa), rate(pb), true, ['增加', '減少'])) + (byAmt ? '<p>這張的目標是跟一開始的配息金額差不多，不看配息率。</p>' : goal ? `<p>目標 ${goal}%，調整後${+rate(pb).toFixed(1) >= goal ? '有達到' : '<b style="color:var(--r)">沒達到</b>'}。</p>` : '') +
     `<p>每月約 ${nt(money(pa))} → <b>${nt(money(pb))}</b>，${Math.abs(dm) < 1 ? '一樣' : `<b style="color:var(--${dm > 0 ? 'g' : 'r'})">每月${dm > 0 ? '多' : '少'} ${nt(Math.abs(dm))}</b>`}</p>`}
     ${capBad ? `<p><b style="color:var(--r)">${capBad}</b></p>` : ''}
     ${o.now ? '<p>調整前已經在輪流轉換，兩檔的配息都算進去。</p>' : ''}

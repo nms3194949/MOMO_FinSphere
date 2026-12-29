@@ -155,9 +155,15 @@
     });
     var ed = [5, 4, 3, 2, 1].map(function (y) { var e = new Date(end * DAY); return lower(idx, Date.UTC(e.getUTCFullYear() - y, e.getUTCMonth(), Math.min(e.getUTCDate(), eom(e.getUTCFullYear() - y, e.getUTCMonth()))) / DAY); }).concat(N - 1);
 
+    // 簡稱寫法不同（例：施羅德環球計量精選價值）：字依序出現在全名裡、級別代號一樣，而且只對到一檔才算
+    function like(name) {
+      var nm = function (x) { return squash(x).toLowerCase().replace(/環球基金系列|[()（）\-－─—–]/g, ''); }, a = nm(name), g = (a.match(/[a-z]+\d*$/) || [])[0];
+      var L = FUNDS.filter(function (f) { var b = nm(f[0]), i = 0; for (var k = 0; k < b.length; k++) if (b[k] === a[i]) i++; return i === a.length && (!g || new RegExp('(^|[^a-z0-9])' + g + '($|[^a-z0-9])').test(b)); });
+      return L.length === 1 ? L[0] : null;
+    }
     var FC = {};
     function fund(name) {                              // 一檔基金：淨值日、補滿的淨值（美元）、配息
-      var f = by[name] || by[squash(name)]; if (!f) throw new Error('「' + name + '」還沒設定，這組先畫不出來');
+      var f = by[name] || by[squash(name)] || like(name); if (!f) throw new Error('「' + name + '」還沒設定，這組先畫不出來');
       if (FC[f[0]]) return FC[f[0]];
       var c = pos[f[0]]; if (c == null) throw new Error('淨值庫裡找不到「' + (f[1] || f[0]) + '」');
       var d = [], v = []; rows.forEach(function (x) { var n = numOf(x[1][c]); if (n != null) { d.push(x[0]); v.push(n); } });
