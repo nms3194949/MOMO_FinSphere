@@ -264,7 +264,7 @@ const vSame = (a, full) => {
 };
 // 這張採用哪一版；沒選或看不懂就用近5年
 function verOf(policy) {
-  const m = VER && VER[policy]; if (!m) return null;
+  const m = VER && VER[policy]; if (!m || /^(自選|照總覽)/.test(m.pick)) return null;   // 自選＝你指定的組合，照總覽
   let k = VKEY.find(y => m.pick.replace(/\s/g, '').startsWith(y)), why = ''; if (!k || !m.v[k]) { why = k ? `「${k}」沒有資料，先用近5年` : m.pick ? '採用版本看不懂，先用近5年' : '還沒選採用版本，先用近5年'; k = '近5年'; }
   const r = m.v[k]; return r ? { k, why, r, list: listOf(r['組合']) } : null;
 }

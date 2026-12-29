@@ -700,8 +700,9 @@ function vsEq(a, b) {
   return a.every(x => { const i = left.findIndex(y => y.p === x.p && y.legs.length === x.legs.length && x.legs.every(l => y.legs.some(m => hit(l, m)))); if (i < 0) return false; left.splice(i, 1); return true; });
 }
 // 這張保單採用哪一版：照試算表「採用版本」，沒選或看不懂用近5年。cur＝總覽已經是這組；stay＝決定先留現金，不套用
+const OWN_PICK = /^(自選|照總覽)/;
 function verUse(p) {
-  const m = VER.st === 'ok' && VER.map[rvKey(p.policy)]; if (!m) return null;
+  const m = VER.st === 'ok' && VER.map[rvKey(p.policy)]; if (!m || OWN_PICK.test(rvKey(m.pick))) return null;   // 自選＝你指定的組合，直接看總覽
   let k = VS_KEY.find(x => rvKey(m.pick).startsWith(x)), why = '';
   if (!k || !m.v[k]) { why = k ? `「${k}」沒有資料，先用近5年` : m.pick ? '採用版本看不懂，先用近5年' : '還沒選採用版本，先用近5年'; k = '近5年'; }
   const r = m.v[k]; if (!r) return null;
@@ -759,7 +760,7 @@ function versionHtml(p) {
   const memo = x => String(x.r && x.r['備註'] || '').split('\n').map(y => y.trim()).filter(Boolean), R3 = V.filter(x => x.r), all = R3.length ? memo(R3[0]).filter(y => R3.every(x => memo(x).includes(y))) : [];
   const miss = V.filter(x => x.r).map(x => { const own = memo(x).filter(y => !all.includes(y)).join('\n'), bad = x.r['守不住的地方'] || ''; return `<div class="rv-pb"><h4>${x.k}${x.k === '近1年' ? '（參考）' : ''}</h4>${bad ? `<ul>${ul(bad)}</ul>` : '<p class="note" style="margin:0">有資料的項目都守住</p>'}${own ? `<p class="note" style="margin:2px 0 0">${rvT(own).replace(/\n/g, '<br>')}</p>` : ''}</div>`; }).join('');
   const cu = V.filter(x => x.cur).map(x => x.k).join('、');
-  const say = (use.why ? use.why + '。' : `採用${use.k}。`) + (use.stay ? '你決定先留現金，先不套用。' : use.cur ? '總覽已經是這組。' : `總覽和圖卡還沒更新成這組${cu ? `，總覽現在是${cu}那組` : ''}。`);
+  const say = OWN_PICK.test(rvKey(m.pick)) ? '採用你自選的組合，看上面的組合檢視；這三組只是參考。' : (use.why ? use.why + '。' : `採用${use.k}。`) + (use.stay ? '你決定先留現金，先不套用。' : use.cur ? '總覽已經是這組。' : `總覽和圖卡還沒更新成這組${cu ? `，總覽現在是${cu}那組` : ''}。`);
   const same = V.filter(x => x.r).some((x, i, a) => a.some((y, j) => j > i && vsEq(x.c, y.c))) ? '有版本算出來是同一組。' : '';
   return `<div class="card sec vs"><h3>近 5 年、3 年、1 年三組比較</h3><p class="rv-why" style="margin:0 0 6px">${say}${same}</p>${all.length ? `<p class="rv-chg" style="margin:0 0 6px">${all.map(rvT).join('；')}</p>` : ''}
     <table class="vs-t"><colgroup><col class="n"><col><col><col><col></colgroup><thead><tr><th></th><th>目前<small>持倉</small></th>${V.map(x => `<th class="${x.on ? 'on' : ''}">${x.k}${x.k === '近1年' ? '<small>只當參考</small>' : ''}${x.on ? '<br><span class="vchip v-hold">採用</span>' : ''}${x.cur ? '<br><span class="vchip v-sgl">總覽現用</span>' : ''}</th>`).join('')}</tr></thead>
