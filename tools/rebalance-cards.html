@@ -111,7 +111,7 @@
     </div>
     <div id="list"></div>
     <section id="noneBox"></section>
-    <p class="note">點圖卡可以看調整前後差異。這一頁只能看，不會發送。內容來自試算表「Admin_Send」，改完表按「重新整理」就會更新。</p>
+    <p class="note">點圖卡可以看調整前後差異。這一頁不會發送。內容來自試算表「Admin_Send」，改完表按「重新整理」就會更新。</p>
   </section>
   <div class="empty" id="loading">讀取中…</div>
 </main>
@@ -120,8 +120,9 @@
 
 <script src="/MOMO_FinSphere/assets/momo-data.js?v=9"></script>
 <script src="/MOMO_FinSphere/assets/momo-curve.js?v=3"></script>
+<script src="/MOMO_FinSphere/assets/momo-pick.js?v=1"></script>
 <script>
-// 資料來源：GAS「MOMO_PrivateDataAPI」的保單戰情室（op=cards 圖卡、op=diff 調整前後，都只讀）。這一頁不把客戶資料存在裝置上
+// 資料來源：GAS「MOMO_PrivateDataAPI」的保單戰情室（op=cards 圖卡、op=diff 調整前後都只讀；op=pick 換採用版本，見 momo-pick.js）。這一頁不把客戶資料存在裝置上
 const API = 'https://script.google.com/macros/s/AKfycby_KUuE_Jrr3gGGXy8poK1r1uqX2c6R8p4EIDB7c7n0edvcpDEXICkuHzxtzM_zxF86/exec?app=policy';
 const TK = 'momo_data_token';
 const $ = s => document.querySelector(s);
@@ -246,7 +247,7 @@ function itemHtml(c) {
   return `<article class="item"><div class="meta"><span class="chip c-${k}">${t}</span><span>${WHO[c.to]}</span>
     <span class="sub">${[c.stTxt, c.strategy, c.product, `試算表第 ${c.row} 列`].filter(Boolean).map(esc).join('・')}</span></div>
     ${c.warn.length ? `<p class="bad-line">${esc(c.warn.join('；'))}</p>` : ''}${c.old ? '<p class="bad-line">這張圖卡還沒更新，先看最新組合</p>' : ''}
-    ${c.card ? `${c.old ? newHtml(c.old) + `<details class="was"><summary>圖卡現在的內容，還是舊比例</summary>${cardHtml(c)}</details>` : `<div class="tap" data-row="${c.row}">${cardHtml(c)}</div>`}<button class="cmp" type="button" data-row="${c.row}">看調整前後差異</button>` : `<div class="raw">${esc(MASK ? '姓名已隱藏，按右上角「姓名已隱藏」後可看原文' : c.text || '（空白）')}</div>`}</article>`;
+    ${c.card ? `${c.old ? newHtml(c.old) + `<details class="was"><summary>圖卡現在的內容，還是舊比例</summary>${cardHtml(c)}</details>` : `<div class="tap" data-row="${c.row}">${cardHtml(c)}</div>`}<button class="cmp" type="button" data-row="${c.row}">看調整前後差異${CAN ? '、換採用版本' : ''}</button>` : `<div class="raw">${esc(MASK ? '姓名已隱藏，按右上角「姓名已隱藏」後可看原文' : c.text || '（空白）')}</div>`}</article>`;
 }
 
 // ── 調整前後差異（只給 MOMO 看，不會放進圖卡）──
@@ -256,7 +257,7 @@ function itemHtml(c) {
 // 一年配息：每檔市值 × 現價配息率（最近一次配息 × 一年次數 ÷ 最新淨值），等於單位數 × 每單位配息
 // 波動度、跌幅、本金年化：讀「保單檢視總覽」和它的註解，不重算
 // 調整後：照試算表「三版本組合」的「採用版本」；圖卡的比例跟它不同時，圖卡還沒更新，調整後用採用的版本算，不混在一起
-let DIFF = null, DERR = '', CUR = null, DSEQ = 0, VER = null, VERR = '';
+let DIFF = null, DERR = '', CUR = null, DSEQ = 0, VER = null, VERR = '', OWN = {}, CAN = false;   // OWN：換掉過的自選組合；CAN：後台能不能寫
 const isCash = f => /貨幣帳戶|貨幣型|短期票券/.test(f);
 const nrm = s => String(s || '').replace(/[\s　]/g, '').replace(/（/g, '(').replace(/）/g, ')').replace(/[－—–]/g, '-').toLowerCase();
 const sub = (a, b) => { let i = 0; for (const ch of b) if (ch === a[i]) i++; return i === a.length; };   // 簡稱的字依序出現在全名裡
@@ -298,7 +299,7 @@ async function loadDiff(t, force) {
     let v = null, ve = '';
     try { v = await vq; if (!v.ok) throw new Error(v.error || '沒有回應'); } catch (e) { v = null; ve = e.message; }
     if (seq !== DSEQ) return;
-    DIFF = j; VERR = ve; VER = v ? {} : null;
+    DIFF = j; VERR = ve; VER = v ? {} : null; OWN = v && v.own || {}; CAN = !!(v && v.canPick);
     if (v) v.rows.forEach(x => {
       const o = {}; v.head.forEach((h, i) => { o[h] = String(x[i] == null ? '' : x[i]).trim(); });
       const m = VER[o['保單']] || (VER[o['保單']] = { pick: '', v: {} }), k = VKEY.find(y => o['版本'].replace(/\s/g, '').startsWith(y));
@@ -417,6 +418,7 @@ function diffOf(c) {
     if (!o.volOwn) o.st.vol.b = n('1年波動度');
     o.st.sd = { a: null, b: n('3年標準差'), no: lack('3年標準差') };
     ['5', '3', '1'].forEach(y => { const h = y + '年含息報酬率%（年化'; o.st['r' + y] = { a: null, b: n(h), no: lack(h) && (/配息紀錄不足/.test(pick(v.r, h)) ? '配息紀錄不足' : true) }; });
+    if (/^守水位/m.test(v.r['備註'] || '')) ['dd', 'dd5'].forEach(k => { o.st[k].b = null; o.st[k].no = false; });   // 這幾組的最大回撤只算進場的部分，跟整張不能比
     o.a6 = pick(v.r, '跟A6比').split('\n').map(x => x.trim()).filter(Boolean);
   }
   if (cashOnly) o.st.ws.a = null;
@@ -449,9 +451,25 @@ function curveBox(c) {
   if (/^(自選|照總覽)/.test(m.pick)) L.unshift({ n: '自選組', main: true, c: 3, set: MomoCurve.parseSet(pick(DIFF.review[c.policy], '建議組合')) });
   return `<div class="bx"><h3>走勢，跟貝萊德 A6、安聯收益成長 AM 比</h3><p class="note">${v ? `粗線是採用的${v.k}組。` : '粗線是你自選的組合。'}只有你看得到，不會放進圖卡。</p>${MomoCurve.slot({ lines: L })}</div>`;
 }
+// 採用版本的選單；換好後先用後台回傳的結果更新畫面，再在背景重讀一次
+function pickBox(c) {
+  const m = VER && VER[c.policy]; if (!m) return '';
+  const rv = DIFF.review[c.policy] || {}, own = /^自選/.test(m.pick), v = verOf(c.policy), stay = pick(rv, '狀態') === '維持', sent = /^(sent|doing)$/.test(c.st), lag = [];
+  if (!stay) { if (v && !v.why && !MomoPick.same(v.r['組合'], pick(rv, '建議組合'))) lag.push('總覽'); if (c.old && !sent) lag.push('圖卡'); }
+  return `<div class="bx"><h3>採用版本</h3>${MomoPick.html({ policy: c.policy, pick: m.pick, v: m.v, own: own ? rv : OWN[c.policy] || rv, can: CAN, lag, card: !sent, stay,
+    send: b => post(b), reload: async () => { const j = await post({ op: 'cards' }); if (j.ok) { DATA = j; prep(); } await loadDiff(token()); return VER && VER[c.policy] ? VER[c.policy].pick : null; }, done: r => picked(c, r) })}</div>`;
+}
+const token = () => { try { return localStorage.getItem(TK) || ''; } catch (e) { return ''; } };
+const post = async b => { const t = token(), r = await fetch(API, { method: 'POST', body: JSON.stringify(Object.assign({}, b, { token: t })) }); return r.json(); };
+function picked(c, r) {
+  const m = VER[c.policy]; if (m) { if (/^自選/.test(r.was) && r.now !== r.was) OWN[c.policy] = DIFF.review[c.policy]; m.pick = r.now; }
+  if (r.review) DIFF.review[c.policy] = r.review;
+  const d = r.card && DATA.cards.find(x => x.row === r.card.row && x.policy === c.policy); if (d && r.card.text) d.text = r.card.text;
+  prep(); render(); paint(); loadDiff(token());
+}
 function diffHtml(c) {
   if (!DIFF) return `<div class="bx"><p>${DERR ? '讀取失敗：' + esc(DERR) + '。關掉後按「重新整理」再試。' : '讀取中…'}</p></div>`;
-  const o = diffOf(c); if (o.stop) return `<div class="bx al"><p>${o.stop}</p></div>${curveBox(c)}`;
+  const o = diffOf(c); if (o.stop) return `<div class="bx al"><p>${o.stop}</p></div>${pickBox(c)}${curveBox(c)}`;
   const w = o.w, S = o.st, money = r => Math.round(w.V * r / 1200), nt = x => 'NT$' + Math.round(x).toLocaleString('en-US');
   const v = o.ver, five = v && S.dd5.b != null, D = five ? S.dd5 : S.dd;   // 他先看近 5 年
   const ddBox = (lead) => `<div class="bx"><h3>最大回撤</h3>${ba(D.a, D.b, chg(D.a, D.b, true, ['較淺', '較深']), D.no)}<p>${lead}整張含現金，從高點最多跌多少。</p><p class="note">${v ? (five ? '近 5 年' : '近 3 年') : esc(o.basis || '總覽的近 1–3 年')}</p></div>`;
@@ -489,9 +507,9 @@ function diffHtml(c) {
   const rf = newF ? '，從高點算，只當參考' : '';
   const more = row('本金年化報酬', '近 5 年，配息領出，每年調回比例', S.c5) + (newF && y5 ? row('本金最大跌幅', '近 3 年的進場日', S.f3) : '') + (L || newF || !five ? row('最大回撤', '整張，近 5 年' + rf, S.dd5) : '') + (L || newF || five ? row('最大回撤', '整張，近 3 年' + rf, S.dd) : '') + row('本金年化報酬', '近 3 年，配息領出', S.c3) + row('本金年化報酬', '近 1 年，配息領出', S.c1) + (v ? ['5', '3', '1'].map(y => row('含息報酬率', `近 ${y} 年，年化，本金變化加上領到的配息`, S['r' + y])).join('') : '') + (S.sd ? row('標準差', '近 3 年，月報酬', S.sd) : '') + (L ? row('壓力後水位', '假設再遇到近 3 年最大回撤、台幣升值 5%', S.ws) + (S.ws5 ? row('壓力後水位', '假設再遇到近 5 年最大回撤、台幣升值 5%', S.ws5) : '') : '');
   const ul = x => `<ul>${x.map(y => `<li>${esc(maskAll(y))}</li>`).join('')}</ul>`;
-  const verBox = v ? `<div class="bx"><h3>採用版本 <span class="chip c-ok">${v.k}</span></h3>${v.why ? `<p><b style="color:var(--r)">${v.why}。</b></p>` : ''}${o.memo.length ? `<p>${o.memo.map(y => esc(maskAll(y))).join('<br>')}</p>` : ''}${o.bad.length ? `<p>這組守不住的地方：</p>${ul(o.bad)}` : '<p>有資料的項目都守住。</p>'}${!o.a6.length ? '' : /都不輸/.test(o.a6[0]) ? `<p>跟貝萊德 A6 同期間比，有比的項目都不輸。${o.a6.slice(1).map(y => esc(maskAll(y))).join('；')}</p>` : `<p>跟貝萊德 A6 比，輸在哪：</p>${ul(o.a6)}`}<p class="note">在試算表「三版本組合」的「採用版本」換，按「重新整理」就會照新的版本算。${v.k === '近1年' ? '近 1 年資料短，只當參考。' : ''}三組並排比較在保單戰情室的保單頁。</p></div>` : '';
+  const verBox = v ? `<div class="bx"><h3>${v.k}這一組</h3>${v.why ? `<p><b style="color:var(--r)">${v.why}。</b></p>` : ''}${o.memo.length ? `<p>${o.memo.map(y => esc(maskAll(y))).join('<br>')}</p>` : ''}${o.bad.length ? `<p>這組守不住的地方：</p>${ul(o.bad)}` : '<p>有資料的項目都守住。</p>'}${!o.a6.length ? '' : /都不輸/.test(o.a6[0]) ? `<p>跟貝萊德 A6 同期間比，有比的項目都不輸。${o.a6.slice(1).map(y => esc(maskAll(y))).join('；')}</p>` : `<p>跟貝萊德 A6 比，輸在哪：</p>${ul(o.a6)}`}<p class="note">三組並排比較在保單戰情室的保單頁。</p></div>` : '';
   return `${o.warn.length ? `<div class="bx al">${o.warn.map(x => `<p>${esc(maskAll(x))}</p>`).join('')}</div>` : ''}
-    ${verBox}${curveBox(c)}${fallBox}${first}${vol}${payBox}
+    ${pickBox(c)}${verBox}${curveBox(c)}${fallBox}${first}${vol}${payBox}
     <div class="bx"><h3>基金比例</h3><table class="dt"><thead><tr><th>占整張</th><th>調整前</th><th>調整後</th></tr></thead><tbody>${ks.map((k, i) => `<tr><td>${esc(w.key[k])}</td><td>${z(i0[i])}</td><td>${z(i1[i])}</td></tr>`).join('')}</tbody></table></div>
     <div class="bx"><h3>市場分布</h3><p class="note" style="margin:0"><span class="key"></span>調整前<span class="key a"></span>調整後</p><div class="mx">${mix.map(([t, v]) => `<span>${t}</span><span><u style="width:${v[0]}%"></u><u style="width:${v[1]}%"></u></span><em>${v[0]}% → <b>${v[1]}%</b></em>`).join('')}</div><p class="note">依基金名稱的類型分，不是看基金裡的實際持股。</p></div>
     ${more ? `<div class="bx"><h3>其他數字</h3><table class="dt"><thead><tr><th></th><th>調整前</th><th>調整後</th></tr></thead><tbody>${more}</tbody></table>${o.y5.length && S.c5.b == null ? `<p>五年參考（只有調整後）：${esc(o.y5[1])}</p><p class="note">${esc(o.y5[0])}。期間和算法跟上表不同，不能直接比。</p>` : ''}</div>` : ''}
@@ -523,7 +541,7 @@ async function load() {
     if (seq !== SEQ) return;
     if (j.auth === false) { try { localStorage.removeItem(TK); } catch (e) {} if (window.momoClearDevice) await momoClearDevice(); return location.reload(); }
     if (!j.ok) throw new Error(j.error === '未知的操作' ? '後台還沒更新' : j.error || '沒有回應');
-    DATA = j; MomoCurve.reset(); prep(); render(); loadDiff(t, btn.dataset.again === '1'); btn.dataset.again = '1'; $('#app').hidden = false; $('#loading').hidden = true;
+    DATA = j; MomoCurve.reset(); MomoPick.clear(); prep(); render(); loadDiff(t, btn.dataset.again === '1'); btn.dataset.again = '1'; $('#app').hidden = false; $('#loading').hidden = true;
   } catch (e) {
     if (seq !== SEQ) return;
     $('#loading').hidden = false; $('#loading').textContent = (DATA ? '這次更新失敗，下面是上一次讀到的：' : '讀取失敗：') + e.message;
