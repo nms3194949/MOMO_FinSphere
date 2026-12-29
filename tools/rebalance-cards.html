@@ -57,6 +57,8 @@
   .lc .op i { font-style: normal; font-weight: 400; color: #C9A227; font-size: 19px; line-height: 1; }
   .raw { background: #fff; border: 1px dashed #e0a5a5; border-radius: 12px; padding: 12px 14px; font-size: 13.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
+  .nf { display: flex; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.45; } .nf:last-child { border-bottom: 0; } .nf span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .nf small { display: block; font-size: 12px; color: var(--muted); }
+  .was { margin-top: 8px; } .was summary { font-size: 13.5px; color: var(--ink-2); cursor: pointer; padding: 10px 2px; }
   .tap { cursor: pointer; } .tap:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; border-radius: 17px; }
   .cmp { font: inherit; font-size: 14.5px; font-weight: 700; width: 100%; margin-top: 8px; padding: 10px; border-radius: 12px; border: 1px solid var(--gold); background: #fff; color: #6f5718; cursor: pointer; }
 
@@ -219,7 +221,7 @@ function render() {
   const n = f => R.filter(f).length, states = Object.keys(STATE).filter(k => R.some(c => c.st === k)), whos = Object.keys(WHO).filter(k => R.some(c => c.to === k));
   $('#sum').innerHTML = `<b>${esc(roundNow())} 年度，共 ${R.length} 張</b><p>${whos.map(k => `${WHO[k]} ${n(c => c.to === k)} 張`).join('、')}</p><p>${states.map(k => `${STATE[k][0]} ${n(c => c.st === k)} 張`).join('、')}</p>`;
   R.forEach(c => { c.old = /^(sent|doing)$/.test(c.st) ? null : oldCard(c); });
-  if (n(c => c.old)) $('#sum').innerHTML += `<p>${n(c => c.old)} 張圖卡是較早的組合，和試算表「採用版本」不同，發送前會重算</p>`;
+  if (n(c => c.old)) $('#sum').innerHTML += `<p>${n(c => c.old)} 張圖卡還沒更新，先看最新組合</p>`;
   const W = R.filter(c => c.warn.length);
   $('#warn').innerHTML = W.length ? `<div class="warn"><b>${W.length} 張要先看</b><ul>${W.map(c => `<li>${esc(maskPol(c.policy, c.client))}：${esc(c.warn.join('；'))}</li>`).join('')}</ul></div>` : '';
   const clients = uniq(R.map(c => c.client));
@@ -237,12 +239,14 @@ function render() {
   const N = roundNow() === DATA.round && !fw && !fs ? DATA.none.filter(x => !fc || x.client === fc) : [];
   $('#noneBox').innerHTML = N.length ? `<h2 class="grp">沒有圖卡的保單<small>${N.length} 張</small></h2><div class="none">${N.map(x => `<div><b>${esc(maskPol(x.policy, x.client))}</b><span>${esc(x.why)}</span></div>`).join('')}</div>` : '';
 }
+// 圖卡還沒更新時，先列最新組合（採用的版本；自選的看總覽）
+const newHtml = v => `<div class="bx"><h3>最新組合 <span class="chip c-ok">${esc(v.k)}</span></h3>${v.list.slice().sort((a, b) => b.p - a.p).map(x => `<div class="nf"><span>${x.n.split('⇄').map(y => esc(y.trim())).join(' ⇄ ')}${/⇄/.test(x.n) ? '<small>兩檔輪流，合計</small>' : ''}</span><b>${x.p}%</b></div>`).join('')}</div>`;
 function itemHtml(c) {
   const [t, k] = STATE[c.st];
   return `<article class="item"><div class="meta"><span class="chip c-${k}">${t}</span><span>${WHO[c.to]}</span>
     <span class="sub">${[c.stTxt, c.strategy, c.product, `試算表第 ${c.row} 列`].filter(Boolean).map(esc).join('・')}</span></div>
-    ${c.warn.length ? `<p class="bad-line">${esc(c.warn.join('；'))}</p>` : ''}${c.old ? `<p class="bad-line">這張是較早的組合，採用的是「${c.old.k}」，發送前會重算</p>` : ''}
-    ${c.card ? `<div class="tap" data-row="${c.row}">${cardHtml(c)}</div><button class="cmp" type="button" data-row="${c.row}">看調整前後差異</button>` : `<div class="raw">${esc(MASK ? '姓名已隱藏，按右上角「姓名已隱藏」後可看原文' : c.text || '（空白）')}</div>`}</article>`;
+    ${c.warn.length ? `<p class="bad-line">${esc(c.warn.join('；'))}</p>` : ''}${c.old ? '<p class="bad-line">這張圖卡還沒更新，先看最新組合</p>' : ''}
+    ${c.card ? `${c.old ? newHtml(c.old) + `<details class="was"><summary>圖卡現在的內容，還是舊比例</summary>${cardHtml(c)}</details>` : `<div class="tap" data-row="${c.row}">${cardHtml(c)}</div>`}<button class="cmp" type="button" data-row="${c.row}">看調整前後差異</button>` : `<div class="raw">${esc(MASK ? '姓名已隱藏，按右上角「姓名已隱藏」後可看原文' : c.text || '（空白）')}</div>`}</article>`;
 }
 
 // ── 調整前後差異（只給 MOMO 看，不會放進圖卡）──
@@ -251,7 +255,7 @@ function itemHtml(c) {
 // 配息率：估計一年配息 ÷ 原始投入金額（保單商品 G 欄，MOMO 自己填）；沒填就除以目前保價。前後用同一個分母，並標明用哪個
 // 一年配息：每檔市值 × 現價配息率（最近一次配息 × 一年次數 ÷ 最新淨值），等於單位數 × 每單位配息
 // 波動度、跌幅、本金年化：讀「保單檢視總覽」和它的註解，不重算
-// 調整後：照試算表「三版本組合」的「採用版本」；圖卡的比例跟它不同時，圖卡是較早的組合，調整後改用採用的版本算，不混在一起
+// 調整後：照試算表「三版本組合」的「採用版本」；圖卡的比例跟它不同時，圖卡還沒更新，調整後用採用的版本算，不混在一起
 let DIFF = null, DERR = '', CUR = null, DSEQ = 0, VER = null, VERR = '';
 const isCash = f => /貨幣帳戶|貨幣型|短期票券/.test(f);
 const nrm = s => String(s || '').replace(/[\s　]/g, '').replace(/（/g, '(').replace(/）/g, ')').replace(/[－—–]/g, '-').toLowerCase();
@@ -270,9 +274,18 @@ function verOf(policy) {
   let k = VKEY.find(y => m.pick.replace(/\s/g, '').startsWith(y)), why = ''; if (!k || !m.v[k]) { why = k ? `「${k}」沒有資料，先用近5年` : m.pick ? '採用版本看不懂，先用近5年' : '還沒選採用版本，先用近5年'; k = '近5年'; }
   const r = m.v[k]; return r ? { k, why, r, list: listOf(r['組合']) } : null;
 }
-// 圖卡是不是較早的組合
+// 圖卡是不是還沒更新成最新組合；自選的拿總覽的建議組合比
+function ownOf(policy) {
+  const m = VER && VER[policy], list = m && /^(自選|照總覽)/.test(m.pick) ? listOf(pick(DIFF.review[policy], '建議組合')) : [];
+  return list.length ? { k: '自選', list } : null;
+}
 function oldCard(c) {
-  const v = DIFF && c.card && verOf(c.policy), hold = v && (DIFF.hold || {})[c.policy]; if (!v || !hold || !hold.length || hold.some(h => !(h.value > 0))) return null;
+  const v = DIFF && c.card && (verOf(c.policy) || ownOf(c.policy)), hold = v && (DIFF.hold || {})[c.policy]; if (!v) return null;
+  if (!hold || !hold.length || hold.some(h => !(h.value > 0))) {   // 市值還沒填：直接拿圖卡寫的調整後比例比
+    if (!c.card.move) return null;
+    const w = {}, key = {}; c.card.out.concat(c.card.in).forEach(f => { w[f.name] = f.b; key[f.name] = f.name; });
+    return farFrom(v.list, w, key, vSame) > 2.5 ? v : null;
+  }
   const w = weights(c.card, hold); return farFrom(v.list, w.aft, w.key, vSame) > 2.5 ? v : null;
 }
 async function loadDiff(t, force) {
@@ -361,7 +374,7 @@ function diffOf(c) {
   if (VERR) o.warn.push('這次讀不到試算表的「三版本組合」，調整後先照圖卡的比例和總覽算。');
   const old = o.old = !!v && farFrom(v.list, w.aft, w.key, vSame) > 2.5;
   if (old) {
-    o.warn.push(`圖卡是較早的組合，和採用的「${v.k}」版本不同，發送前會重算。下面的「調整後」是照採用的版本，不是圖卡上的比例。`);
+    o.warn.push('這張圖卡還沒更新，先看最新組合。');
     const aft = w.aft = {}, put = (n, p) => { const k = Object.keys(w.cur).filter(q => w.cur[q] > 0.05 && vSame(n, w.key[q])).sort((a, b) => w.cur[b] - w.cur[a])[0] || nrm(n === '現金' ? '新臺幣貨幣帳戶' : n); w.key[k] = w.key[k] || (n === '現金' ? '新臺幣貨幣帳戶' : n); aft[k] = (aft[k] || 0) + p; return k; };
     v.list.forEach(x => {   // 輪流的兩檔，先放現在有持有的那一檔
       const legs = x.n.split('⇄').map(y => y.trim()), i = Math.max(0, legs.findIndex(l => Object.keys(w.cur).some(q => w.cur[q] > 0.05 && vSame(l, w.key[q])))), k = put(legs[i], x.p);
