@@ -117,7 +117,7 @@
 <div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT" hidden></div>
 
 <script src="/MOMO_FinSphere/assets/momo-data.js?v=9"></script>
-<script src="/MOMO_FinSphere/assets/momo-curve.js?v=1"></script>
+<script src="/MOMO_FinSphere/assets/momo-curve.js?v=2"></script>
 <script>
 // 資料來源：GAS「MOMO_PrivateDataAPI」的保單戰情室（op=cards 圖卡、op=diff 調整前後，都只讀）。這一頁不把客戶資料存在裝置上
 const API = 'https://script.google.com/macros/s/AKfycby_KUuE_Jrr3gGGXy8poK1r1uqX2c6R8p4EIDB7c7n0edvcpDEXICkuHzxtzM_zxF86/exec?app=policy';
@@ -432,8 +432,8 @@ const maskAll = t => !MASK ? t : CARDS.map(c => [c.policy, c.client]).concat((DA
 function curveBox(c) {
   const m = VER && VER[c.policy]; if (!m) return '';
   const g = (r, k) => { const x = pick(r, k); return x == null || /不足/.test(x) ? null : numOf(x); }, v = verOf(c.policy);
-  const L = VKEY.map((k, i) => { const r = m.v[k]; return r && { n: k + '組', main: !!v && v.k === k, c: ['#1f5fbf', '#c8742a', '#7a3fb0'][i], set: MomoCurve.parseSet(r['組合']), chk: { p: ['5', '3', '1'].map(y => g(r, y + '年本金年化')), t: ['5', '3', '1'].map(y => g(r, y + '年含息報酬率%（年化')) } }; }).filter(Boolean);
-  if (/^(自選|照總覽)/.test(m.pick)) L.unshift({ n: '自選組', main: true, c: '#0f8a6a', set: MomoCurve.parseSet(pick(DIFF.review[c.policy], '建議組合')) });
+  const L = VKEY.map((k, i) => { const r = m.v[k]; return r && { n: k + '組', main: !!v && v.k === k, c: i, set: MomoCurve.parseSet(r['組合']), chk: { p: ['5', '3', '1'].map(y => g(r, y + '年本金年化')), t: ['5', '3', '1'].map(y => g(r, y + '年含息報酬率%（年化')) } }; }).filter(Boolean);
+  if (/^(自選|照總覽)/.test(m.pick)) L.unshift({ n: '自選組', main: true, c: 3, set: MomoCurve.parseSet(pick(DIFF.review[c.policy], '建議組合')) });
   return `<div class="bx"><h3>走勢，跟貝萊德 A6、安聯收益成長 AM 比</h3><p class="note">${v ? `粗線是採用的${v.k}組。` : '粗線是你自選的組合。'}只有你看得到，不會放進圖卡。</p>${MomoCurve.slot({ lines: L })}</div>`;
 }
 function diffHtml(c) {

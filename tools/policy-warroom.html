@@ -278,7 +278,7 @@
 </div></div>
 
 <script src="/MOMO_FinSphere/assets/momo-data.js?v=9"></script>
-<script src="/MOMO_FinSphere/assets/momo-curve.js?v=1"></script>
+<script src="/MOMO_FinSphere/assets/momo-curve.js?v=2"></script>
 <script>
 // 資料來源：GAS「MOMO_PrivateDataAPI」的保單戰情室
 const API = 'https://script.google.com/macros/s/AKfycby_KUuE_Jrr3gGGXy8poK1r1uqX2c6R8p4EIDB7c7n0edvcpDEXICkuHzxtzM_zxF86/exec?app=policy';
@@ -718,8 +718,8 @@ function a6Html(r) {
 }
 // 走勢圖：三組和對標都從 100 開始。自選的保單多畫總覽那一組
 function curveHtml(p, m, use) {
-  const g = (r, k) => vsNum(rvGet(r, k)), L = VS_KEY.map((k, i) => { const r = m.v[k]; return r && { n: k + '組', main: use.k === k, c: ['#1f5fbf', '#c8742a', '#7a3fb0'][i], set: MomoCurve.parseSet(r['組合']), chk: { p: ['5', '3', '1'].map(y => g(r, y + '年本金年化')), t: ['5', '3', '1'].map(y => g(r, y + '年含息報酬率%（年化')) } }; }).filter(Boolean);
-  if (OWN_PICK.test(rvKey(m.pick))) L.unshift({ n: '自選組', main: true, c: '#0f8a6a', set: MomoCurve.parseSet(rvGet(rvOf(p) || {}, '建議組合')) });
+  const g = (r, k) => vsNum(rvGet(r, k)), L = VS_KEY.map((k, i) => { const r = m.v[k]; return r && { n: k + '組', main: use.k === k, c: i, set: MomoCurve.parseSet(r['組合']), chk: { p: ['5', '3', '1'].map(y => g(r, y + '年本金年化')), t: ['5', '3', '1'].map(y => g(r, y + '年含息報酬率%（年化')) } }; }).filter(Boolean);
+  if (OWN_PICK.test(rvKey(m.pick))) L.unshift({ n: '自選組', main: true, c: 3, set: MomoCurve.parseSet(rvGet(rvOf(p) || {}, '建議組合')) });
   return `<h4 style="margin:14px 0 0;font-size:13.5px">走勢，跟貝萊德 A6、安聯收益成長 AM 比</h4>${MomoCurve.slot({ lines: L })}`;
 }
 function versionHtml(p) {

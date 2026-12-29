@@ -272,8 +272,9 @@
 
   // ── 畫圖 ──
   var SPEC = {}, NO = 0, NS = 'http://www.w3.org/2000/svg';
-  var BST = { A6: { n: '貝萊德 A6', c: '#39445c', dash: '7 4', w: 1.6 }, AM: { n: '安聯收益成長 AM', c: '#8b8778', dash: '2 3', w: 1.8 } };
-  var COL = ['#1f5fbf', '#c8742a', '#7a3fb0', '#0f8a6a'];
+  // 6 個顏色兩兩都分得開（色覺辨認障礙也驗過），全部畫連續實線。同一檔、同一組在三頁都用同一個顏色
+  var BST = { A6: { n: '貝萊德 A6', c: '#992277', w: 1.9 }, AM: { n: '安聯收益成長 AM', c: '#00aaaa', w: 1.9 } };
+  var COL = ['#0044dd', '#dd7700', '#cc77ff', '#006600'];   // 近5年組（共用組合也用這個）、近3年組、近1年組、自選組
   var CSS = '.mc{margin:8px 0 0;min-width:0}.mc p{margin:4px 0 0}.mc .mc-b{display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center}.mc .mc-g{display:inline-flex;border:1px solid #d9cfb8;border-radius:10px;overflow:hidden}' +
     '.mc .mc-g button{font:inherit;font-size:13px;line-height:1.3;min-height:36px;padding:6px 12px;border:0;background:#fff;color:#44506a;cursor:pointer}.mc .mc-g button+button{border-left:1px solid #e4dccb}.mc .mc-g button[aria-pressed=true]{background:#0c152a;color:#fff;font-weight:700}' +
     '.mc svg{display:block;width:100%;margin-top:8px;touch-action:pan-y;cursor:crosshair}.mc svg:focus-visible,.mc button:focus-visible{outline:2px solid #a88a3d;outline-offset:2px}.mc text{font-size:11px;fill:#6b7388}' +
@@ -298,7 +299,7 @@
     var S = { w: 0, t: false, off: {}, at: null }, lines = [], cache = {};
     spec.lines.forEach(function (l) {                  // 一樣的組合合成一條線
       var k = JSON.stringify(l.set), h = l.set && lines.find(function (x) { return x.k === k; });
-      if (h) { h.n += '＝' + l.n; h.main = h.main || l.main; } else lines.push({ k: k, n: l.n, set: l.set, main: l.main, chk: l.chk, c: l.c || COL[lines.length % COL.length], w: 1.9 });
+      if (h) { h.n += '＝' + l.n; h.main = h.main || l.main; } else lines.push({ k: k, n: l.n, set: l.set, main: l.main, chk: l.chk, c: COL[l.c || 0], w: 1.9 });
     });
     lines.forEach(function (l) { if (l.main || lines.length === 1) l.w = 2.6; });
     E.bench.forEach(function (b) { lines.push(Object.assign({ bench: b }, BST[b.n])); });
@@ -317,7 +318,7 @@
       var i = S.w, at = S.at, end = at == null;
       q('.mc-d').textContent = end ? '終點 ' + iso(E.end) + '，起點都是 100' : iso(G.days[at]);
       q('.mc-t').innerHTML = '<thead><tr><th>' + (S.t ? '含息' : '本金') + '</th><th>' + (end ? '終點' : '那天') + '</th><th>' + (end ? '年化' : '跟起點比') + '</th></tr></thead><tbody>' + lines.map(function (l, k) {
-        var r = get(l, i), v = r.no ? null : S.t ? r.t : r.p, key = '<button type="button" class="mc-k" data-k="' + k + '" aria-pressed="' + !S.off[k] + '"><svg viewBox="0 0 24 8" aria-hidden="true"><line x1="0" x2="24" y1="4" y2="4" stroke="' + l.c + '" stroke-width="' + (l.w + .4) + '"' + (l.dash ? ' stroke-dasharray="' + l.dash + '"' : '') + '/></svg><span>' + (l.main ? '<b>' + esc(l.n) + '</b>' : esc(l.n)) + '</span></button>';
+        var r = get(l, i), v = r.no ? null : S.t ? r.t : r.p, key = '<button type="button" class="mc-k" data-k="' + k + '" aria-pressed="' + !S.off[k] + '"><svg viewBox="0 0 24 8" aria-hidden="true"><line x1="0" x2="24" y1="4" y2="4" stroke="' + l.c + '" stroke-width="' + (l.w + 1.4) + '"/></svg><span>' + (l.main ? '<b>' + esc(l.n) + '</b>' : esc(l.n)) + '</span></button>';
         if (!v) return '<tr><td>' + key + '</td><td class="no" colspan="2">' + (r.no ? '資料不足：' + esc(r.no) : '配息紀錄不足：' + esc(r.tno)) + '</td></tr>';
         var x = v[end ? v.length - 1 : Math.min(at, v.length - 1)], y = end ? cagr(x, i) : x - 100;
         return '<tr><td>' + key + '</td><td><b>' + x.toFixed(1) + '</b></td><td>' + (y > 0.05 ? '+' : '') + (Math.abs(y) < .05 ? 0 : y).toFixed(1) + '%</td></tr>';
@@ -341,7 +342,7 @@
       var k = Math.max(1, Math.floor(n / Math.min(420, W)));
       on.slice().sort(function (a, b) { return (a.l.bench ? 0 : a.l.main ? 2 : 1) - (b.l.bench ? 0 : b.l.main ? 2 : 1); }).forEach(function (x) {
         var p = ''; x.v.forEach(function (y, j) { if (j % k === 0 || j === n - 1) p += (p ? 'L' : 'M') + X(j).toFixed(1) + ' ' + Y(y).toFixed(1); });
-        s += '<path d="' + p + '" fill="none" stroke="' + x.l.c + '" stroke-width="' + x.l.w + '" stroke-linejoin="round"' + (x.l.dash ? ' stroke-dasharray="' + x.l.dash + '"' : ' stroke-linecap="round"') + '/>';
+        s += '<path d="' + p + '" fill="none" stroke="' + x.l.c + '" stroke-width="' + x.l.w + '" stroke-linejoin="round" stroke-linecap="round"/>';
       });
       q('.mc-c').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" height="' + H + '" tabindex="0" role="img" aria-label="' + esc('近 ' + WS[i] + ' 年' + (S.t ? '含息' : '本金') + '走勢，起點 100。' + on.map(function (x) { return x.l.n + ' 終點 ' + x.v[x.v.length - 1].toFixed(1); }).join('，')) + '">' + s + '<g class="mc-x"></g></svg>';
       S.at = null; rows(); foot();
