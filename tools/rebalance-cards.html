@@ -399,7 +399,9 @@ function diffOf(c) {
     Object.keys(T).forEach(k => { o.st[k].b = n(T[k]); o.st[k].no = lack(T[k]); });
     o.st.ws5 = { a: null, b: n('壓力後水位%（5年'), no: lack('壓力後水位%（5年') };
     o.volOwn = ovs.length === v.list.length && ovs.every(x => v.list.some(y => y.p === x.p && x.n.split('⇄').every(l => y.n.split('⇄').some(m => sub(sName(m), nrm(l)) || sub(sName(l), nrm(m))))));
-    if (!o.volOwn) o.st.vol.b = null;
+    if (!o.volOwn) o.st.vol.b = n('1年波動度');
+    o.st.sd = { a: null, b: n('3年標準差'), no: lack('3年標準差') };
+    o.a6 = pick(v.r, '跟A6比').split('\n').map(x => x.trim()).filter(Boolean);
   }
   if (cashOnly) o.st.ws.a = null;
   if (cashOnly) ['c5', 'dd5', 'f5', 'f3', 'p5', 'p3'].forEach(k => { if (o.st[k].b == null) o.st[k].a = null; });
@@ -452,16 +454,16 @@ function diffHtml(c) {
     ${P && !o.pay.no.length ? `<p>${P.a && P.a.other ? `調整後要每月輪流轉換（${esc(P.txt)}）。兩檔配息都領到：${both(pb)}。${o.pay.b.one == null ? '' : `只放著不轉：${both(o.pay.b.one)}。`}${P.on ? '' : '<b style="color:var(--r)">這張還沒有輪動提醒。</b>'}` : '這張是雙配，但圖卡裡對不到輪流的基金，只算了現在這一檔。'}</p>` : ''}
     <p class="note">估計一年配息 ÷ ${capOk ? `原始本金 ${nt(cap)}` : `目前保價 ${nt(w.V)}（含現金）`}，調整前後用同一個。配息照每檔最近一次配息估一整年。${capOk || capBad ? '' : '在「保單商品」填了原始投入金額，就會改用原始本金算。'}</p></div>`;
   const cost = o.cost.filter(x => !capOk || !/配息率|整張配息/.test(x));   // 總覽的配息率用目前保價算，跟原始本金不能混
-  const vol = `<div class="bx"><h3>波動度</h3>${ba(S.vol.a, S.vol.b, chg(S.vol.a, S.vol.b, false, ['變大', '變小']))}${v && !o.volOwn ? '<p>採用的版本還沒算波動度，更新總覽後會有。</p>' : ''}<p class="note">近 1 年的日報酬。${esc(o.basis ? '總覽的計算條件：' + o.basis : '')}</p></div>`;
+  const vol = `<div class="bx"><h3>波動度</h3>${ba(S.vol.a, S.vol.b, chg(S.vol.a, S.vol.b, false, ['變大', '變小']))}${v && S.vol.b == null ? '<p>採用的版本還沒算波動度，更新總覽後會有。</p>' : ''}<p class="note">近 1 年的日報酬。${esc(o.basis ? '總覽的計算條件：' + o.basis : '')}</p></div>`;
   const ks = Object.keys(w.key).filter(k => w.cur[k] > 0.05 || w.aft[k] > 0.05).sort((a, b) => (w.aft[b] || 0) - (w.aft[a] || 0) || (w.cur[b] || 0) - (w.cur[a] || 0));
   const i0 = ints(ks.map(k => w.cur[k] || 0)), i1 = ints(ks.map(k => w.aft[k] || 0)), z = x => x ? x + '%' : '<span class="z">0%</span>';
   const mixT = {}; ks.forEach((k, i) => { const t = kind(w.key[k]); (mixT[t] = mixT[t] || [0, 0])[0] += i0[i]; mixT[t][1] += i1[i]; });
   const mix = Object.entries(mixT).sort((a, b) => b[1][1] - a[1][1] || b[1][0] - a[1][0]);
   const row = (t, sm, x) => x.a == null && x.b == null && !x.no ? '' : `<tr><td>${t}<small>${sm}</small></td><td>${x.a == null ? '—' : x.a.toFixed(1) + '%'}</td><td>${x.no ? '資料不足' : x.b == null ? '—' : x.b.toFixed(1) + '%'}</td></tr>`;
   const rf = newF ? '，從高點算，只當參考' : '';
-  const more = row('本金年化報酬', '近 5 年，配息領出，每年調回比例', S.c5) + (newF && y5 ? row('本金最大跌幅', '近 3 年的進場日', S.f3) : '') + (L || newF || !five ? row('最大回撤', '整張，近 5 年' + rf, S.dd5) : '') + (L || newF || five ? row('最大回撤', '整張，近 3 年' + rf, S.dd) : '') + row('本金年化報酬', '近 3 年，配息領出', S.c3) + row('本金年化報酬', '近 1 年，配息領出', S.c1) + (L ? row('壓力後水位', '假設再遇到近 3 年最大回撤、台幣升值 5%', S.ws) + (S.ws5 ? row('壓力後水位', '假設再遇到近 5 年最大回撤、台幣升值 5%', S.ws5) : '') : '');
+  const more = row('本金年化報酬', '近 5 年，配息領出，每年調回比例', S.c5) + (newF && y5 ? row('本金最大跌幅', '近 3 年的進場日', S.f3) : '') + (L || newF || !five ? row('最大回撤', '整張，近 5 年' + rf, S.dd5) : '') + (L || newF || five ? row('最大回撤', '整張，近 3 年' + rf, S.dd) : '') + row('本金年化報酬', '近 3 年，配息領出', S.c3) + row('本金年化報酬', '近 1 年，配息領出', S.c1) + (S.sd ? row('標準差', '近 3 年，月報酬', S.sd) : '') + (L ? row('壓力後水位', '假設再遇到近 3 年最大回撤、台幣升值 5%', S.ws) + (S.ws5 ? row('壓力後水位', '假設再遇到近 5 年最大回撤、台幣升值 5%', S.ws5) : '') : '');
   const ul = x => `<ul>${x.map(y => `<li>${esc(maskAll(y))}</li>`).join('')}</ul>`;
-  const verBox = v ? `<div class="bx"><h3>採用版本 <span class="chip c-ok">${v.k}</span></h3>${v.why ? `<p><b style="color:var(--r)">${v.why}。</b></p>` : ''}${o.memo.length ? `<p>${o.memo.map(y => esc(maskAll(y))).join('<br>')}</p>` : ''}${o.bad.length ? `<p>這組守不住的地方：</p>${ul(o.bad)}` : '<p>有資料的項目都守住。</p>'}<p class="note">在試算表「三版本組合」的「採用版本」換，按「重新整理」就會照新的版本算。${v.k === '近1年' ? '近 1 年資料短，只當參考。' : ''}三組並排比較在保單戰情室的保單頁。</p></div>` : '';
+  const verBox = v ? `<div class="bx"><h3>採用版本 <span class="chip c-ok">${v.k}</span></h3>${v.why ? `<p><b style="color:var(--r)">${v.why}。</b></p>` : ''}${o.memo.length ? `<p>${o.memo.map(y => esc(maskAll(y))).join('<br>')}</p>` : ''}${o.bad.length ? `<p>這組守不住的地方：</p>${ul(o.bad)}` : '<p>有資料的項目都守住。</p>'}${!o.a6.length ? '' : o.a6.length === 1 && /都不輸/.test(o.a6[0]) ? '<p>跟貝萊德 A6 同期間比，都不輸。</p>' : `<p>跟貝萊德 A6 比，輸在哪：</p>${ul(o.a6)}`}<p class="note">在試算表「三版本組合」的「採用版本」換，按「重新整理」就會照新的版本算。${v.k === '近1年' ? '近 1 年資料短，只當參考。' : ''}三組並排比較在保單戰情室的保單頁。</p></div>` : '';
   return `${o.warn.length ? `<div class="bx al">${o.warn.map(x => `<p>${esc(maskAll(x))}</p>`).join('')}</div>` : ''}
     ${verBox}${fallBox}${first}${vol}${payBox}
     <div class="bx"><h3>基金比例</h3><table class="dt"><thead><tr><th>占整張</th><th>調整前</th><th>調整後</th></tr></thead><tbody>${ks.map((k, i) => `<tr><td>${esc(w.key[k])}</td><td>${z(i0[i])}</td><td>${z(i1[i])}</td></tr>`).join('')}</tbody></table></div>

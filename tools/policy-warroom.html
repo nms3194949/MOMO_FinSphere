@@ -589,7 +589,7 @@ function reviewHtml(p) {
   const o = rvOf(p); if (!o) return wrap('試算表「保單檢視總覽」沒有這張保單');
   // 採用的版本跟總覽不同時，「建議」整組改用採用的版本；總覽的轉出轉入是舊組合的，不混在一起
   const use = verUse(p), swap = use && !use.stay && !use.cur ? use.r : null;
-  const VM = { '建議整張配息率': '配息率%', '建議每月配息': '每月配息NT$', '建議5年本金年化': '5年本金年化%', '建議3年本金年化': '3年本金年化%', '建議1年本金年化': '1年本金年化%', '建議5年最大回撤': '5年最大回撤%', '建議最大回撤': '3年最大回撤%', '建議壓力後水位': '壓力後水位%（3年', '建議5年本金最大跌幅': '5年本金最大跌幅', '建議3年本金最大跌幅': '3年本金最大跌幅', '建議1年本金最大跌幅': '1年本金最大跌幅', '建議5年跌破25%機率': '5年跌破25%機率', '建議3年跌破25%機率': '3年跌破25%機率' };
+  const VM = { '建議整張配息率': '配息率%', '建議每月配息': '每月配息NT$', '建議5年本金年化': '5年本金年化%', '建議3年本金年化': '3年本金年化%', '建議1年本金年化': '1年本金年化%', '建議5年最大回撤': '5年最大回撤%', '建議最大回撤': '3年最大回撤%', '建議壓力後水位': '壓力後水位%（3年', '建議5年本金最大跌幅': '5年本金最大跌幅', '建議3年本金最大跌幅': '3年本金最大跌幅', '建議1年本金最大跌幅': '1年本金最大跌幅', '建議5年跌破25%機率': '5年跌破25%機率', '建議3年跌破25%機率': '3年跌破25%機率', '建議波動度': '1年波動度', '建議標準差': '3年標準差' };
   const vRoom = () => { const l = p.loan; if (!swap || !l || l.ratio == null) return ''; const c = vsParse(swap['組合']).filter(x => vsCash(x.legs[0])).reduce((t, x) => t + x.p, 0); return c >= 100 ? '' : String((1 - l.L / 0.9 / l.V) * 100 / (100 - c) * 100); };
   const g = n => !swap || !/^(建議|換成建議後|轉出|轉入)/.test(n) ? rvGet(o, n) : n === '建議組合' ? swap['組合'] : n === '換成建議後還有的問題' ? swap['守不住的地方'] || '' : n === '建議抗損' ? vRoom() : VM[n] ? rvGet(swap, VM[n]) || '' : '', y = rvType(o), st = g('狀態'), out = g('轉出'), inn = g('轉入'), now = g('目前持倉%'), sug = g('建議組合');
   const still = !swap && rvStill(out) && rvStill(inn), talk = /討論/.test(st), n = t => t.split('\n').filter(x => x.trim()).length;
@@ -648,7 +648,7 @@ function reviewHtml(p) {
   }).join('')}</div>` : '';
   const day = (REV.info['資料日'] || '').trim();
   return `<div class="card sec rv"><h3>組合檢視${y ? `<span class="vchip v-${y.k}">${esc(y.t)}</span>` : ''}${use && !use.stay ? `<span class="vchip v-hold">${use.k}版</span>` : ''}${st && !swap ? `<span class="vchip v-${talk ? 'watch' : /維持/.test(st) ? 'na' : 'hold'}">${/已更新/.test(st) ? '建議已更新' : esc(st)}</span>` : ''}</h3>
-    <p class="rv-do">${doing}</p>${swap ? '<p class="rv-why">下面的「建議」是採用的版本。轉出、轉入等總覽更新後再看。</p>' : why ? `<p class="rv-why">${rvT(why)}</p>` : ''}${use && use.why ? `<p class="rv-chg" style="margin-top:2px">${use.why}</p>` : ''}${use && use.stay ? `<p class="rv-why">你決定先留現金，${use.k}版先不套用。</p>` : ''}${prob ? rvList('目前持倉的問題', prob) : ''}${left ? rvList('換成建議後還有的問題', left) : ''}
+    <p class="rv-do">${doing}</p>${swap ? '<p class="rv-why">下面的「建議」是採用的版本。轉出、轉入等總覽更新後再看。</p>' : why ? `<p class="rv-why">${rvT(why)}</p>` : ''}${use && use.why ? `<p class="rv-chg" style="margin-top:2px">${use.why}</p>` : ''}${use && use.stay ? `<p class="rv-why">你決定先留現金，${use.k}版先不套用。</p>` : ''}${prob ? rvList('目前持倉的問題', prob) : ''}${left ? rvList('換成建議後還有的問題', left) : ''}${use && !use.stay ? a6Html(use.r) : ''}
     ${still || swap ? '' : `<div class="rv-g">${box('out', '轉出', arrow ? '占整張 目前 → 建議' : '每檔轉出它自己的幾 %', rvStill(out) ? '' : out)}${box('in', '轉入', arrow ? '占整張 目前 → 建議' : '轉出的錢合計 100%，分到各檔', rvStill(inn) ? '' : inn)}</div>`}
     <div class="rv-g">${box('new', '建議組合', (use && !use.stay ? `採用${use.k}版，` : '') + '占整張 %，含現金', sug)}${box('', '目前持倉', '占整張 %，含現金', live.txt)}</div>
     ${live.diff ? `<p class="rv-chg">⚠️ 持倉跟檢視時不同了，${still ? '' : '轉出轉入和'}「目前」的數字是照之前的持倉算的</p>` : ''}
@@ -657,7 +657,7 @@ function reviewHtml(p) {
     ${stress ? '<p class="note">壓力後水位是假設市場大跌時的模擬值，跟下方「借款監控」今天實際的維持率、抗跌、抗損是不同算法，不能直接比。</p>' : ''}
     ${swap ? '' : det('why', '為什麼這樣調整、依據和代價', note)}
     ${det('num', '更多數字', more ? `<table class="rv-t" style="margin-top:4px">${head}<tbody>${more}</tbody></table>` : '')}
-    ${swap ? '<p class="note">波動度這組還沒算，更新總覽後會有。</p>' : ''}${!swap && memo && !(N && N.includes(memo)) ? `<p class="note">備註：${rvT(memo)}</p>` : ''}
+    ${swap && g('建議波動度') === '' ? '<p class="note">波動度這組還沒算，更新總覽後會有。</p>' : ''}${!swap && memo && !(N && N.includes(memo)) ? `<p class="note">備註：${rvT(memo)}</p>` : ''}
     <p class="note">來源：試算表「保單檢視總覽」，改表後按「重新整理」就會更新。${day ? "檢視時的資料：" + esc(day) : ''}</p></div>`;
 }
 // ── 三版本組合：近5年／近3年／近1年各一組，跟目前持倉並排（只看；要用哪組在試算表「採用版本」的下拉選單選）──
@@ -706,6 +706,12 @@ function verUse(p) {
   const r = m.v[k]; if (!r) return null;
   return { k, why, r, stay: /先留現金/.test(r['備註'] || ''), cur: vsEq(vsParse(r['組合']), vsParse(rvGet(rvOf(p) || {}, '建議組合'))) };
 }
+// 跟貝萊德智慧數據A6 比：試算表「跟A6比（同期間）」一行一項，只寫沒贏的和差多少
+const a6Of = r => String(rvGet(r, '跟A6比') || '').split('\n').map(x => x.trim()).filter(Boolean);
+function a6Html(r) {
+  const L = a6Of(r); if (!L.length) return '';
+  return L.length === 1 && /都不輸/.test(L[0]) ? '<p class="rv-why">跟貝萊德 A6 同期間比，本金年化、最大跌幅、波動度、標準差都不輸。</p>' : rvList('跟貝萊德 A6 比，輸在哪', L.join('\n'));
+}
 function versionHtml(p) {
   const wrap = x => `<div class="card sec vs"><h3>近 5 年、3 年、1 年三組比較</h3><p class="note" style="margin:0">${x}</p></div>`;
   if (VER.st === 'wait') return wrap('讀取中…');
@@ -739,9 +745,12 @@ function versionHtml(p) {
     line('配息率', goal ? '目標 ' + goal + '%' : '', '目前整張配息率', '配息率%', goal ? v => +v.toFixed(1) < goal : null),
     line('每月配息', 'NT$', '目前每月配息', '每月配息NT$', null, v => Math.round(v).toLocaleString('en-US')),
     line('本金年化', '5 年', '目前5年本金年化', '5年本金年化%', low), line('本金年化', '3 年', '目前3年本金年化', '3年本金年化%', low), line('本金年化', '1 年', '目前1年本金年化', '1年本金年化%', low),
-        line('壓力後水位', '用 5 年最大回撤', '目前5年壓力後水位', '壓力後水位%（5年', v => v > 90), line('壓力後水位', '用 3 年最大回撤', '目前壓力後水位', '壓力後水位%（3年', v => v > 90),
+        ...['5', '3', '1'].map(y => line('波動度', y + ' 年，日報酬', y === '1' ? '目前波動度' : `目前${y}年波動度`, y + '年波動度')),
+    ...['5', '3', '1'].map(y => line('標準差', y + ' 年，月報酬', `目前${y}年標準差`, y + '年標準差')),
+    line('壓力後水位', '用 5 年最大回撤', '目前5年壓力後水位', '壓力後水位%（5年', v => v > 90), line('壓力後水位', '用 3 年最大回撤', '目前壓力後水位', '壓力後水位%（3年', v => v > 90),
     line('最大回撤', '5' + rf, '目前5年最大回撤', '5年最大回撤', deep), line('最大回撤', '3' + rf, '目前最大回撤', '3年最大回撤', deep), line('最大回撤', '1' + rf, '目前1年最大回撤', '1年最大回撤', deep)
   ].join('');
+  const a6 = V.some(x => x.r && a6Of(x.r).length) ? V.filter(x => x.r).map(x => { const L = a6Of(x.r); return `<div class="rv-pb"><h4>${x.k}${x.k === '近1年' ? '（參考）' : ''}</h4>${!L.length ? '<p class="note" style="margin:0">還沒比</p>' : L.length === 1 && /都不輸/.test(L[0]) ? '<p class="note" style="margin:0">都不輸 A6</p>' : `<ul>${L.map(y => `<li>${rvT(y)}</li>`).join('')}</ul>`}</div>`; }).join('') : '';
   const base = V.map(x => x.r && x.r['配息率用什麼算']).find(Boolean) || '';
   const ul = t => t.split('\n').map(y => y.trim()).filter(Boolean).map(y => `<li>${rvT(y)}</li>`).join('');
   // 三組都一樣的備註（例如等配息金額）只寫一次，放在最上面
@@ -754,6 +763,7 @@ function versionHtml(p) {
     <table class="vs-t"><colgroup><col class="n"><col><col><col><col></colgroup><thead><tr><th></th><th>目前<small>持倉</small></th>${V.map(x => `<th class="${x.on ? 'on' : ''}">${x.k}${x.k === '近1年' ? '<small>只當參考</small>' : ''}${x.on ? '<br><span class="vchip v-hold">採用</span>' : ''}${x.cur ? '<br><span class="vchip v-sgl">總覽現用</span>' : ''}</th>`).join('')}</tr></thead>
     <tbody><tr class="hd"><td colspan="5">組合比例，占整張</td></tr>${mix}<tr class="hd"><td colspan="5">數字</td></tr>${num}</tbody></table>
     ${miss ? `<div style="margin-top:12px"><b style="font-size:13.5px">每組守不住的地方</b>${miss}</div>` : ''}
+    ${a6 ? `<div style="margin-top:12px"><b style="font-size:13.5px">跟貝萊德 A6 比，輸在哪</b><p class="note" style="margin:2px 0 0">同一段期間、同一個算法。沒列出來的項目就是不輸。</p>${a6}</div>` : ''}
     <p class="note">${/輪<\/em>/.test(mix) ? '「輪」是兩檔輪流，合計占這麼多，同一時間只放其中一檔。' : ''}${base ? `配息率用${esc(base)}算。` : ''}紅字是沒達標。${newF ? '本金最大跌幅：' + FALL_NOTE + '最大回撤是從高點算，只當參考。' : ''}近 1 年資料短，容易挑到剛好漲過的基金，只當參考。「–」是沒有這檔或沒有數字。</p>
     <p class="note">要換版本，在試算表「三版本組合」的「採用版本」選，按「重新整理」就會照新的顯示。這一頁不會寫入。</p></div>`;
 }
