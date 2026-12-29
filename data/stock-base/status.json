@@ -1,10 +1,18 @@
 {
- "run_at": "2026-12-29T06:48:22+08:00",
+ "run_at": "2026-12-29T18:32:52+08:00",
  "ok": true,
  "delayed": false,
  "messages": [
-  "2026-12-28 已處理，跳過"
+  "[chips] 上市融資 1021 檔",
+  "[chips] 上櫃融資 OpenAPI 取得失敗",
+  "[chips] FinMind 額度用完（已呼叫 194 次），其餘下次補",
+  "[chips] FinMind 呼叫 194 次",
+  "[fetch] 失敗 https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes → ConnectionError(ReadTimeoutError(\"HTTPSConnectionPool(host='www.tpex.org.tw', port=443): Read timed out.\"))",
+  "[official] 當日收盤 1406 筆，日期 {'TWSE': datetime.date(2026, 12, 29)}",
+  "[universe] 普通股 1997 檔（上市 1091、上櫃 906）",
+  "[yahoo] 取得歷史 1997/1997 檔"
  ],
- "trade_date": "2026-12-28",
- "skipped": true
+ "trade_date": "2026-12-29",
+ "coverage_pct": 98.1,
+ "scanned": 1980
 }
