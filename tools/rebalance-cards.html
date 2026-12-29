@@ -139,7 +139,7 @@ function maskPol(policy, client) {
 const maskCli = c => !MASK || !c || c === 'MOMO' || c === '其他客戶' ? c : hide(c);
 
 // ── 圖卡文字 → 圖卡：規則跟發送程式 parseRebalCard_ 一樣，這裡看不懂的，發送時也會被擋下 ──
-const TITLE = '年度再平衡通知';
+const TITLE = '再平衡通知';
 function parseCard(text) {
   const card = { policy: '', deadline: '', out: [], in: [], hintOut: '', hintIn: '' }; let side = '';
   text.split('\n').map(l => l.trim()).filter(Boolean).slice(1).forEach(line => {
@@ -209,17 +209,17 @@ const roundNow = () => $('#fRound').value || DATA.round;
 function render() {
   const rounds = uniq(CARDS.map(c => c.round)).sort().reverse();
   $('#fRound').hidden = rounds.length < 2;
-  if (rounds.length > 1) { const v = roundNow(); $('#fRound').innerHTML = rounds.map(r => `<option value="${r}">${r} 年度</option>`).join(''); $('#fRound').value = v; }
+  if (rounds.length > 1) { const v = roundNow(); $('#fRound').innerHTML = rounds.map(r => `<option value="${r}">${r} 年</option>`).join(''); $('#fRound').value = v; }
   const R = CARDS.filter(c => c.round === roundNow());
   $('#asof').textContent = '讀取時間 ' + DATA.asOf.slice(5);
   $('#btnMask').classList.toggle('on', MASK); $('#btnMask').textContent = MASK ? '姓名已隱藏' : '隱藏姓名';
   const has = R.length > 0; $('#bar').hidden = !has;
   if (!has) {
     $('#sum').innerHTML = ''; $('#warn').innerHTML = ''; $('#noneBox').innerHTML = '';
-    $('#list').innerHTML = '<div class="empty">試算表「Admin_Send」還沒有年度再平衡的圖卡</div>'; return;
+    $('#list').innerHTML = '<div class="empty">試算表「Admin_Send」還沒有再平衡通知的圖卡</div>'; return;
   }
   const n = f => R.filter(f).length, states = Object.keys(STATE).filter(k => R.some(c => c.st === k)), whos = Object.keys(WHO).filter(k => R.some(c => c.to === k));
-  $('#sum').innerHTML = `<b>${esc(roundNow())} 年度，共 ${R.length} 張</b><p>${whos.map(k => `${WHO[k]} ${n(c => c.to === k)} 張`).join('、')}</p><p>${states.map(k => `${STATE[k][0]} ${n(c => c.st === k)} 張`).join('、')}</p>`;
+  $('#sum').innerHTML = `<b>${esc(roundNow())} 年，共 ${R.length} 張</b><p>${whos.map(k => `${WHO[k]} ${n(c => c.to === k)} 張`).join('、')}</p><p>${states.map(k => `${STATE[k][0]} ${n(c => c.st === k)} 張`).join('、')}</p>`;
   R.forEach(c => { c.old = /^(sent|doing)$/.test(c.st) ? null : oldCard(c); });
   if (n(c => c.old)) $('#sum').innerHTML += `<p>${n(c => c.old)} 張圖卡還沒更新，先看最新組合</p>`;
   const W = R.filter(c => c.warn.length);
