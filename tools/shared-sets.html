@@ -105,6 +105,8 @@
 
 <div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT" hidden></div>
 
+<script src="/MOMO_FinSphere/assets/momo-data.js?v=9"></script>
+<script src="/MOMO_FinSphere/assets/momo-curve.js?v=1"></script>
 <script>
 // 資料來源：GAS「MOMO_PrivateDataAPI」op=sheet，LineCRM系統的「共用組合」分頁（只讀，要登入）。數字不存在網站檔案裡，也不存在裝置上
 // 每組：角色 A＝組合（數字在 A 的第一列）、角色 B＝對標（數字在 B 那一列）。欄位照欄名的開頭認，加欄、換組合都不用改這頁
@@ -200,6 +202,8 @@ function verdict(s) {
   return `<p class="vd">${bad}<br>${a6}</p>`;
 }
 const top3 = d => d.list.slice(0, 3).map(([n, p]) => `${esc(n)} ${p}%`).join('、');
+// 走勢圖：這組、A6、AM 都從 100 開始；終點的年化跟試算表同一個數字
+const curve = s => MomoCurve.slot({ lines: [{ n: '這組', main: true, set: MomoCurve.parseSet(s.a.map(x => [x.n, x.w]), s.dual), chk: { p: s.A.m['本金年化'].map(x => x.v), t: s.A.m['含息報酬率'].map(x => x.v) } }] });
 function cardHtml(s, i) {
   const pay = s.A.pay, hit = pay != null && s.goal != null && r2(pay) >= s.goal;
   return `<article class="sc"><div class="hd"><h3>${esc(s.type || s.name)}</h3><span class="chip c-${s.bad.length ? 'bad' : s.lack.length ? 'wait' : 'ok'}">${s.bad.length ? '沒守住' : s.lack.length ? '資料不足' : '守住標準'}</span></div>
@@ -207,6 +211,7 @@ function cardHtml(s, i) {
     ${verdict(s)}
     <h4>基金比例</h4>${fundRows(s)}
     <h4>跟貝萊德 A6 比<small>，下面小字是差幾點</small></h4><table class="vs"><thead><tr><th></th><th>5 年</th><th>3 年</th><th>1 年</th></tr></thead><tbody>${M.map(m => `<tr><td>${m.k}</td>${YS.map((_, y) => cell(s, m, y)).join('')}</tr>`).join('')}</tbody></table>
+    <h4>走勢，跟貝萊德 A6、安聯收益成長 AM 比</h4>${curve(s)}
     ${s.A.reg.list.length || s.A.ast.list.length ? `<h4>市場分布</h4><p class="mini">${[['區域', s.A.reg], ['股債', s.A.ast], ['產業', s.A.sec]].filter(x => x[1].list.length).map(([t, d]) => `${t}：${top3(d)}`).join('<br>')}</p>` : ''}
     <button class="cmp" type="button" data-i="${i}">看細節和 A6 對照</button></article>`;
 }
@@ -252,6 +257,7 @@ function render() {
   const L = SETS.filter(s => (!p || s.prods.includes(p)) && (!t || s.type === t) && (!e || (e === 'bad' ? s.bad.length : e === 'lose' ? s.lose[0].length : !s.bad.length && !s.lack.length && s.did[0] && !s.lose[0].length)));
   $('#cnt').textContent = L.length + ' 組';
   $('#list').innerHTML = uniq(L.map(s => s.prod)).map(g => { const x = L.filter(s => s.prod === g).sort((a, b) => goalOf(a.type) - goalOf(b.type)); return `<h2 class="grp">${esc(g)}<small>${x.length} 組</small></h2><div class="cards">${x.map(s => cardHtml(s, SETS.indexOf(s))).join('')}</div>`; }).join('') || '<div class="empty">沒有符合的組合</div>';
+  MomoCurve.mount($('#list'));
 }
 
 // ── 連線 ──
@@ -265,7 +271,7 @@ async function load() {
     if (j.auth === false) { try { localStorage.removeItem(TK); } catch (e) {} if (window.momoClearDevice) await momoClearDevice(); return location.reload(); }
     if (!j.ok) throw new Error(j.error || '沒有回應');
     const S = parse(j.cols, j.rows); if (!S.length) throw new Error('「共用組合」分頁沒有組合');
-    leaveIfOpen(); SETS = S; render(); $('#app').hidden = false; $('#loading').hidden = true;
+    leaveIfOpen(); SETS = S; MomoCurve.reset(); render(); $('#app').hidden = false; $('#loading').hidden = true;
   } catch (e) {
     if (seq !== SEQ) return;
     $('#loading').hidden = false; $('#loading').textContent = (SETS.length ? '這次更新失敗，下面是上一次讀到的：' : '讀取失敗：') + e.message;

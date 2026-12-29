@@ -116,6 +116,8 @@
 
 <div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT" hidden></div>
 
+<script src="/MOMO_FinSphere/assets/momo-data.js?v=9"></script>
+<script src="/MOMO_FinSphere/assets/momo-curve.js?v=1"></script>
 <script>
 // 資料來源：GAS「MOMO_PrivateDataAPI」的保單戰情室（op=cards 圖卡、op=diff 調整前後，都只讀）。這一頁不把客戶資料存在裝置上
 const API = 'https://script.google.com/macros/s/AKfycby_KUuE_Jrr3gGGXy8poK1r1uqX2c6R8p4EIDB7c7n0edvcpDEXICkuHzxtzM_zxF86/exec?app=policy';
@@ -426,9 +428,17 @@ function chg(a, b, up, words) {
 }
 const ba = (a, b, chip, no, noA) => `<div class="ba"><s>${f1(a, noA)}</s><i>→</i><b>${f1(b, no)}</b>${chip}</div>`;
 const maskAll = t => !MASK ? t : CARDS.map(c => [c.policy, c.client]).concat((DATA.none || []).map(x => [x.policy, x.client])).sort((a, b) => b[0].length - a[0].length).reduce((s, [p, cl]) => s.split(p).join(maskPol(p, cl)), t);
+// 走勢圖：近5年、近3年、近1年三組和對標都從 100 開始；自選的保單多畫總覽那一組。只有這一頁看得到，不會放進圖卡
+function curveBox(c) {
+  const m = VER && VER[c.policy]; if (!m) return '';
+  const g = (r, k) => { const x = pick(r, k); return x == null || /不足/.test(x) ? null : numOf(x); }, v = verOf(c.policy);
+  const L = VKEY.map((k, i) => { const r = m.v[k]; return r && { n: k + '組', main: !!v && v.k === k, c: ['#1f5fbf', '#c8742a', '#7a3fb0'][i], set: MomoCurve.parseSet(r['組合']), chk: { p: ['5', '3', '1'].map(y => g(r, y + '年本金年化')), t: ['5', '3', '1'].map(y => g(r, y + '年含息報酬率%（年化')) } }; }).filter(Boolean);
+  if (/^(自選|照總覽)/.test(m.pick)) L.unshift({ n: '自選組', main: true, c: '#0f8a6a', set: MomoCurve.parseSet(pick(DIFF.review[c.policy], '建議組合')) });
+  return `<div class="bx"><h3>走勢，跟貝萊德 A6、安聯收益成長 AM 比</h3><p class="note">${v ? `粗線是採用的${v.k}組。` : '粗線是你自選的組合。'}只有你看得到，不會放進圖卡。</p>${MomoCurve.slot({ lines: L })}</div>`;
+}
 function diffHtml(c) {
   if (!DIFF) return `<div class="bx"><p>${DERR ? '讀取失敗：' + esc(DERR) + '。關掉後按「重新整理」再試。' : '讀取中…'}</p></div>`;
-  const o = diffOf(c); if (o.stop) return `<div class="bx al"><p>${o.stop}</p></div>`;
+  const o = diffOf(c); if (o.stop) return `<div class="bx al"><p>${o.stop}</p></div>${curveBox(c)}`;
   const w = o.w, S = o.st, money = r => Math.round(w.V * r / 1200), nt = x => 'NT$' + Math.round(x).toLocaleString('en-US');
   const v = o.ver, five = v && S.dd5.b != null, D = five ? S.dd5 : S.dd;   // 他先看近 5 年
   const ddBox = (lead) => `<div class="bx"><h3>最大回撤</h3>${ba(D.a, D.b, chg(D.a, D.b, true, ['較淺', '較深']), D.no)}<p>${lead}整張含現金，從高點最多跌多少。</p><p class="note">${v ? (five ? '近 5 年' : '近 3 年') : esc(o.basis || '總覽的近 1–3 年')}</p></div>`;
@@ -466,7 +476,7 @@ function diffHtml(c) {
   const ul = x => `<ul>${x.map(y => `<li>${esc(maskAll(y))}</li>`).join('')}</ul>`;
   const verBox = v ? `<div class="bx"><h3>採用版本 <span class="chip c-ok">${v.k}</span></h3>${v.why ? `<p><b style="color:var(--r)">${v.why}。</b></p>` : ''}${o.memo.length ? `<p>${o.memo.map(y => esc(maskAll(y))).join('<br>')}</p>` : ''}${o.bad.length ? `<p>這組守不住的地方：</p>${ul(o.bad)}` : '<p>有資料的項目都守住。</p>'}${!o.a6.length ? '' : /都不輸/.test(o.a6[0]) ? `<p>跟貝萊德 A6 同期間比，有比的項目都不輸。${o.a6.slice(1).map(y => esc(maskAll(y))).join('；')}</p>` : `<p>跟貝萊德 A6 比，輸在哪：</p>${ul(o.a6)}`}<p class="note">在試算表「三版本組合」的「採用版本」換，按「重新整理」就會照新的版本算。${v.k === '近1年' ? '近 1 年資料短，只當參考。' : ''}三組並排比較在保單戰情室的保單頁。</p></div>` : '';
   return `${o.warn.length ? `<div class="bx al">${o.warn.map(x => `<p>${esc(maskAll(x))}</p>`).join('')}</div>` : ''}
-    ${verBox}${fallBox}${first}${vol}${payBox}
+    ${verBox}${curveBox(c)}${fallBox}${first}${vol}${payBox}
     <div class="bx"><h3>基金比例</h3><table class="dt"><thead><tr><th>占整張</th><th>調整前</th><th>調整後</th></tr></thead><tbody>${ks.map((k, i) => `<tr><td>${esc(w.key[k])}</td><td>${z(i0[i])}</td><td>${z(i1[i])}</td></tr>`).join('')}</tbody></table></div>
     <div class="bx"><h3>市場分布</h3><p class="note" style="margin:0"><span class="key"></span>調整前<span class="key a"></span>調整後</p><div class="mx">${mix.map(([t, v]) => `<span>${t}</span><span><u style="width:${v[0]}%"></u><u style="width:${v[1]}%"></u></span><em>${v[0]}% → <b>${v[1]}%</b></em>`).join('')}</div><p class="note">依基金名稱的類型分，不是看基金裡的實際持股。</p></div>
     ${more ? `<div class="bx"><h3>其他數字</h3><table class="dt"><thead><tr><th></th><th>調整前</th><th>調整後</th></tr></thead><tbody>${more}</tbody></table>${o.y5.length && S.c5.b == null ? `<p>五年參考（只有調整後）：${esc(o.y5[1])}</p><p class="note">${esc(o.y5[0])}。期間和算法跟上表不同，不能直接比。</p>` : ''}</div>` : ''}
@@ -477,6 +487,7 @@ function paint() {
   const c = CARDS.find(x => x.row === CUR); if (!c || !c.card) return closeDlg();
   let h; try { h = diffHtml(c); } catch (e) { h = `<div class="bx al"><p>這張算不出來：${esc(e.message)}</p></div>`; }
   $('#dlg').innerHTML = `<div class="db"><div class="dh"><div><small>調整前後差異</small><h2 id="dlgT">${esc(maskPol(c.policy, c.client))}</h2></div><button type="button" id="dlgX" aria-label="關閉">×</button></div><div class="dc">${h}</div></div>`;
+  MomoCurve.mount($('#dlg'));
 }
 let BACK = null;
 function openDlg(row) { CUR = row; BACK = document.activeElement; paint(); $('#dlg').hidden = false; $('#dlg').scrollTop = 0; document.body.style.overflow = 'hidden'; history.pushState({ dlg: 1 }, ''); $('#dlgX').focus({ preventScroll: true }); }
@@ -497,7 +508,7 @@ async function load() {
     if (seq !== SEQ) return;
     if (j.auth === false) { try { localStorage.removeItem(TK); } catch (e) {} if (window.momoClearDevice) await momoClearDevice(); return location.reload(); }
     if (!j.ok) throw new Error(j.error === '未知的操作' ? '後台還沒更新' : j.error || '沒有回應');
-    DATA = j; prep(); render(); loadDiff(t, btn.dataset.again === '1'); btn.dataset.again = '1'; $('#app').hidden = false; $('#loading').hidden = true;
+    DATA = j; MomoCurve.reset(); prep(); render(); loadDiff(t, btn.dataset.again === '1'); btn.dataset.again = '1'; $('#app').hidden = false; $('#loading').hidden = true;
   } catch (e) {
     if (seq !== SEQ) return;
     $('#loading').hidden = false; $('#loading').textContent = (DATA ? '這次更新失敗，下面是上一次讀到的：' : '讀取失敗：') + e.message;

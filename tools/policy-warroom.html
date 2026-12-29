@@ -277,6 +277,8 @@
   </div>
 </div></div>
 
+<script src="/MOMO_FinSphere/assets/momo-data.js?v=9"></script>
+<script src="/MOMO_FinSphere/assets/momo-curve.js?v=1"></script>
 <script>
 // 資料來源：GAS「MOMO_PrivateDataAPI」的保單戰情室
 const API = 'https://script.google.com/macros/s/AKfycby_KUuE_Jrr3gGGXy8poK1r1uqX2c6R8p4EIDB7c7n0edvcpDEXICkuHzxtzM_zxF86/exec?app=policy';
@@ -714,6 +716,12 @@ function a6Html(r) {
   const L = a6Of(r); if (!L.length) return '';
   return /都不輸/.test(L[0]) ? `<p class="rv-why">跟貝萊德 A6 同期間比，有比的項目都不輸。${L.slice(1).map(rvT).join('；')}</p>` : rvList('跟貝萊德 A6 比，輸在哪', L.join('\n'));
 }
+// 走勢圖：三組和對標都從 100 開始。自選的保單多畫總覽那一組
+function curveHtml(p, m, use) {
+  const g = (r, k) => vsNum(rvGet(r, k)), L = VS_KEY.map((k, i) => { const r = m.v[k]; return r && { n: k + '組', main: use.k === k, c: ['#1f5fbf', '#c8742a', '#7a3fb0'][i], set: MomoCurve.parseSet(r['組合']), chk: { p: ['5', '3', '1'].map(y => g(r, y + '年本金年化')), t: ['5', '3', '1'].map(y => g(r, y + '年含息報酬率%（年化')) } }; }).filter(Boolean);
+  if (OWN_PICK.test(rvKey(m.pick))) L.unshift({ n: '自選組', main: true, c: '#0f8a6a', set: MomoCurve.parseSet(rvGet(rvOf(p) || {}, '建議組合')) });
+  return `<h4 style="margin:14px 0 0;font-size:13.5px">走勢，跟貝萊德 A6、安聯收益成長 AM 比</h4>${MomoCurve.slot({ lines: L })}`;
+}
 function versionHtml(p) {
   const wrap = x => `<div class="card sec vs"><h3>近 5 年、3 年、1 年三組比較</h3><p class="note" style="margin:0">${x}</p></div>`;
   if (VER.st === 'wait') return wrap('讀取中…');
@@ -765,6 +773,7 @@ function versionHtml(p) {
   return `<div class="card sec vs"><h3>近 5 年、3 年、1 年三組比較</h3><p class="rv-why" style="margin:0 0 6px">${say}${same}</p>${all.length ? `<p class="rv-chg" style="margin:0 0 6px">${all.map(rvT).join('；')}</p>` : ''}
     <table class="vs-t"><colgroup><col class="n"><col><col><col><col></colgroup><thead><tr><th></th><th>目前<small>持倉</small></th>${V.map(x => `<th class="${x.on ? 'on' : ''}">${x.k}${x.k === '近1年' ? '<small>只當參考</small>' : ''}${x.on ? '<br><span class="vchip v-hold">採用</span>' : ''}${x.cur ? '<br><span class="vchip v-sgl">總覽現用</span>' : ''}</th>`).join('')}</tr></thead>
     <tbody><tr class="hd"><td colspan="5">組合比例，占整張</td></tr>${mix}<tr class="hd"><td colspan="5">數字</td></tr>${num}</tbody></table>
+    ${curveHtml(p, m, use)}
     ${miss ? `<div style="margin-top:12px"><b style="font-size:13.5px">每組守不住的地方</b>${miss}</div>` : ''}
     ${a6 ? `<div style="margin-top:12px"><b style="font-size:13.5px">跟貝萊德 A6 比，輸在哪</b><p class="note" style="margin:2px 0 0">同一段期間、同一個算法。沒列出來的項目就是不輸。</p>${a6}</div>` : ''}
     <p class="note">${/輪<\/em>/.test(mix) ? '「輪」是兩檔輪流，合計占這麼多，同一時間只放其中一檔。' : ''}${base ? `配息率用${esc(base)}算。` : ''}紅字是沒達標。${newF ? '本金最大跌幅：' + FALL_NOTE + '最大回撤是從高點算，只當參考。' : ''}${/含息報酬率/.test(num) ? '含息報酬率是本金變化加上領出的配息，不滾入，整張含現金。' : ''}近 1 年資料短，容易挑到剛好漲過的基金，只當參考。「–」是沒有這檔或沒有數字。</p>
@@ -869,6 +878,7 @@ function openDetail(k) {
         <p class="note">近 ${months.length} 個月合計 NT$${fmt(months.reduce((s, m) => s + m[1], 0))}，平均每月 NT$${fmt(months.reduce((s, m) => s + m[1], 0) / months.length)}</p></div>` : ''}
     </div>`;
   $('#detail').classList.add('show');
+  MomoCurve.mount($('#dbox'));
 }
 function loanHtml(p, l) {
   const c = (x, bad, warn) => x >= bad ? 'var(--r)' : x >= warn ? 'var(--o)' : 'var(--ink)';
@@ -1148,7 +1158,7 @@ $('#detail').addEventListener('click', e => { if (e.target.id === 'detail') clos
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#loanModal').classList.contains('show')) $('#loanModal').classList.remove('show'); else closeDetail(); } });
 $('#btnMask').classList.toggle('on', MASK);
 $('#btnMask').onclick = () => { MASK = !MASK; try { localStorage.setItem('momo_pw_mask', MASK ? '1' : '0'); } catch (e) {} $('#btnMask').classList.toggle('on', MASK); if (DATA) { build(); render(); if ($('#detail').classList.contains('show') && CUR) openDetail(CUR.policy); } };
-$('#btnReload').onclick = () => { $('#asof').textContent = '重新讀取中…'; boot(true); };
+$('#btnReload').onclick = () => { $('#asof').textContent = '重新讀取中…'; MomoCurve.reset(); boot(true); };
 $('#btnLogout').onclick = async () => { const t = getTk(); setTk(''); try { localStorage.removeItem('momo_pw_sum'); } catch (e) {} try { await api({ op: 'logout', token: t }); } catch (e) {} momoGateLogout(); };
 boot();
 </script>
