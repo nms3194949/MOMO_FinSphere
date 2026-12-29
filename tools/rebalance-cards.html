@@ -401,6 +401,7 @@ function diffOf(c) {
     o.volOwn = ovs.length === v.list.length && ovs.every(x => v.list.some(y => y.p === x.p && x.n.split('⇄').every(l => y.n.split('⇄').some(m => sub(sName(m), nrm(l)) || sub(sName(l), nrm(m))))));
     if (!o.volOwn) o.st.vol.b = n('1年波動度');
     o.st.sd = { a: null, b: n('3年標準差'), no: lack('3年標準差') };
+    ['5', '3', '1'].forEach(y => { const h = y + '年含息報酬率%（年化'; o.st['r' + y] = { a: null, b: n(h), no: lack(h) && (/配息紀錄不足/.test(pick(v.r, h)) ? '配息紀錄不足' : true) }; });
     o.a6 = pick(v.r, '跟A6比').split('\n').map(x => x.trim()).filter(Boolean);
   }
   if (cashOnly) o.st.ws.a = null;
@@ -459,11 +460,11 @@ function diffHtml(c) {
   const i0 = ints(ks.map(k => w.cur[k] || 0)), i1 = ints(ks.map(k => w.aft[k] || 0)), z = x => x ? x + '%' : '<span class="z">0%</span>';
   const mixT = {}; ks.forEach((k, i) => { const t = kind(w.key[k]); (mixT[t] = mixT[t] || [0, 0])[0] += i0[i]; mixT[t][1] += i1[i]; });
   const mix = Object.entries(mixT).sort((a, b) => b[1][1] - a[1][1] || b[1][0] - a[1][0]);
-  const row = (t, sm, x) => x.a == null && x.b == null && !x.no ? '' : `<tr><td>${t}<small>${sm}</small></td><td>${x.a == null ? '—' : x.a.toFixed(1) + '%'}</td><td>${x.no ? '資料不足' : x.b == null ? '—' : x.b.toFixed(1) + '%'}</td></tr>`;
+  const row = (t, sm, x) => x.a == null && x.b == null && !x.no ? '' : `<tr><td>${t}<small>${sm}</small></td><td>${x.a == null ? '—' : x.a.toFixed(1) + '%'}</td><td>${x.no ? (x.no === true ? '資料不足' : x.no) : x.b == null ? '—' : x.b.toFixed(1) + '%'}</td></tr>`;
   const rf = newF ? '，從高點算，只當參考' : '';
-  const more = row('本金年化報酬', '近 5 年，配息領出，每年調回比例', S.c5) + (newF && y5 ? row('本金最大跌幅', '近 3 年的進場日', S.f3) : '') + (L || newF || !five ? row('最大回撤', '整張，近 5 年' + rf, S.dd5) : '') + (L || newF || five ? row('最大回撤', '整張，近 3 年' + rf, S.dd) : '') + row('本金年化報酬', '近 3 年，配息領出', S.c3) + row('本金年化報酬', '近 1 年，配息領出', S.c1) + (S.sd ? row('標準差', '近 3 年，月報酬', S.sd) : '') + (L ? row('壓力後水位', '假設再遇到近 3 年最大回撤、台幣升值 5%', S.ws) + (S.ws5 ? row('壓力後水位', '假設再遇到近 5 年最大回撤、台幣升值 5%', S.ws5) : '') : '');
+  const more = row('本金年化報酬', '近 5 年，配息領出，每年調回比例', S.c5) + (newF && y5 ? row('本金最大跌幅', '近 3 年的進場日', S.f3) : '') + (L || newF || !five ? row('最大回撤', '整張，近 5 年' + rf, S.dd5) : '') + (L || newF || five ? row('最大回撤', '整張，近 3 年' + rf, S.dd) : '') + row('本金年化報酬', '近 3 年，配息領出', S.c3) + row('本金年化報酬', '近 1 年，配息領出', S.c1) + (v ? ['5', '3', '1'].map(y => row('含息報酬率', `近 ${y} 年，年化，本金變化加上領到的配息`, S['r' + y])).join('') : '') + (S.sd ? row('標準差', '近 3 年，月報酬', S.sd) : '') + (L ? row('壓力後水位', '假設再遇到近 3 年最大回撤、台幣升值 5%', S.ws) + (S.ws5 ? row('壓力後水位', '假設再遇到近 5 年最大回撤、台幣升值 5%', S.ws5) : '') : '');
   const ul = x => `<ul>${x.map(y => `<li>${esc(maskAll(y))}</li>`).join('')}</ul>`;
-  const verBox = v ? `<div class="bx"><h3>採用版本 <span class="chip c-ok">${v.k}</span></h3>${v.why ? `<p><b style="color:var(--r)">${v.why}。</b></p>` : ''}${o.memo.length ? `<p>${o.memo.map(y => esc(maskAll(y))).join('<br>')}</p>` : ''}${o.bad.length ? `<p>這組守不住的地方：</p>${ul(o.bad)}` : '<p>有資料的項目都守住。</p>'}${!o.a6.length ? '' : o.a6.length === 1 && /都不輸/.test(o.a6[0]) ? '<p>跟貝萊德 A6 同期間比，都不輸。</p>' : `<p>跟貝萊德 A6 比，輸在哪：</p>${ul(o.a6)}`}<p class="note">在試算表「三版本組合」的「採用版本」換，按「重新整理」就會照新的版本算。${v.k === '近1年' ? '近 1 年資料短，只當參考。' : ''}三組並排比較在保單戰情室的保單頁。</p></div>` : '';
+  const verBox = v ? `<div class="bx"><h3>採用版本 <span class="chip c-ok">${v.k}</span></h3>${v.why ? `<p><b style="color:var(--r)">${v.why}。</b></p>` : ''}${o.memo.length ? `<p>${o.memo.map(y => esc(maskAll(y))).join('<br>')}</p>` : ''}${o.bad.length ? `<p>這組守不住的地方：</p>${ul(o.bad)}` : '<p>有資料的項目都守住。</p>'}${!o.a6.length ? '' : /都不輸/.test(o.a6[0]) ? `<p>跟貝萊德 A6 同期間比，有比的項目都不輸。${o.a6.slice(1).map(y => esc(maskAll(y))).join('；')}</p>` : `<p>跟貝萊德 A6 比，輸在哪：</p>${ul(o.a6)}`}<p class="note">在試算表「三版本組合」的「採用版本」換，按「重新整理」就會照新的版本算。${v.k === '近1年' ? '近 1 年資料短，只當參考。' : ''}三組並排比較在保單戰情室的保單頁。</p></div>` : '';
   return `${o.warn.length ? `<div class="bx al">${o.warn.map(x => `<p>${esc(maskAll(x))}</p>`).join('')}</div>` : ''}
     ${verBox}${fallBox}${first}${vol}${payBox}
     <div class="bx"><h3>基金比例</h3><table class="dt"><thead><tr><th>占整張</th><th>調整前</th><th>調整後</th></tr></thead><tbody>${ks.map((k, i) => `<tr><td>${esc(w.key[k])}</td><td>${z(i0[i])}</td><td>${z(i1[i])}</td></tr>`).join('')}</tbody></table></div>
