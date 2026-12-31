@@ -161,7 +161,7 @@ const cardWithText = data.cards.find(c => c.shareText && c.shareText.trim());
   const result = await liff.shareTargetPicker([{
     type: "flex",
     altText: "MOMO雙贏策略",
-    contents: { type: "carousel", contents: bubbles }
+    contents: bubbles.length === 1 ? bubbles[0] : { type: "carousel", contents: bubbles }   // 只有一張就用單張格式，版面比較寬
   }]);
 
   if (result || result === null) liff.closeWindow();
