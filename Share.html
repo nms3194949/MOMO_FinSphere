@@ -160,7 +160,7 @@ const cardWithText = data.cards.find(c => c.shareText && c.shareText.trim());
 
   const result = await liff.shareTargetPicker([{
     type: "flex",
-    altText: "MOMO雙贏策略",
+    altText: (data.cards.length === 1 && data.cards[0].name) || "MOMO雙贏策略",   // 只有一張時，通知文字用 ShareCards A 欄名稱
     contents: bubbles.length === 1 ? bubbles[0] : { type: "carousel", contents: bubbles }   // 只有一張就用單張格式，版面比較寬
   }]);
 
